@@ -1,0 +1,4 @@
+
+datasethPath : "/Volumes/Ric.FisicaSanitaria/AAAshared/dataset/segmentazione/breast_Fodor22_from2017/no_boost/ANONYMIZED_Dx/ANONYMIZED_Breast_Monica_Dx"
+cache_DIR : "//ihsr.dom/OSRFileServices/Ric.FisicaSanitaria/Ricciardi/provaMacOS"
+limit : 1000
