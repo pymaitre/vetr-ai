@@ -17,8 +17,8 @@ from pathlib import Path
 ## UTILITY FUNCTIONS
 
 #Function to clean the cache -> shutil.rmtree removes the directory and all its contents (files and subdirectories) recursively 
-def clean_cache(CACHE_DIR):
-    shutil.rmtree(CACHE_DIR, ignore_errors=True)
+def clean_cache(out_dir):
+    shutil.rmtree(out_dir, ignore_errors=True)
 
 #Function used to pad the label with white pixels to make it square
 def pad(image: np.ndarray, fill_value: int):
@@ -103,7 +103,7 @@ def preprocess_slides(
 #Main function
 def main(conf):
     dataset_path = Path(conf["datasetPath"])
-    cache_dir = Path(conf["cacheDir"])
+    out_dir = Path(conf["outDir"])
     limit = conf["limit"]
     #Getting the training and validation dataframes
     df = pd.read_csv(dataset_path / "train.csv", index_col=0)
@@ -111,10 +111,10 @@ def main(conf):
     train_df = df.iloc[:train_size]
     val_df = df.iloc[train_size:]
     #Cleaning the cache
-    #clean_cache(cache_dir)
+    #clean_cache(out_dir)
     #Preprocessing the slides
-    train_cache_image_dir = cache_dir / "train_images"
-    val_cache_image_dir = cache_dir / "val_images"
+    train_cache_image_dir = out_dir / "train_images"
+    val_cache_image_dir = out_dir / "val_images"
     start = time.time()
     preprocess_slides(train_df, train_cache_image_dir, dataset_path)
     preprocess_slides(val_df, val_cache_image_dir, dataset_path, limit)

@@ -1,4 +1,4 @@
 
 datasetPath : "//ihsr.dom/OSRFileServices/Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda"
-cacheDir : "//ihsr.dom/OSRFileServices//Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda/cache_data"
+outDir : "//ihsr.dom/OSRFileServices//Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda/cache_data"
 limit : 1000
