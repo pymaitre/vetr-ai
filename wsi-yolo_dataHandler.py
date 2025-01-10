@@ -10,16 +10,16 @@ from PIL import Image
 import cv2
 import yaml
 import argparse
+import os
+from pathlib import Path
 
-"""
-DATASET_PATH = Path("/media") / "Ric.FisicaSanitaria" / "Palazzo" / "Database" / "ptmc_panda"
-CACHE_DIR = DATASET_PATH / "cache_data"
-"""
 
 ## UTILITY FUNCTIONS
+
 #Function to clean the cache -> shutil.rmtree removes the directory and all its contents (files and subdirectories) recursively 
 def clean_cache(CACHE_DIR):
     shutil.rmtree(CACHE_DIR, ignore_errors=True)
+
 #Function used to pad the label with white pixels to make it square
 def pad(image: np.ndarray, fill_value: int):
     shortest_dim = min(image.shape[-2:])
@@ -28,6 +28,7 @@ def pad(image: np.ndarray, fill_value: int):
     npad = [(0, 0)] * image.ndim
     npad[-2 + np.argmin(image.shape[-2:])] = (0, pad_size)
     return np.pad(image, pad_width=npad, mode='constant', constant_values=fill_value)
+
 #Preprocess the slides
 def preprocess_slides(
     df: pd.DataFrame,
@@ -99,7 +100,6 @@ def preprocess_slides(
         im.save(cache_image_dir / "bboxes" / f"{patient_name}.jpeg")
         print(f"Preprocessed {patient_name}")
 
-
 #Main function
 def main(conf):
     dataset_path = Path(conf["datasetPath"])
@@ -111,7 +111,7 @@ def main(conf):
     train_df = df.iloc[:train_size]
     val_df = df.iloc[train_size:]
     #Cleaning the cache
-    clean_cache(cache_dir)
+    #clean_cache(cache_dir)
     #Preprocessing the slides
     train_cache_image_dir = cache_dir / "train_images"
     val_cache_image_dir = cache_dir / "val_images"
@@ -123,9 +123,14 @@ def main(conf):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--yaml", nargs="+", type=Path, default="./conf", help="yaml config path"
+        "-y",
+        "--yaml",
+        help="File containing constant parameters used by the script",
+        type=Path,
     )
-    yaml_file_path = parser.parse_args().yaml
+    args = parser.parse_args()
+    yaml_file_path = args.yaml
+    print(yaml_file_path)
     #Reading the yaml file, returning a dictionary
     with open(yaml_file_path, "r") as file:
         conf = yaml.safe_load(file)

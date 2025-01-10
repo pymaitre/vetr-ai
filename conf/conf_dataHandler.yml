@@ -1,4 +1,4 @@
 
-datasethPath : "/Volumes/Ric.FisicaSanitaria/AAAshared/dataset/segmentazione/breast_Fodor22_from2017/no_boost/ANONYMIZED_Dx/ANONYMIZED_Breast_Monica_Dx"
-cache_DIR : "//ihsr.dom/OSRFileServices/Ric.FisicaSanitaria/Ricciardi/provaMacOS"
+datasetPath : "//ihsr.dom/OSRFileServices/Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda"
+cacheDir : "//ihsr.dom/OSRFileServices//Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda/cache_data"
 limit : 1000
