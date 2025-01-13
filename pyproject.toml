@@ -10,5 +10,9 @@ dependencies = [
     "openslide-python",
     "pillow",
     "scikit-image",
-    "tifffile"
+    "tifffile",
+    "pandas",
+    "torch",
+    "opencv-python",
+    "pyyaml"
 ]
