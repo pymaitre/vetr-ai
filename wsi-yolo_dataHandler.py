@@ -108,6 +108,7 @@ def main(conf):
     limit = conf["limit"]
     #Getting the training and validation dataframes
     df = pd.read_csv(dataset_path / "train.csv", index_col=0)
+    df = df.iloc[:limit]
     train_size = int(len(df) * 0.8)
     train_df = df.iloc[:train_size]
     val_df = df.iloc[train_size:]
