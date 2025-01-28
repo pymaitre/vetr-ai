@@ -2,4 +2,4 @@
 datasetPath : "//ihsr.dom/OSRFileServices/Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda"
 outDir : "//ihsr.dom/OSRFileServices//Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda/prova"
 limit : 100
-preview : False
+preview : True
