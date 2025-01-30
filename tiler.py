@@ -27,23 +27,28 @@ slide = open_slide(
 )
 image_size = slide.level_dimensions[0]
 print(image_size)
-tile_size = (512, 512)
+tile_size = (256, 256)
 save_dir = Path("/media") / "Ric.FisicaSanitaria" / "Palazzo" / "Database" / "ptmc_panda" / "tile_predictions"
 tissue_path = save_dir / "tissue"
 background_path = save_dir / "background"
 tissue_path.mkdir(exist_ok=True, parents=True)
 background_path.mkdir(exist_ok=True, parents=True)
+
+
+new_im = Image.new('RGB', image_size)
+new_im.paste((0,255,0), (0, 0, *image_size))
+
 for x_i in tqdm(range(image_size[0] // tile_size[0])):
     for y_i in range(image_size[1] // tile_size[1]):
-        region = slide.read_region((x_i, y_i), 0, tile_size).convert("RGB")
+        region = slide.read_region((x_i * tile_size[0], y_i * tile_size[1]), 0, tile_size).convert("RGB")
         results = model(region)
-        # print(len(results.pred[0]))
-        # results.print()
-        # results.show()
         if len(results.pred[0]) == 0:
             save_path = background_path
         else:
-            # print(x_i, y_i)
             save_path = tissue_path
+            tissue_img = Image.fromarray(results.ims[0])
+            new_im.paste(tissue_img, (x_i * tile_size[0], y_i * tile_size[1]))
         plt.imshow(results.ims[0])
         plt.savefig(save_path / f"{x_i}_{y_i}.png")
+
+new_im.save(Path.home() / "Desktop" / "tissue.tiff")
