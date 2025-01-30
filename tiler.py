@@ -1,4 +1,5 @@
 from pathlib import Path
+import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -41,7 +42,9 @@ new_im.paste((0,255,0), (0, 0, *image_size))
 for x_i in tqdm(range(image_size[0] // tile_size[0])):
     for y_i in range(image_size[1] // tile_size[1]):
         region = slide.read_region((x_i * tile_size[0], y_i * tile_size[1]), 0, tile_size).convert("RGB")
-        results = model(region)
+        with warnings.catch_warnings():
+            warnings.simplefilter(action='ignore', category=FutureWarning)
+            results = model(region)
         if len(results.pred[0]) == 0:
             save_path = background_path
         else:
