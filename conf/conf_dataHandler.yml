@@ -1,5 +1,7 @@
 
-datasetPath : "//ihsr.dom/OSRFileServices/Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda"
-outDir : "//ihsr.dom/OSRFileServices//Ric.FisicaSanitaria/Palazzo/Database/ptmc_panda/prova"
-limit : 100
+datasetPath : "F:\\Palazzo\\Database\\ptmc_panda"
+outDir : "F:\\Ricciardi\\ptmc_panda"
+limit : 20
 preview : True
+change_ratio : 3
+num_workers: 1

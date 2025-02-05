@@ -1,0 +1,123 @@
+import shutil
+import numpy as np
+from pathlib import Path
+import os
+from tqdm import tqdm
+from random import shuffle
+## UTILITY FUNCTIONS
+def clean_cache(out_dir: Path):
+    """
+    Clean the all directories and sub-directories from a given Path
+    :param out_dir: path to clean the tree
+    :type out_dir: pathlib.Path
+
+    """
+    shutil.rmtree(out_dir, ignore_errors=True)
+
+def pad(image: np.ndarray, fill_value: int):
+    """
+    Pad the label with white pixels to make it square, return the padded image as np.ndarray
+    :param image: path to clean the tree
+    :type image: np.ndarray
+    :param fill_value: path to clean the tree
+    :type fill_value: int
+    """
+    shortest_dim = min(image.shape[-2:])
+    longest_dim = max(image.shape[-2:])
+    pad_size = longest_dim - shortest_dim
+    npad = [(0, 0)] * image.ndim
+    npad[-2 + np.argmin(image.shape[-2:])] = (0, pad_size)
+    return np.pad(image, pad_width=npad, mode='constant', constant_values=fill_value)
+
+from tqdm import tqdm
+import numpy as np
+import numpy as np
+from tqdm import tqdm
+
+import numpy as np
+from tqdm import tqdm
+
+def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: float = 0.3, neighborhood_size: int = 2):
+    """
+    Return the coordinates for a tile with enough tissue starting from the label of PANDA dataset.
+    This version only checks the tile centered on the non-zero pixel and its neighboring tiles.
+
+    :param label: label image to process
+    :type label: np.ndarray
+    :param image_size: size of the image (tile size)
+    :type image_size: tuple[int,int]
+    :param percentage: percentage of tissue pixels to be in the square
+    :type percentage: float
+    :param neighborhood_size: the size of the neighborhood around the non-zero pixel to check for tiles
+    :type neighborhood_size: int
+    """
+    tile_width, tile_height = image_size
+    mask_height, mask_width = label.shape
+
+    # Calculate the total number of pixels in the tile
+    total_pixels = tile_width * tile_height
+    required_non_zero_pixels = (percentage / 100) * total_pixels
+
+    # Find all non-zero pixel coordinates
+    non_zero_coords = np.column_stack(np.nonzero(label))  # (y, x) coordinates of non-zero pixels
+    shuffle(non_zero_coords)
+    progress_bar = tqdm(total=len(non_zero_coords), desc="Searching for tile", ncols=100, unit="non-zero pixel")
+
+    # Iterate through all non-zero pixels
+    for y, x in non_zero_coords:
+        # Check the tile centered at the current non-zero pixel and its neighboring tiles
+        for dy in range(-neighborhood_size, neighborhood_size + 1):
+            for dx in range(-neighborhood_size, neighborhood_size + 1):
+                # Calculate the coordinates of the current neighboring tile
+                ty = y + dy - tile_height // 2
+                tx = x + dx - tile_width // 2
+                # Check if the tile's coordinates are within the bounds of the label image
+                if 0 <= ty <= mask_height - tile_height and 0 <= tx <= mask_width - tile_width:
+                    # Extract the tile and count the non-zero pixels
+                    tile = label[ty:ty + tile_height, tx:tx + tile_width]
+                    non_zero_count = np.count_nonzero(tile)
+
+                    # Check if the number of non-zero pixels meets the threshold
+                    if non_zero_count >= required_non_zero_pixels:
+                        progress_bar.close()  # Close the progress bar if we find the tile
+                        return (tx, ty)  # Return the coordinates of the top-left corner of the tile
+
+        progress_bar.update(1)  # Update the progress bar after processing a non-zero pixel
+
+    progress_bar.close()  # Close the progress bar if no tile is found
+    return None  # Return None if no tile meets the threshold
+
+
+
+
+def find_missing_files(folder1: str, folder2: str):
+    """
+    Compares the files in two directories and prints the files that are missing from each.
+    :param folder1: path to the first folder to compare
+    :type folder2: str
+    :param output_path: path to the second folder to compare
+    :type output_path: str
+
+    """
+    # Get sets of filenames without extensions
+    files1 = {os.path.splitext(f)[0] for f in os.listdir(folder1) if os.path.isfile(os.path.join(folder1, f))}
+    files2 = {os.path.splitext(f)[0] for f in os.listdir(folder2) if os.path.isfile(os.path.join(folder2, f))}
+
+    # Find differences
+    missing_in_folder1 = files2 - files1
+    missing_in_folder2 = files1 - files2
+
+    # Display results
+    if missing_in_folder1:
+        print("Files missing in folder1:")
+        for file in missing_in_folder1:
+            print(file)
+    else:
+        print("No files are missing in folder1.")
+
+    if missing_in_folder2:
+        print("Files missing in folder2:")
+        for file in missing_in_folder2:
+            print(file)
+    else:
+        print("No files are missing in folder2.")
