@@ -1,7 +1,6 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import openslide
 from openslide import open_slide
 from PIL import Image
 import cv2
