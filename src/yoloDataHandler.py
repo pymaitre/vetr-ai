@@ -116,11 +116,10 @@ class YoloDataHandler():
         try:
             slide_train = open_slide(self.input_path / "train_images" / f"{patient_name}.tiff")
             slide_mask = open_slide(self.input_path / "train_label_masks" / f"{patient_name}_mask.tiff")
-        except Exception as e:
-            if isinstance(e, FileNotFoundError):
-                print(f"Label not found for patient {patient_name}")
-            else:
-                print(f"Error on reading slides for patient {patient_name}")
+        except FileNotFoundError:
+            print(f"Label not found for patient {patient_name}")
+        except Exception:
+            print(f"Error on reading slides for patient {patient_name}")
             return self.errors_id
         
         image_size = slide_train.level_dimensions[0]
