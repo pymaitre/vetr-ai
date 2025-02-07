@@ -29,13 +29,6 @@ def pad(image: np.ndarray, fill_value: int):
     npad[-2 + np.argmin(image.shape[-2:])] = (0, pad_size)
     return np.pad(image, pad_width=npad, mode='constant', constant_values=fill_value)
 
-from tqdm import tqdm
-import numpy as np
-import numpy as np
-from tqdm import tqdm
-
-import numpy as np
-from tqdm import tqdm
 
 def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: float = 0.3, neighborhood_size: int = 2):
     """
