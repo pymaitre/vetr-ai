@@ -61,7 +61,6 @@ class YoloDataHandler():
         train_size = int(len(self.df) * 0.8)
         train_df = self.df.iloc[:train_size]
         val_df = self.df.iloc[train_size:]
-        #Creating output directories for training and start training
         train_cache_image_dir = self.output_path / "train_images"
         val_cache_image_dir = self.output_path / "val_images"
         train_cache_image_dir.mkdir(exist_ok=True, parents=True)
