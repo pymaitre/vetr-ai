@@ -2,7 +2,6 @@ from yoloDataHandler import YoloDataHandler
 from pathlib import Path
 import yaml
 import argparse
-# Main function
 def main(conf):
     dataset_path = Path(conf["datasetPath"])
     out_dir = Path(conf["outDir"])
