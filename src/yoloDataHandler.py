@@ -45,7 +45,7 @@ class YoloDataHandler():
         self.change_ratio = change_ratio
 
     # Preprocess the slides
-    def create_yoloDataset(self, train_size: float = 0.8, preview: bool = False):
+    def create_yolo_dataset(self, train_size: float = 0.8, preview: bool = False):
         """
         Create train-validation set in yolo training format (currently working only on PANDA dataset format)
     
