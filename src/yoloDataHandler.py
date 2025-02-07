@@ -81,8 +81,8 @@ class YoloDataHandler():
     #Create a pool of processes to process multiple patients at once 
     def __preprocess_slides(
         self,
-        df = pd.DataFrame,
-        output_path = Path,
+        df: pd.DataFrame,
+        output_path: Path,
         preview: bool = False
     ):
         # Limit the number of rows to process
