@@ -56,7 +56,6 @@ class YoloDataHandler():
         :type preview: bool
 
         """
-        # Cleaning the cache
         clean_cache(self.output_path)
         # Resize dataset to limit size 
         train_size = int(len(self.df) * 0.8)
