@@ -23,7 +23,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     yaml_file_path = args.yaml
-    # Reading the yaml file, returning a dictionary
     with open(yaml_file_path, "r") as file:
         conf = yaml.safe_load(file)
     main(conf)
