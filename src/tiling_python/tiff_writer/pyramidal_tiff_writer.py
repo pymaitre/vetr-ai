@@ -10,6 +10,7 @@ from openslide import open_slide, OpenSlide
 from tqdm import tqdm
 import tifffile
 
+
 @dataclass
 class PyramidalTiffWriter:
     magnification: int
@@ -33,7 +34,7 @@ class PyramidalTiffWriter:
     def pyramidal_generator(self, slide: OpenSlide, magnification_level: int):
         """
         Sliding window generator for different pyramidal levels.
-        
+
         The order over which the iteration happens is important and should
         not be changed.
         """
@@ -53,7 +54,10 @@ class PyramidalTiffWriter:
                 slide.read_region((x_point, y_point), 0, tile_stride).convert("RGB"), dtype=np.uint8
             )
             if magnification_level > 0:
-                region = region[:: self.magnification**magnification_level, :: self.magnification**magnification_level]
+                region = region[
+                    :: self.magnification**magnification_level,
+                    :: self.magnification**magnification_level,
+                ]
             yield region
 
     def write(self, input_path: Path, output_path: Path):
