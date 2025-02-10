@@ -4,6 +4,7 @@ from pathlib import Path
 import os
 from tqdm import tqdm
 from random import shuffle
+
 ## UTILITY FUNCTIONS
 def clean_cache(out_dir: Path):
     """
@@ -13,6 +14,15 @@ def clean_cache(out_dir: Path):
 
     """
     shutil.rmtree(out_dir, ignore_errors=True)
+
+def create_cache_directory(output_path: Path, dir_name: str, preview: bool):
+    cache_image_dir = output_path / dir_name
+    cache_image_dir.mkdir(exist_ok=True, parents=True)
+    (cache_image_dir / "images").mkdir(exist_ok=True)
+    (cache_image_dir / "labels").mkdir(exist_ok=True)
+    if preview:
+         (cache_image_dir / "bboxes").mkdir(exist_ok=True)
+    return cache_image_dir
 
 def pad(image: np.ndarray, fill_value: int):
     """
@@ -30,7 +40,7 @@ def pad(image: np.ndarray, fill_value: int):
     return np.pad(image, pad_width=npad, mode='constant', constant_values=fill_value)
 
 
-def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: float = 0.3, neighborhood_size: int = 2):
+def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: float = 0.3, neighborhood_size: int = 1):
     """
     Return the coordinates for a tile with enough tissue starting from the label of PANDA dataset.
     This version only checks the tile centered on the non-zero pixel and its neighboring tiles.
@@ -45,16 +55,16 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
     :type neighborhood_size: int
     """
     tile_width, tile_height = image_size
-    mask_height, mask_width = label.shape
-
+    mask_width,mask_height  = label.shape
+    #print(mask_width,mask_height)
     # Calculate the total number of pixels in the tile
     total_pixels = tile_width * tile_height
-    required_non_zero_pixels = (percentage / 100) * total_pixels
+    required_non_zero_pixels = int(percentage * total_pixels)
 
     # Find all non-zero pixel coordinates
     non_zero_coords = np.column_stack(np.nonzero(label))  # (y, x) coordinates of non-zero pixels
     shuffle(non_zero_coords)
-    progress_bar = tqdm(total=len(non_zero_coords), desc="Searching for tile", ncols=100, unit="non-zero pixel")
+    progress_bar = tqdm(total=len(non_zero_coords), desc="Searching for tile", ncols=100, unit=" pixel")
 
     # Iterate through all non-zero pixels
     for y, x in non_zero_coords:
@@ -64,10 +74,11 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
                 # Calculate the coordinates of the current neighboring tile
                 ty = y + dy - tile_height // 2
                 tx = x + dx - tile_width // 2
+                
                 # Check if the tile's coordinates are within the bounds of the label image
                 if 0 <= ty <= mask_height - tile_height and 0 <= tx <= mask_width - tile_width:
                     # Extract the tile and count the non-zero pixels
-                    tile = label[ty:ty + tile_height, tx:tx + tile_width]
+                    tile = label[tx:tx + tile_width,ty:ty + tile_height]
                     non_zero_count = np.count_nonzero(tile)
 
                     # Check if the number of non-zero pixels meets the threshold
@@ -79,9 +90,6 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
 
     progress_bar.close()  # Close the progress bar if no tile is found
     return None  # Return None if no tile meets the threshold
-
-
-
 
 def find_missing_files(folder1: str, folder2: str):
     """

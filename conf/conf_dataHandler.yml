@@ -1,7 +1,7 @@
 
 datasetPath : "F:\\Palazzo\\Database\\ptmc_panda"
 outDir : "F:\\Ricciardi\\ptmc_panda"
-limit : 20
+limit : 10
 preview : True
-change_ratio : 3
+change_ratio : 1
 num_workers: 1

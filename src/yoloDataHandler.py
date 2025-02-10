@@ -6,7 +6,7 @@ from PIL import Image
 import cv2
 from multiprocessing.pool import ThreadPool
 from multiprocessing import Value
-from utils import clean_cache, pad, find_tissue
+from utils import clean_cache, pad, find_tissue, create_cache_directory
 # Use functools.partial to bind output_path and preview to __process_slide
 from functools import partial
 import random
@@ -36,7 +36,6 @@ class YoloDataHandler():
         self.errors_id = []
         self.processed_patients = Value('i', 1)
         self.num_workers = num_workers
-        # Getting the training and validation dataframes
         self.df = pd.read_csv(self.input_path / "train.csv", index_col=0)
         # Resize the dataset
         self.df = self.df.iloc[:self.limit]
@@ -56,27 +55,15 @@ class YoloDataHandler():
 
         """
         clean_cache(self.output_path)
-        # Resize dataset to limit size 
         train_size = int(len(self.df) * 0.8)
         train_df = self.df.iloc[:train_size]
         val_df = self.df.iloc[train_size:]
-        train_cache_image_dir = self.output_path / "train_images"
-        val_cache_image_dir = self.output_path / "val_images"
-        train_cache_image_dir.mkdir(exist_ok=True, parents=True)
-        (train_cache_image_dir / "images").mkdir(exist_ok=True)
-        (train_cache_image_dir / "labels").mkdir(exist_ok=True)
-        if preview:
-            (train_cache_image_dir / "bboxes").mkdir(exist_ok=True)
+        train_dir = create_cache_directory(self.output_path,"train_images", preview)
+        val_dir = create_cache_directory(self.output_path,"val_images", preview)
         #start training
-        self.__preprocess_slides(train_df, train_cache_image_dir, preview)
-        #Creating output directories for validation 
-        val_cache_image_dir.mkdir(exist_ok=True, parents=True)
-        (val_cache_image_dir / "images").mkdir(exist_ok=True)
-        (val_cache_image_dir / "labels").mkdir(exist_ok=True)
-        if preview:
-            (val_cache_image_dir / "bboxes").mkdir(exist_ok=True)
+        self.__preprocess_slides(train_df, train_dir, preview)
         #start validation
-        self.__preprocess_slides(val_df, val_cache_image_dir, preview)
+        self.__preprocess_slides(val_df, val_dir, preview)
 
     #Create a pool of processes to process multiple patients at once 
     def __preprocess_slides(
@@ -93,7 +80,7 @@ class YoloDataHandler():
         #Partial to give arguments to __process_slide
         process_slide_with_args = partial(self.__process_slide, output_path=output_path, preview=preview)
         tasks = [(patient_name) for patient_name in patients]
-        # Apply the function across all tasks asynchronously using map
+        # Apply the function across all tasks asynchronously
         results = pool.map(process_slide_with_args, tasks)
         # After processing, merge the error lists
         for result in results:
@@ -101,7 +88,6 @@ class YoloDataHandler():
         # Close the pool and wait for the threads to finish
         pool.close()
         pool.join()
-
         print("Errors with the following patients:")
         print(self.errors_id)
     
@@ -112,7 +98,6 @@ class YoloDataHandler():
         tissues = []
         images_sizes = []
         print(f"Processing patient {patient_name}")
-        # Opening files
         try:
             slide_train = open_slide(self.input_path / "train_images" / f"{patient_name}.tiff")
             slide_mask = open_slide(self.input_path / "train_label_masks" / f"{patient_name}_mask.tiff")
@@ -127,24 +112,34 @@ class YoloDataHandler():
         #Open the whole label slide once -> if patient should be resized then re-open the label later otherwise keep the full wsi as region
         try:
             wsi_mask = slide_mask.read_region((x, y), 0, image_size)
-            wsi_mask_copy = wsi_mask.copy()
+            wsi_mask_copy = np.asarray(wsi_mask)[:,:,0].copy()
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
             self.errors_id.append(patient_name)
             return self.errors_id
         
         if self.processed_patients.value % self.change_ratio == 0:
-                n_tissue = random.randint(1,3)
+                n_tissue = 3
                 for i in range(n_tissue):
                     image_size = random.choice(self.IMAGE_SIZES)
                     images_sizes.append(image_size)
                     try:
-                        (x,y) = find_tissue(np.asarray(wsi_mask_copy)[:,:,0],image_size,percentage=0.30)
+                        tissue_coords = find_tissue(wsi_mask_copy,image_size,percentage=0.20)
+                        if (tissue_coords is None):
+                           print("Couldn't find tissue")
+                           continue 
+                        x,y = tissue_coords
                         #print(f"x,y of patient{patient_name}: ", (x,y))
-                        tissues.append((x,y))
-                        #remove selected tissue from the copy for next iteration to avoid selecting same tissue and increase speed
-                        wsi_mask_copy = np.array(wsi_mask_copy)
-                        wsi_mask_copy[x:(x+image_size[0]), y:image_size[1]] = 0
+                        print(x,y,image_size[0],image_size[1])
+                        #remove selected tissue from the copy for next iteration to avoid selecting same tissue
+                        if x + image_size[0] <= wsi_mask_copy.shape[0] and y + image_size[1] <= wsi_mask_copy.shape[1]:
+                            wsi_mask_copy[x:(x+image_size[0]), y:(y+image_size[1])] = 0
+                        else: 
+                            print("Out of bounds!")
+                            continue
+                        tissues.append(tissue_coords)
+
+                        
                     except:
                         print(f"Error on extracting tissue {patient_name}")
                         self.errors_id.append(patient_name)
@@ -210,7 +205,6 @@ class YoloDataHandler():
         image_array_mask = np.array(rescale_img_mask)[:, :, 0]  # Only use the first channel
         label = pad(image_array_mask, 0)
         contours = cv2.findContours(label.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]
-        classes = []
         yolo_label = []
         im = np.array(im)
         for bbox in contours:
@@ -223,10 +217,9 @@ class YoloDataHandler():
             yc = (y_max + y_min) / 2 / new_h
             wi = (x_max - x_min) / new_w
             he = (y_max - y_min) / new_h
-            if (wi * he <= 0.00012):
+            if (wi * he <= 0.0001):
                 print(f"Bounding box too small for patient {patient_name}, skipping it!")
                 continue
-            classes.append(class_label)
             yolo_label.append(f"{class_label} {xc} {yc} {wi} {he}")
             if preview:
                 cv2.rectangle(im, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
