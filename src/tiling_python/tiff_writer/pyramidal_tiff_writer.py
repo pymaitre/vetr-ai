@@ -21,11 +21,22 @@ class PyramidalTiffWriter:
     image_size: Optional[tuple[int, int, int]] = None
     """Size of the image (height, width, channels)."""
     stride: list[int] = field(default_factory=lambda: [8192] * 2)
-    """Size of the sliding window used to process very large files."""
+    """
+    Size of the sliding window used to process very large files.
+    
+    The value should be as large as possible in order to speed-up the process,
+    however the region needs to fit into memory.
+    """
     resolutionunit: str = "CENTIMETER"
     """Unit for pixel resolution."""
 
     def pyramidal_generator(self, slide: OpenSlide, level: int):
+        """
+        Sliding window generator for different pyramidal levels.
+        
+        The order over which the iteration happens is important and should
+        not be changed.
+        """
         stride_positions = list(
             itertools.product(
                 range(0, self.image_size[1], self.stride[1]),
