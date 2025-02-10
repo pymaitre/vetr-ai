@@ -30,7 +30,7 @@ class PyramidalTiffWriter:
     resolutionunit: str = "CENTIMETER"
     """Unit for pixel resolution."""
 
-    def pyramidal_generator(self, slide: OpenSlide, level: int):
+    def pyramidal_generator(self, slide: OpenSlide, magnification_level: int):
         """
         Sliding window generator for different pyramidal levels.
         
@@ -52,8 +52,8 @@ class PyramidalTiffWriter:
             region = np.asarray(
                 slide.read_region((x_point, y_point), 0, tile_stride).convert("RGB"), dtype=np.uint8
             )
-            if level > 0:
-                region = region[:: self.magnification**level, :: self.magnification**level]
+            if magnification_level > 0:
+                region = region[:: self.magnification**magnification_level, :: self.magnification**magnification_level]
             yield region
 
     def write(self, input_path: Path, output_path: Path):
