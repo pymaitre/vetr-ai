@@ -1,0 +1,10 @@
+image_path: "/path/to/original/image/file"
+model_settings:
+    model_path: "/path/to/yolo5.pt"
+    tile_size: 512
+output_file_path: "/path/to/prediction/to/be/saved.tiff"
+output_settings:
+    magnification: 4
+    levels: 5
+    base_resolution: [100, 100]
+    resolutionunit: "CENTIMETER"
