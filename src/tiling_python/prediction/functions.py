@@ -9,7 +9,7 @@ import numpy as np
 
 def color_background(model, slide: OpenSlide, coordinates: list[tuple[int, int, int, int]]):
     """Apply a green color to the tiles predicted as background."""
-    for coord in tqdm(coordinates):
+    for coord in tqdm(coordinates, initial=1):
         tile = slide.read_region(coord[:2], 0, coord[2:]).convert("RGB")
         with warnings.catch_warnings():
             warnings.simplefilter(action="ignore", category=FutureWarning)
