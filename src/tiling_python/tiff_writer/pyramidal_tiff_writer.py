@@ -44,7 +44,7 @@ class PyramidalTiffWriter:
                 range(0, self.image_size[0], self.stride[0]),
             )
         )
-        for y_point, x_point in tqdm(stride_positions, total=len(stride_positions) - 1):
+        for y_point, x_point in tqdm(stride_positions, initial=1):
             tile_stride = list(self.stride)
             if x_point + tile_stride[0] > self.image_size[0]:
                 tile_stride[0] = self.image_size[0] - x_point
