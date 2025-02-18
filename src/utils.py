@@ -177,7 +177,7 @@ def check_bbox(image: np.ndarray, patient_name, threshold=0.90) -> bool:
         - False otherwise.
     :rtype: bool
     """
-    print(image.shape, print(patient_name))
+    #print(image.shape, print(patient_name))
     # Convert image to grayscale
     intensity = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
 

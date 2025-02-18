@@ -44,7 +44,7 @@ class YoloDataHandler():
 
 
     # Preprocess the slides
-    def create_yolo_dataset(self, train_size: float = 0.8, preview: bool = False, percentage_full: float = 0.10):
+    def create_yolo_dataset(self, train_size: float = 0.8, preview: bool = False, percentage_full: float = 0.05):
         """
         Create train-validation set in yolo training format (currently working only on PANDA dataset format)
     
@@ -148,8 +148,10 @@ class YoloDataHandler():
             slide_train, slide_mask = self.open_slides(patient_name)
         except FileNotFoundError:
             print(f"Label not found for patient {patient_name}")
+            return
         except Exception:
             print(f"Error on reading slides for patient {patient_name}")
+            return
 
         image_size = slide_mask.level_dimensions[0]
         #print("Original image size: ", image_size)
@@ -160,11 +162,13 @@ class YoloDataHandler():
             #print("wsi_mask_copy shape: ", wsi_mask_copy.shape)
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
+            return
         try:
             (x,y), (width,height) = find_quarter(wsi_mask_copy)
             print(x,y, width, height)
         except:
             print("Error finding quarter")
+            return
         #print(f"x={x}, y={y}, image_size={image_size}")
         if x + width > wsi_mask_copy.shape[0] or y + height > wsi_mask_copy.shape[1]:
             print(f"Warning: The coordinates ({x}, {y}) with image size {image_size} are out of bounds.")
@@ -174,8 +178,8 @@ class YoloDataHandler():
         wsi_mask_copy = wsi_mask_copy[x:width, y:height]
         wsi_image = np.asarray(slide_train.read_region((x,y), level, image_size))[:,:,:3].swapaxes(0,1)
         wsi_image_copy = wsi_image.copy()
-        try:
-            if wsi_image_copy.shape[1] % tile_height != 0 or wsi_image_copy.shape[0] % tile_width != 0:
+        if wsi_image_copy.shape[1] % tile_height != 0 or wsi_image_copy.shape[0] % tile_width != 0:
+            try:
                 #print("Warning: Image dimensions are not divisible by tile size, padding will be applied.")
                 padded_wsi_image = np.pad(wsi_image_copy, ((0, (tile_width - wsi_image_copy.shape[0] % tile_width)),
                                                             (0, (tile_height - wsi_image_copy.shape[1] % tile_height)),
@@ -194,9 +198,9 @@ class YoloDataHandler():
                     padded_wsi_mask.shape[0] // tile_width, tile_width,
                     padded_wsi_mask.shape[1] // tile_height, tile_height,
                 )
-        except:
-            print("Error with padding and reshape")
-            return
+            except:
+                print("Error with padding and reshape")
+                return
         else:
             try:
                 wsi_image_copy = wsi_image_copy.reshape(
@@ -220,6 +224,7 @@ class YoloDataHandler():
                     img = wsi_image_copy[i,:,j]
                 except:
                     print("Error reading image with patient ", patient_name, "_",count)
+                    return
                 #Take label
                 try:
                     label = wsi_mask_copy[i,:,j]
@@ -244,8 +249,10 @@ class YoloDataHandler():
             slide_train, slide_mask = self.open_slides(patient_name)
         except FileNotFoundError:
             print(f"Label not found for patient {patient_name}")
+            return
         except Exception:
             print(f"Error on reading slides for patient {patient_name}")
+            return
         image_size = slide_train.level_dimensions[0]
         #Open the whole label slide once -> if patient should be resized then re-open the label later otherwise keep the full wsi as region
         try:
@@ -253,6 +260,7 @@ class YoloDataHandler():
             wsi_mask_copy = np.asarray(wsi_mask)[:,:,0].copy()
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
+            return
         
         if self.processed_patients.value % self.change_ratio == 0:
                 n_tissue = 3
@@ -266,7 +274,7 @@ class YoloDataHandler():
                            continue 
                         x,y = tissue_coords
                         #print(f"x,y of patient{patient_name}: ", (x,y))
-                        print(x,y,image_size[0],image_size[1])
+                        #print(x,y,image_size[0],image_size[1])
                         #remove selected tissue from the copy for next iteration to avoid selecting same tissue
                         if x + image_size[0] <= wsi_mask_copy.shape[0] and y + image_size[1] <= wsi_mask_copy.shape[1]:
                             wsi_mask_copy[x:(x+image_size[0]), y:(y+image_size[1])] = 0
@@ -276,6 +284,7 @@ class YoloDataHandler():
                         tissues.append(tissue_coords)
                     except:
                         print(f"Error on extracting tissue {patient_name}")
+                        return
                 #TO DO: work on different levels, starting from points of level 0 use magnitude and properties of the random level to transform the image. Skipping for the moment 
                 #level = random.choice(self.LEVELS)
         else:
@@ -300,6 +309,7 @@ class YoloDataHandler():
                     x_offset_train += images_sizes[i][0]  # place the next tile next to the current one
             except:
                 print(f"Error on reading region of image for patient {patient_name}")
+                return
             
         new_w, new_h = 1280, 1280
         if (len(tissues)>1):
@@ -323,6 +333,7 @@ class YoloDataHandler():
                         x_offset_mask += images_sizes[i][0]  # place the next tile next to the current one
                 except:
                     print(f"Error on reading region of mask for patient {patient_name}")
+                    return
         if (len(tissues)>1):
             combined_mask_pil = Image.fromarray(combined_mask)
             rescale_img_mask = combined_mask_pil.resize((new_w, new_h), Image.Resampling.NEAREST)
