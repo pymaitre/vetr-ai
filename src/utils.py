@@ -4,6 +4,7 @@ from pathlib import Path
 import os
 from tqdm import tqdm
 from random import shuffle
+import cv2
 
 ## UTILITY FUNCTIONS
 def clean_cache(out_dir: Path):
@@ -122,3 +123,72 @@ def find_missing_files(folder1: str, folder2: str):
             print(file)
     else:
         print("No files are missing in folder2.")
+
+def find_quarter(label: np.ndarray) -> tuple[tuple[int, int], tuple[int, int]]:
+    """
+    Returns the quarter of the label image with the most tissue.
+    
+    The image is divided into four quarters, and the function returns the origin
+    (top-left corner) and size (width, height) of the quarter.
+    
+    :param label: 2D numpy array representing the labeled image.
+    :type label: np.ndarray
+    :return: A tuple containing:
+        - The origin (x, y) of the quarter with the most tissue.
+        - The size (width, height) of the quarter.
+    :rtype: tuple[tuple[int, int], tuple[int, int]]
+    """
+    
+    label_width, label_height = label.shape
+    # Handle odd dimensions by rounding the quarter sizes
+    quarter_width = (label_width + 1) // 2  # Round up for odd dimensions
+    quarter_height = (label_height + 1) // 2  # Round up for odd dimensions
+
+    quarter_coords = [
+        (0, 0), 
+        (0, quarter_height), 
+        (quarter_width, 0),  
+        (quarter_width, quarter_height)
+    ]
+    
+    tissue_counts = [
+        np.count_nonzero(label[0:quarter_width, 0:quarter_height]),  
+        np.count_nonzero(label[0:quarter_width, quarter_height:]),  
+        np.count_nonzero(label[quarter_width:, 0:quarter_height]), 
+        np.count_nonzero(label[quarter_width:, quarter_height:])
+    ]
+    
+    # Find the index of the quarter with the most tissue
+    max_tissue_index = np.argmax(tissue_counts)
+    
+    # Return the coordinates and size of the quarter with the most tissue
+    return quarter_coords[max_tissue_index], (quarter_width, quarter_height)
+
+def check_bbox(image: np.ndarray, patient_name, threshold=0.90) -> bool:
+    """
+    Check if the image has enough tissue pixels to consider it as a valid bbox. 
+    
+    :param image: 2D numpy array representing the labeled image.
+    :type image: np.ndarray 
+    :param threshold: Percentage of tissue pixel to consider as threshold.
+    :type threshold: float 
+    :return: A boolean value:
+        - True if there are enough pixels (more than threshold percent of the total pixels).
+        - False otherwise.
+    :rtype: bool
+    """
+    print(image.shape, print(patient_name))
+    # Convert image to grayscale
+    intensity = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+
+    white_pixels = intensity > 250
+
+    num_white_pixels = np.sum(white_pixels == True)
+
+    total_pixels = image.shape[0] * image.shape[1]
+
+    white_percentage = num_white_pixels / total_pixels
+
+    if white_percentage >= threshold:
+        return True
+    return False
