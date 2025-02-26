@@ -14,7 +14,7 @@ import random
 
 
 class YoloDataHandler():    
-    def __init__(self, input_path: Path, output_path: Path, limit: int = 8000, num_workers: int = 1, change_ratio: int = 4):
+    def __init__(self, input_path: Path, output_path: Path, limit: int = 8000, num_workers: int = 1):
         """
         Handler to export data from PANDA dataset to YOLO training format
         
@@ -26,8 +26,6 @@ class YoloDataHandler():
         :type limit: int 
         :param num_workers: number of threads used during processing
         :type num_workers: int
-        :param change_ratio: number of patients to wait before changing slide level and tile size
-        :type change_ratio: int
         
         """
         self.input_path = input_path
@@ -40,11 +38,9 @@ class YoloDataHandler():
         self.df = self.df.iloc[:self.limit]
         self.LEVELS = [0,1,2]
         self.IMAGE_SIZES = [(3600,3600),(2000,2000),(5800,5800),(1000,1000),(4000,4000)]
-        self.change_ratio = change_ratio
-
 
     # Preprocess the slides
-    def create_yolo_dataset(self, train_size: float = 0.8, preview: bool = False, percentage_full: float = 0.05):
+    def create_yolo_dataset(self, train_size: float = 0.8, preview: bool = False, percentage_full: float = 0.10):
         """
         Create train-validation set in yolo training format (currently working only on PANDA dataset format)
     
@@ -261,84 +257,26 @@ class YoloDataHandler():
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
             return
-        
-        if self.processed_patients.value % self.change_ratio == 0:
-                n_tissue = 3
-                for i in range(n_tissue):
-                    image_size = random.choice(self.IMAGE_SIZES)
-                    images_sizes.append(image_size)
-                    try:
-                        tissue_coords = find_tissue(wsi_mask_copy,image_size,percentage=0.20)
-                        if (tissue_coords is None):
-                           print("Couldn't find tissue")
-                           continue 
-                        x,y = tissue_coords
-                        #print(f"x,y of patient{patient_name}: ", (x,y))
-                        #print(x,y,image_size[0],image_size[1])
-                        #remove selected tissue from the copy for next iteration to avoid selecting same tissue
-                        if x + image_size[0] <= wsi_mask_copy.shape[0] and y + image_size[1] <= wsi_mask_copy.shape[1]:
-                            wsi_mask_copy[x:(x+image_size[0]), y:(y+image_size[1])] = 0
-                        else: 
-                            print("Out of bounds!")
-                            continue
-                        tissues.append(tissue_coords)
-                    except:
-                        print(f"Error on extracting tissue {patient_name}")
-                        return
-                #TO DO: work on different levels, starting from points of level 0 use magnitude and properties of the random level to transform the image. Skipping for the moment 
-                #level = random.choice(self.LEVELS)
-        else:
-            #normally tissues contains only 0,0 to process the whole slide
-            tissues.append((x,y))
-            images_sizes.append(image_size)
-        if (len(images_sizes)>1):     
-            total_width = sum(width for width, height in images_sizes)
-            max_height = max(height for width, height in images_sizes)
-            combined_image = np.ones((max_height, total_width, 3), dtype=np.uint8) * 255
-            combined_mask = np.zeros((max_height, total_width, 3), dtype=np.uint8)
-            x_offset_train = 0
-            x_offset_mask = 0
+        tissues.append((x,y))
+        images_sizes.append(image_size)
         for i in range(len(tissues)):
             #images processing
             try:
                 wsi_image = slide_train.read_region(tissues[i], level, images_sizes[i])
                 wsi_image = wsi_image.convert("RGB")
-                if(len(tissues)>1):
-                    wsi_image = np.array(wsi_image)
-                    combined_image[:images_sizes[i][1], x_offset_train:x_offset_train + images_sizes[i][0], :] = wsi_image[:, :, :3]
-                    x_offset_train += images_sizes[i][0]  # place the next tile next to the current one
+                
             except:
                 print(f"Error on reading region of image for patient {patient_name}")
                 return
             
         new_w, new_h = 1280, 1280
-        if (len(tissues)>1):
-            combined_image_pil = Image.fromarray(combined_image)
-            rescale_img = combined_image_pil.resize((new_w, new_h), Image.Resampling.BILINEAR)
-        else:
-            rescale_img = wsi_image.resize((new_w, new_h), Image.Resampling.BILINEAR)
+        rescale_img = wsi_image.resize((new_w, new_h), Image.Resampling.BILINEAR)
 
         image_array = np.array(rescale_img)
         image = pad(image_array.T, 0xFF).T
         
-
         #label processing
-        if self.processed_patients.value % self.change_ratio == 0:
-            for i in range(len(tissues)):
-                try:
-                    wsi_mask = slide_mask.read_region(tissues[i], level, images_sizes[i])
-                    if(len(tissues)>1):
-                        wsi_mask = np.array(wsi_mask)
-                        combined_mask[:images_sizes[i][1], x_offset_mask:x_offset_mask + images_sizes[i][0], 0] = wsi_mask[:, :, 0]
-                        x_offset_mask += images_sizes[i][0]  # place the next tile next to the current one
-                except:
-                    print(f"Error on reading region of mask for patient {patient_name}")
-                    return
-        if (len(tissues)>1):
-            combined_mask_pil = Image.fromarray(combined_mask)
-            rescale_img_mask = combined_mask_pil.resize((new_w, new_h), Image.Resampling.NEAREST)
-        else:
-            rescale_img_mask = wsi_mask.resize((new_w, new_h), Image.Resampling.NEAREST)
+        rescale_img_mask = wsi_mask.resize((new_w, new_h), Image.Resampling.NEAREST)
         image_array_mask = np.array(rescale_img_mask)[:, :, 0]  # Only use the first channel
         label = pad(image_array_mask, 0)
         im = Image.fromarray(image, mode="RGB")
