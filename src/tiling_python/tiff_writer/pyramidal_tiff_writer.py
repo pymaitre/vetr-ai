@@ -51,7 +51,8 @@ class PyramidalTiffWriter:
             if y_point + tile_stride[1] > self.image_size[1]:
                 tile_stride[1] = self.image_size[1] - y_point
             region = np.asarray(
-                slide.read_region((y_point, x_point), 0, tile_stride[::-1]).convert("RGB"), dtype=np.uint8
+                slide.read_region((y_point, x_point), 0, tile_stride[::-1]).convert("RGB"),
+                dtype=np.uint8,
             )
             if magnification_level > 0:
                 region = region[
