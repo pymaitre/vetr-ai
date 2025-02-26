@@ -172,7 +172,7 @@ class YoloDataHandler():
 
         #print("Quarter x,y: ", (x,y), "image size: ", image_size)
         wsi_mask_copy = wsi_mask_copy[x:x+width, y:y+height]
-        wsi_image = np.asarray(slide_train.read_region((x,y), level, (width, height))[:,:,:3].swapaxes(0,1)
+        wsi_image = np.asarray(slide_train.read_region((x,y), level, (width, height)))[:,:,:3].swapaxes(0,1)
         wsi_image_copy = wsi_image.copy()
         if wsi_image_copy.shape[1] % tile_height != 0 or wsi_image_copy.shape[0] % tile_width != 0:
             try:
