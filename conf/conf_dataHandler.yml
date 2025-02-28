@@ -3,4 +3,5 @@ datasetPath : "F:\\Palazzo\\Database\\ptmc_panda"
 outDir : "F:\\Ricciardi\\ptmc_panda"
 limit : 100
 preview : True
-num_workers: 3
+num_workers: 1
+csv_report_path: "F:\\Palazzo\\Database\\ptmc_panda"

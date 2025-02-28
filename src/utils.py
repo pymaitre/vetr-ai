@@ -5,6 +5,9 @@ import os
 from tqdm import tqdm
 from random import shuffle
 import cv2
+import pandas as pd
+from openslide import open_slide
+from tqdm import tqdm
 
 ## UTILITY FUNCTIONS
 def clean_cache(out_dir: Path):
@@ -57,17 +60,13 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
     """
     tile_width, tile_height = image_size
     mask_width,mask_height  = label.shape
-    #print(mask_width,mask_height)
-    # Calculate the total number of pixels in the tile
     total_pixels = tile_width * tile_height
     required_non_zero_pixels = int(percentage * total_pixels)
 
-    # Find all non-zero pixel coordinates
     non_zero_coords = np.column_stack(np.nonzero(label))  # (y, x) coordinates of non-zero pixels
     shuffle(non_zero_coords)
     progress_bar = tqdm(total=len(non_zero_coords), desc="Searching for tile", ncols=100, unit=" pixel")
 
-    # Iterate through all non-zero pixels
     for y, x in non_zero_coords:
         # Check the tile centered at the current non-zero pixel and its neighboring tiles
         for dy in range(-neighborhood_size, neighborhood_size + 1):
@@ -82,14 +81,14 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
                     tile = label[tx:tx + tile_width,ty:ty + tile_height]
                     non_zero_count = np.count_nonzero(tile)
 
-                    # Check if the number of non-zero pixels meets the threshold
+                   
                     if non_zero_count >= required_non_zero_pixels:
-                        progress_bar.close()  # Close the progress bar if we find the tile
-                        return (tx, ty)  # Return the coordinates of the top-left corner of the tile
+                        progress_bar.close()  
+                        return (tx, ty)  
 
-        progress_bar.update(1)  # Update the progress bar after processing a non-zero pixel
+        progress_bar.update(1) 
 
-    progress_bar.close()  # Close the progress bar if no tile is found
+    progress_bar.close() 
     return None  # Return None if no tile meets the threshold
 
 def find_missing_files(folder1: str, folder2: str):
@@ -164,7 +163,7 @@ def find_quarter(label: np.ndarray) -> tuple[tuple[int, int], tuple[int, int]]:
     # Return the coordinates and size of the quarter with the most tissue
     return quarter_coords[max_tissue_index], (quarter_width, quarter_height)
 
-def check_bbox(image: np.ndarray, patient_name, threshold=0.90) -> bool:
+def check_bbox(image: np.ndarray, threshold=0.90) -> bool:
     """
     Check if the image has enough tissue pixels to consider it as a valid bbox. 
     
@@ -177,8 +176,6 @@ def check_bbox(image: np.ndarray, patient_name, threshold=0.90) -> bool:
         - False otherwise.
     :rtype: bool
     """
-    #print(image.shape, print(patient_name))
-    # Convert image to grayscale
     intensity = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
 
     white_pixels = intensity > 250
@@ -192,3 +189,60 @@ def check_bbox(image: np.ndarray, patient_name, threshold=0.90) -> bool:
     if white_percentage >= threshold:
         return True
     return False
+
+def check_patients(file_path):
+    """
+    Generate a new DataFrame where patients who are missing image or mask are removed,
+    and update the original train.csv file.
+
+    :param file_path: Path to dataset.
+    :type file_path: string 
+    :return: None
+    """
+    # Load CSV containing patient info
+    train_path = file_path / "train.csv"
+    csv_file = pd.read_csv(train_path)
+    patients_id = csv_file["image_id"]
+    
+    # Initialize lists
+    patients_ok = []
+    other = []
+
+    for id in tqdm(patients_id):
+        ok_train = False
+        ok_mask = False
+
+        try:
+            # Try to open image and mask
+            open_slide(str(file_path) + "/train_images/" + f"{id}.tiff")
+            ok_train = True
+
+            open_slide(str(file_path) + "/train_label_masks/" + f"{id}_mask.tiff")
+            ok_mask = True
+ 
+            if ok_train and ok_mask:
+                patients_ok.append(id)
+
+        except Exception as e:
+            data_provider = csv_file[csv_file["image_id"] == id]["data_provider"].iloc[0]
+            isup_grade = csv_file[csv_file["image_id"] == id]["isup_grade"].iloc[0]
+            gleason_score = csv_file[csv_file["image_id"] == id]["gleason_score"].iloc[0]
+            error_info = {'id': id,'data_provider': data_provider, 'isup_grade': isup_grade, 'gleason_score':gleason_score,'error_image': 0, 'error_mask': 0, 'exception': e}
+            
+            if not ok_train:
+                error_info['error_image'] = 1
+            if not ok_mask:
+                error_info['error_mask'] = 1
+            
+            other.append(error_info)
+
+    # Convert lists to DataFrames
+    patients_df = pd.DataFrame(patients_ok, columns=['image_id']) 
+    other_df = pd.DataFrame(other, columns=['id', 'data_provider', 'isup_grade', 'gleason_score' ,'error_image', 'error_mask', 'exception'])
+    # Filter the original DataFrame by patients_ok
+    updated_csv_file = csv_file[csv_file['image_id'].isin(patients_ok)]
+    # Save the updated DataFrame to the same train.csv file
+    updated_csv_file.to_csv(train_path, index=False)
+    other_df.to_csv((file_path / "patient_errors.csv"))
+    # Optionally, return the patients_df and other_df if needed
+    return patients_df, other_df

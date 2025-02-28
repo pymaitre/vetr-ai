@@ -1,5 +1,6 @@
 from yoloDataHandler import YoloDataHandler
 from pathlib import Path
+from utils import check_patients
 import yaml
 import argparse
 def main(conf):
@@ -8,6 +9,13 @@ def main(conf):
     preview = conf["preview"]
     limit = conf["limit"]
     num_workers = conf["num_workers"]
+    report_path = Path(conf["csv_report_path"])
+    report = Path(report_path / "patient_errors.csv")
+    if not(report.is_file()): 
+        patients_ok, others = check_patients(dataset_path)
+        print("Patients ok: ", len(patients_ok))
+        print("Patients with errors: ", len(others))
+        
     datahandler = YoloDataHandler(input_path=dataset_path, output_path= out_dir, limit= limit, num_workers = num_workers)
     datahandler.create_yolo_dataset(preview=preview) 
 
