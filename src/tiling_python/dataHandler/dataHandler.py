@@ -6,11 +6,9 @@ from PIL import Image
 import cv2
 from multiprocessing.pool import ThreadPool
 from multiprocessing import Value
-from utils import clean_cache, pad, find_tissue, create_cache_directory, find_quarter
+from tiling_python.utils import clean_cache, pad, create_cache_directory, find_quarter
 # Use functools.partial to bind output_path and preview to __process_slide
 from functools import partial
-import random
-
 
 
 class YoloDataHandler():    
@@ -40,7 +38,7 @@ class YoloDataHandler():
         self.IMAGE_SIZES = [(3600,3600),(2000,2000),(5800,5800),(1000,1000),(4000,4000)]
 
     # Preprocess the slides
-    def create_yolo_dataset(self, train_size: float = 0.8, preview: bool = False, percentage_full: float = 0.10):
+    def create_yolo_dataset(self, train_size: float = 0.8, preview: bool = False, percentage_full: float = 0.05):
         """
         Create train-validation set in yolo training format (currently working only on PANDA dataset format)
     

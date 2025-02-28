@@ -1,6 +1,6 @@
-from yoloDataHandler import YoloDataHandler
+from tiling_python.dataHandler import YoloDataHandler
 from pathlib import Path
-from utils import check_patients
+from tiling_python.utils import check_patients
 import yaml
 import argparse
 def main(conf):
