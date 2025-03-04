@@ -1,0 +1,96 @@
+"""Class for writing pyramidal TIFF files from a regular TIFF."""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+import itertools
+
+import numpy as np
+from openslide import open_slide, OpenSlide
+from tqdm import tqdm
+import tifffile
+
+
+@dataclass
+class PyramidalTiffWriter:
+    magnification: int
+    """Magnification factor between pyramidal levels."""
+    levels: int
+    """Number of pyramidal levels."""
+    base_resolution: list[float]
+    """(x,y) resolution of the lowest level."""
+    image_size: Optional[tuple[int, int, int]] = None
+    """Size of the image (height, width, channels)."""
+    stride: list[int] = field(default_factory=lambda: [8192] * 2)
+    """
+    Size of the sliding window used to process very large files.
+    
+    The value should be as large as possible in order to speed-up the process,
+    however the region needs to fit into memory.
+    """
+    resolutionunit: str = "CENTIMETER"
+    """Unit for pixel resolution."""
+
+    def pyramidal_generator(self, slide: OpenSlide, magnification_level: int):
+        """
+        Sliding window generator for different pyramidal levels.
+
+        The order over which the iteration happens is important and should
+        not be changed.
+        """
+        stride_positions = list(
+            itertools.product(
+                range(0, self.image_size[1], self.stride[1]),
+                range(0, self.image_size[0], self.stride[0]),
+            )
+        )
+        for y_point, x_point in tqdm(stride_positions, initial=1):
+            tile_stride = list(self.stride)
+            if x_point + tile_stride[0] > self.image_size[0]:
+                tile_stride[0] = self.image_size[0] - x_point
+            if y_point + tile_stride[1] > self.image_size[1]:
+                tile_stride[1] = self.image_size[1] - y_point
+            region = np.asarray(
+                slide.read_region((x_point, y_point), 0, tile_stride[::-1]).convert("RGB"), dtype=np.uint8
+            )
+            if magnification_level > 0:
+                region = region[
+                    :: self.magnification**magnification_level,
+                    :: self.magnification**magnification_level,
+                ]
+            yield region
+
+    def write(self, input_path: Path, output_path: Path):
+        with tifffile.TiffWriter(output_path, bigtiff=True, ome=True) as tif:
+            slide = open_slide(input_path)
+            for level in range(self.levels):
+                tif.write(
+                    self.pyramidal_generator(slide, level),
+                    compression="jpeg",
+                    photometric="RGB",
+                    dtype=np.uint8,
+                    subifds=self.levels - 1 if level == 0 else None,
+                    subfiletype=1 if level == 0 else None,
+                    metadata=None,
+                    **self.tiff_writer_level_settings(level),
+                )
+
+    def level_resolution(self, level: int) -> tuple[float, float]:
+        return tuple(x / self.magnification**level for x in self.base_resolution)
+
+    def level_image_shape(self, level: int) -> tuple[int, int, int]:
+        return (
+            *tuple(x // self.magnification**level for x in self.image_size[:2]),
+            self.image_size[2],
+        )
+
+    def level_stride(self, level: int) -> tuple[int, int]:
+        return tuple(int(x) // self.magnification**level for x in self.stride)
+
+    def tiff_writer_level_settings(self, level: int) -> dict[str, Any]:
+        return {
+            "shape": self.level_image_shape(level),
+            "tile": self.level_stride(level),
+            "resolution": self.level_resolution(level),
+            "resolutionunit": self.resolutionunit,
+        }
