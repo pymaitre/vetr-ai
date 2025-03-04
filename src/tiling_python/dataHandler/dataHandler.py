@@ -81,26 +81,26 @@ class YoloDataHandler():
         patients = df.head(self.limit).index.tolist()
         # Create a ThreadPool for parallel processing
         #Partial to give arguments to __process_slide
-        pool = ThreadPool(processes= self.num_workers)
-        if full_res:
-            process_slide_quarter_args = partial(self.__process_quarter, output_path=output_path, preview=preview)
-            tasks = [(patient_name) for patient_name in patients]
-            # Apply the function across all tasks asynchronously
-            pool.map(process_slide_quarter_args, tasks)
-            # After processing, merge the error lists
-            # Close the pool and wait for the threads to finish
-            pool.close()
-            pool.join()
+        with ThreadPool(self.num_workers) as pool:
+            if full_res:
+                process_slide_quarter_args = partial(self.__process_quarter, output_path=output_path, preview=preview)
+                tasks = [(patient_name) for patient_name in patients]
+                # Apply the function across all tasks asynchronously
+                pool.map(process_slide_quarter_args, tasks)
+                # After processing, merge the error lists
+                # Close the pool and wait for the threads to finish
+                pool.close()
+                pool.join()
 
-            
-        else:
-            process_slide_with_args = partial(self.__process_slide, output_path=output_path, preview=preview)
-            tasks = [(patient_name) for patient_name in patients]
-            # Apply the function across all tasks asynchronously
-            pool.map(process_slide_with_args, tasks)
-            # Close the pool and wait for the threads to finish
-            pool.close()
-            pool.join()
+                
+            else:
+                process_slide_with_args = partial(self.__process_slide, output_path=output_path, preview=preview)
+                tasks = [(patient_name) for patient_name in patients]
+                # Apply the function across all tasks asynchronously
+                pool.map(process_slide_with_args, tasks)
+                # Close the pool and wait for the threads to finish
+                pool.close()
+                pool.join()
 
     
     def open_slides(self, patient_name):
