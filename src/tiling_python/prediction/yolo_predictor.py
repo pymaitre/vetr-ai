@@ -71,7 +71,7 @@ class YoloPredictor:
         tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
         return cls(
             model=torch.hub.load(
-                "ultralytics/yolov5", "custom", path=conf["model_settings"]["model_path"]
+                "ultralytics/yolov5", "custom", path=Path(conf["model_settings"]["model_path"])
             ),
             tile_size=tile_size,
             tile_stride=tile_stride,
