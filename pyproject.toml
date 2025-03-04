@@ -13,6 +13,7 @@ dependencies = [
     "tifffile",
     "pandas",
     "torch",
+    "tqdm",
     "opencv-python",
     "pyyaml"
 ]
