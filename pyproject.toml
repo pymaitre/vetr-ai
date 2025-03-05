@@ -15,5 +15,7 @@ dependencies = [
     "torch",
     "tqdm",
     "opencv-python",
-    "pyyaml"
+    "pyyaml",
+    "imagecodecs",
+    "requests"
 ]
