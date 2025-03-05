@@ -1,0 +1,48 @@
+"""Contour conversion from large masks."""
+
+import numpy as np
+from openslide import OpenSlide
+import skimage.measure
+from shapely.ops import unary_union
+import shapely
+
+def get_multipolygon_from_mask_slide(slide: OpenSlide, tile_size: int = 256, threshold: int = 1) -> shapely.MultiPolygon:
+    """Generate contours from an Openslide slide."""
+    contours = []
+    image_size = slide.level_dimensions[0]
+    for i in range(0, image_size[0], tile_size):
+        for j in range(0, image_size[1], tile_size):
+            extra_left = 0 if i == 0 else 1
+            extra_up = 0 if j == 0 else 1
+            tile_mask = np.asarray(slide.read_region((i-extra_left, j-extra_up), 0, (tile_size, tile_size)).convert("RGB"))[:, :, 0]  # Select only red channel
+            tile_mask = (tile_mask >= threshold).astype(np.uint8)
+            polygons = tuple(
+                np.concatenate((poly, [poly[0]])) - 1 - np.array([extra_left, extra_up])
+                for poly in skimage.measure.find_contours(np.pad(tile_mask, (1,1)))
+            )
+            polygons = tuple(
+                np.concatenate((poly, [polygons[0][0]]), axis=0) for poly in polygons
+            )
+            if polygons:
+                polygons = [np.concatenate(polygons, axis=0)]
+            contours.extend([p + np.array([i, j]) for p in polygons])
+    contour_union = unary_union([shapely.Polygon(c) for c in contours])
+    if isinstance(contour_union, shapely.Polygon):
+        contour_union = shapely.MultiPolygon([contour_union])
+    return contour_union
+
+def get_external_contours_from_multipolygon(multipolygon):
+    external_contours = []
+    for perimeter in [poly.exterior.coords.xy for poly in unary_union(multipolygon).geoms]:
+        external_contours.append(np.asarray(perimeter))
+    return external_contours
+
+def get_hole_contours_from_multipolygon(multipolygon):
+    hole_contours = []
+    for poly in [poly for poly in unary_union(multipolygon).geoms]:
+        for perimeter in [hole.coords.xy for hole in poly.interiors]:
+            hole_contours.append(np.asarray(perimeter))
+    return hole_contours
+
+def get_contours_from_multipolygon(multipolygon):
+    return get_external_contours_from_multipolygon(multipolygon) + get_hole_contours_from_multipolygon(multipolygon)
