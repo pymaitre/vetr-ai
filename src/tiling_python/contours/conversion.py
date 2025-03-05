@@ -1,5 +1,7 @@
 """Contour conversion from large masks."""
 
+from typing import Optional
+
 import numpy as np
 from openslide import OpenSlide
 import skimage.measure
@@ -8,11 +10,15 @@ import shapely
 
 
 def get_multipolygon_from_mask_slide(
-    slide: OpenSlide, tile_size: int = 4096, threshold: int = 1, origin=(0, 0), size=(0, 0)
+    slide: OpenSlide,
+    tile_size: int = 4096,
+    threshold: int = 1,
+    origin: tuple[int, int] = (0, 0),
+    size: Optional[tuple[int, int]] = None,
 ) -> shapely.MultiPolygon:
     """Generate contours from an Openslide slide."""
     contours = []
-    if size == (0, 0):
+    if size is None:
         image_size = slide.level_dimensions[0]
     else:
         image_size = [(origin[0] + size[0]), (origin[1] + size[1])]
@@ -43,14 +49,14 @@ def get_multipolygon_from_mask_slide(
     return contour_union
 
 
-def get_external_contours_from_multipolygon(multipolygon):
+def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     external_contours = []
     for perimeter in [poly.exterior.coords.xy for poly in multipolygon.geoms]:
         external_contours.append(np.asarray(perimeter))
     return external_contours
 
 
-def get_hole_contours_from_multipolygon(multipolygon):
+def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     hole_contours = []
     for poly in [poly for poly in multipolygon.geoms]:
         for perimeter in [hole.coords.xy for hole in poly.interiors]:
@@ -58,7 +64,7 @@ def get_hole_contours_from_multipolygon(multipolygon):
     return hole_contours
 
 
-def get_contours_from_multipolygon(multipolygon):
+def get_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     return get_external_contours_from_multipolygon(
         multipolygon
     ) + get_hole_contours_from_multipolygon(multipolygon)
