@@ -6,14 +6,18 @@ import skimage.measure
 from shapely.ops import unary_union
 import shapely
 
-def get_multipolygon_from_mask_slide(slide: OpenSlide, tile_size: int = 256, threshold: int = 1) -> shapely.MultiPolygon:
+def get_multipolygon_from_mask_slide(slide: OpenSlide, tile_size: int = 256, threshold: int = 1, origin =(0,0), size = (0,0)) -> shapely.MultiPolygon:
     """Generate contours from an Openslide slide."""
     contours = []
-    image_size = slide.level_dimensions[0]
-    for i in range(0, image_size[0], tile_size):
-        for j in range(0, image_size[1], tile_size):
-            extra_left = 0 if i == 0 else 1
-            extra_up = 0 if j == 0 else 1
+    if size == (0,0):
+        image_size = slide.level_dimensions[0]
+    else:
+        image_size = [(origin[0]+size[0]), (origin[1]+size[1])]
+
+    for i in range(origin[0], image_size[0], tile_size):
+        for j in range(origin[1], image_size[1], tile_size):
+            extra_left = 0 if i == origin[0] else 1
+            extra_up = 0 if j == origin[1] else 1
             tile_mask = np.asarray(slide.read_region((i-extra_left, j-extra_up), 0, (tile_size, tile_size)).convert("RGB"))[:, :, 0]  # Select only red channel
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
             polygons = tuple(

@@ -15,5 +15,6 @@ dependencies = [
     "torch",
     "tqdm",
     "opencv-python",
-    "pyyaml"
+    "pyyaml",
+    "shapely"
 ]
