@@ -8,6 +8,8 @@ import skimage.measure
 from shapely.ops import unary_union
 import shapely
 
+from tiling_python.utils import get_array_from_slide_region
+
 
 def get_multipolygon_from_mask_slide(
     slide: OpenSlide,
@@ -27,10 +29,8 @@ def get_multipolygon_from_mask_slide(
         for j in range(origin[1], image_size[1], tile_size):
             extra_left = 0 if i == origin[0] else 1
             extra_up = 0 if j == origin[1] else 1
-            tile_mask = np.asarray(
-                slide.read_region(
-                    (i - extra_left, j - extra_up), 0, (tile_size, tile_size)
-                ).convert("RGB")
+            tile_mask = get_array_from_slide_region(
+                slide, (i - extra_left, j - extra_up, tile_size, tile_size)
             )[
                 :, :, 0
             ]  # Select only red channel
