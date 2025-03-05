@@ -58,7 +58,7 @@ def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) 
 
 def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     hole_contours = []
-    for poly in [poly for poly in multipolygon.geoms]:
+    for poly in multipolygon.geoms:
         for perimeter in [hole.coords.xy for hole in poly.interiors]:
             hole_contours.append(np.asarray(perimeter))
     return hole_contours
