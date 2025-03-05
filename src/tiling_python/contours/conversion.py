@@ -37,13 +37,13 @@ def get_multipolygon_from_mask_slide(slide: OpenSlide, tile_size: int = 4096, th
 
 def get_external_contours_from_multipolygon(multipolygon):
     external_contours = []
-    for perimeter in [poly.exterior.coords.xy for poly in unary_union(multipolygon).geoms]:
+    for perimeter in [poly.exterior.coords.xy for poly in multipolygon.geoms]:
         external_contours.append(np.asarray(perimeter))
     return external_contours
 
 def get_hole_contours_from_multipolygon(multipolygon):
     hole_contours = []
-    for poly in [poly for poly in unary_union(multipolygon).geoms]:
+    for poly in [poly for poly in multipolygon.geoms]:
         for perimeter in [hole.coords.xy for hole in poly.interiors]:
             hole_contours.append(np.asarray(perimeter))
     return hole_contours
