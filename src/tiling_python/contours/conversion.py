@@ -6,7 +6,7 @@ import skimage.measure
 from shapely.ops import unary_union
 import shapely
 
-def get_multipolygon_from_mask_slide(slide: OpenSlide, tile_size: int = 256, threshold: int = 1, origin =(0,0), size = (0,0)) -> shapely.MultiPolygon:
+def get_multipolygon_from_mask_slide(slide: OpenSlide, tile_size: int = 4096, threshold: int = 1, origin =(0,0), size = (0,0)) -> shapely.MultiPolygon:
     """Generate contours from an Openslide slide."""
     contours = []
     if size == (0,0):
