@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from .utils import read_test_slide
+
 
 def test_slide_shape():
     # slide 1 has shape (5, 10) (width < height)
