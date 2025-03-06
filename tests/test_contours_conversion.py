@@ -10,7 +10,7 @@ from tiling_python.contours.conversion import (
     get_contours_from_multipolygon,
     get_multipolygon_from_mask_slide,
 )
-from tiling_python.utils import get_array_from_slide_region
+from tiling_python.utils import get_mask_array_from_slide_region
 
 from .utils import read_test_slide
 
@@ -44,14 +44,13 @@ def test_get_contours_from_mask_bottom_left():
     np.testing.assert_array_equal(contours[0], region_contour)
 
 
-@pytest.mark.parametrize("test_image_number", [1, 2])
+@pytest.mark.parametrize("test_image_number", [1, 2, 3])
 def test_multipolygon_whole_image(test_image_number):
     slide = read_test_slide(test_image_number)
     region_contour = get_contours_from_mask(
-        get_array_from_slide_region(slide, (0, 0, *slide.level_dimensions[0]))[:, :, 0]
+        get_mask_array_from_slide_region(slide, (0, 0, *slide.level_dimensions[0]))
     )[0]
     contours = get_contours_from_multipolygon(get_multipolygon_from_mask_slide(slide))
-    print(contours)
     assert len(contours) == 1
     np.testing.assert_array_equal(
         contours[0],
@@ -60,14 +59,15 @@ def test_multipolygon_whole_image(test_image_number):
 
 
 @pytest.mark.parametrize("tile_size", [3, 5])
-@pytest.mark.parametrize("test_image_number", [1, 2])
+@pytest.mark.parametrize("test_image_number", [1, 2, 3, 4])
 def test_multipolygon_tiled(test_image_number, tile_size):
+    contours_number = 1
+    if test_image_number == 4:
+        contours_number = 2
     slide = read_test_slide(test_image_number)
     reference_contour = get_multipolygon_from_mask_slide(slide)
-    contours = get_contours_from_multipolygon(
-        get_multipolygon_from_mask_slide(slide, tile_size=tile_size)
-    )
-    assert len(contours) == 1
-    assert shapely.equals(
-        reference_contour, get_multipolygon_from_mask_slide(slide, tile_size=tile_size)
-    )
+    multipoly = get_multipolygon_from_mask_slide(slide, tile_size=tile_size)
+    contours = get_contours_from_multipolygon(multipoly)
+    assert len(contours) == contours_number
+    assert shapely.equals(reference_contour, multipoly)
+    assert multipoly.is_valid
