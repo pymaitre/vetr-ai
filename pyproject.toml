@@ -16,5 +16,7 @@ dependencies = [
     "tqdm",
     "opencv-python",
     "pyyaml",
-    "shapely"
+    "imagecodecs",
+    "requests",
+    "shapely
 ]
