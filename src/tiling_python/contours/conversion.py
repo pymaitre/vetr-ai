@@ -1,6 +1,6 @@
 """Contour conversion from large masks."""
 
-from typing import Optional
+from typing import Optional, Union
 
 import numpy as np
 from openslide import OpenSlide
@@ -8,7 +8,7 @@ import skimage.measure
 from shapely.ops import unary_union
 import shapely
 
-from tiling_python.utils import get_array_from_slide_region
+from tiling_python.utils import get_mask_array_from_slide_region
 
 
 def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
@@ -21,6 +21,25 @@ def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
     if polygons:
         polygons = [np.concatenate(polygons, axis=0)]
     return polygons
+
+
+def get_polygons_from_contours(
+    contours: list[np.ndarray],
+) -> list[Union[shapely.Polygon, shapely.MultiPolygon]]:
+    contour_polygons = []
+    for c in contours:
+        poly = shapely.Polygon(c)
+        if poly.is_valid:
+            contour_polygons.append(poly)
+            continue
+        contour_polygons.extend(
+            [
+                x
+                for x in shapely.make_valid(poly).geoms
+                if isinstance(x, (shapely.Polygon, shapely.MultiPolygon))
+            ]
+        )
+    return contour_polygons
 
 
 def get_multipolygon_from_mask_slide(
@@ -42,15 +61,14 @@ def get_multipolygon_from_mask_slide(
             extra_left = 0 if i == origin[0] else 1
             extra_up = 0 if j == origin[1] else 1
             tile_origin = (i - extra_left, j - extra_up)
-            tile_mask = get_array_from_slide_region(
+            tile_mask = get_mask_array_from_slide_region(
                 slide, (*tile_origin, tile_size + 1, tile_size + 1)
-            )[
-                :, :, 0
-            ]  # Select only red channel
+            )
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
             polygons = get_contours_from_mask(tile_mask)
             contours.extend([p + tile_origin[::-1] for p in polygons])
-    contour_union = unary_union([shapely.Polygon(c) for c in contours])
+    contour_polygons = get_polygons_from_contours(contours)
+    contour_union = unary_union(contour_polygons)
     if isinstance(contour_union, shapely.Polygon):
         contour_union = shapely.MultiPolygon([contour_union])
     return contour_union
