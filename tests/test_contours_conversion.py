@@ -44,7 +44,7 @@ def test_get_contours_from_mask_bottom_left():
     np.testing.assert_array_equal(contours[0], region_contour)
 
 
-@pytest.mark.parametrize("test_image_number", [1, 2, 3])
+@pytest.mark.parametrize("test_image_number", range(3))
 def test_multipolygon_whole_image(test_image_number):
     slide = read_test_slide(test_image_number)
     region_contour = get_contours_from_mask(
@@ -59,10 +59,10 @@ def test_multipolygon_whole_image(test_image_number):
 
 
 @pytest.mark.parametrize("tile_size", [3, 5])
-@pytest.mark.parametrize("test_image_number", [1, 2, 3, 4])
+@pytest.mark.parametrize("test_image_number", range(5))
 def test_multipolygon_tiled(test_image_number, tile_size):
     contours_number = 1
-    if test_image_number == 4:
+    if test_image_number in [3, 4]:
         contours_number = 2
     slide = read_test_slide(test_image_number)
     reference_contour = get_multipolygon_from_mask_slide(slide)

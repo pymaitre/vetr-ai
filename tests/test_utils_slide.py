@@ -7,7 +7,7 @@ from .utils import read_test_slide
 
 def test_slide_shape():
     # slide 1 has shape (20, 40) (width < height)
-    slide = read_test_slide(1)
+    slide = read_test_slide(0)
     assert slide.level_dimensions[0] == (20, 40)
 
 
@@ -16,7 +16,7 @@ def test_read_top_left_region():
     # first four rows (on R channel):
     # 1 1 1 1 1 1 1 1 0 0 0 0 ...
     # all other rows are zero
-    slide = read_test_slide(1)
+    slide = read_test_slide(0)
     top_left_region = np.asarray(slide.read_region((1, 0), 0, (8, 20)).convert("RGB"))
     assert top_left_region.shape == (20, 8, 3)
     assert np.all(top_left_region[4:, :, 0] == 0)
