@@ -29,8 +29,9 @@ def get_multipolygon_from_mask_slide(
         for j in range(origin[1], image_size[1], tile_size):
             extra_left = 0 if i == origin[0] else 1
             extra_up = 0 if j == origin[1] else 1
+            tile_origin = (i - extra_left, j - extra_up)
             tile_mask = get_array_from_slide_region(
-                slide, (i - extra_left, j - extra_up, tile_size, tile_size)
+                slide, (*tile_origin, tile_size, tile_size)
             )[
                 :, :, 0
             ]  # Select only red channel
