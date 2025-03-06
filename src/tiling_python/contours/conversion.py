@@ -53,7 +53,7 @@ def get_multipolygon_from_mask_slide(
 def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     external_contours = []
     for perimeter in [poly.exterior.coords.xy for poly in multipolygon.geoms]:
-        external_contours.append(np.asarray(perimeter))
+        external_contours.append(np.asarray(perimeter).T)
     return external_contours
 
 
@@ -61,7 +61,7 @@ def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> l
     hole_contours = []
     for poly in multipolygon.geoms:
         for perimeter in [hole.coords.xy for hole in poly.interiors]:
-            hole_contours.append(np.asarray(perimeter))
+            hole_contours.append(np.asarray(perimeter).T)
     return hole_contours
 
 
