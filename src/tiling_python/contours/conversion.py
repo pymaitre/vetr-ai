@@ -11,6 +11,18 @@ import shapely
 from tiling_python.utils import get_array_from_slide_region
 
 
+def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
+    mask_padding_size = (1, 1)  # Used to close contours at boundaries
+    polygons = tuple(
+        np.concatenate((poly, [poly[0]])) - mask_padding_size
+        for poly in skimage.measure.find_contours(np.pad(mask, mask_padding_size))
+    )
+    polygons = [np.concatenate((poly, [polygons[0][0]]), axis=0) for poly in polygons]
+    if polygons:
+        polygons = [np.concatenate(polygons, axis=0)]
+    return polygons
+
+
 def get_multipolygon_from_mask_slide(
     slide: OpenSlide,
     tile_size: int = 4096,
@@ -36,14 +48,8 @@ def get_multipolygon_from_mask_slide(
                 :, :, 0
             ]  # Select only red channel
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
-            polygons = tuple(
-                np.concatenate((poly, [poly[0]])) - 1 - np.array([extra_left, extra_up])
-                for poly in skimage.measure.find_contours(np.pad(tile_mask, (1, 1)))
-            )
-            polygons = tuple(np.concatenate((poly, [polygons[0][0]]), axis=0) for poly in polygons)
-            if polygons:
-                polygons = [np.concatenate(polygons, axis=0)]
-            contours.extend([p + np.array([i, j]) for p in polygons])
+            polygons = get_contours_from_mask(tile_mask)
+            contours.extend([p + tile_origin[::-1] for p in polygons])
     contour_union = unary_union([shapely.Polygon(c) for c in contours])
     if isinstance(contour_union, shapely.Polygon):
         contour_union = shapely.MultiPolygon([contour_union])
