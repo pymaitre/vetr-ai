@@ -59,7 +59,7 @@ def get_multipolygon_from_mask_slide(
 def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     """
     Generate a list of contours for external perimeters of the multipolygon.
-    
+
     :param multipolygon:
     :type multipolygon: shapely.MultiPolygon
     :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
@@ -75,7 +75,7 @@ def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) 
 def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     """
     Generate a list of contours for hole perimeters of the multipolygon.
-    
+
     :param multipolygon:
     :type multipolygon: shapely.MultiPolygon
     :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
@@ -92,7 +92,7 @@ def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> l
 def get_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     """
     Generate a list of contours for external perimeters and holes of the multipolygon.
-    
+
     :param multipolygon:
     :type multipolygon: shapely.MultiPolygon
     :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
