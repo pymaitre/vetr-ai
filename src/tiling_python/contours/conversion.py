@@ -51,6 +51,15 @@ def get_multipolygon_from_mask_slide(
 
 
 def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
+    """
+    Generate a list of contours for external perimeters of the multipolygon.
+    
+    :param multipolygon:
+    :type multipolygon: shapely.MultiPolygon
+    :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
+        containing xy tuples for each point.
+    :rtype: list[np.ndarray]
+    """
     external_contours = []
     for perimeter in [poly.exterior.coords.xy for poly in multipolygon.geoms]:
         external_contours.append(np.asarray(perimeter).T)
@@ -58,6 +67,15 @@ def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) 
 
 
 def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
+    """
+    Generate a list of contours for hole perimeters of the multipolygon.
+    
+    :param multipolygon:
+    :type multipolygon: shapely.MultiPolygon
+    :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
+        containing xy tuples for each point.
+    :rtype: list[np.ndarray]
+    """
     hole_contours = []
     for poly in multipolygon.geoms:
         for perimeter in [hole.coords.xy for hole in poly.interiors]:
@@ -66,6 +84,15 @@ def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> l
 
 
 def get_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
+    """
+    Generate a list of contours for external perimeters and holes of the multipolygon.
+    
+    :param multipolygon:
+    :type multipolygon: shapely.MultiPolygon
+    :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
+        containing xy tuples for each point.
+    :rtype: list[np.ndarray]
+    """
     return get_external_contours_from_multipolygon(
         multipolygon
     ) + get_hole_contours_from_multipolygon(multipolygon)
