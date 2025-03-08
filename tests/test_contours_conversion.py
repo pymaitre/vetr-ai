@@ -9,6 +9,7 @@ from tiling_python.contours.conversion import (
     get_contours_from_mask,
     get_contours_from_multipolygon,
     get_multipolygon_from_mask_slide,
+    get_polygons_from_contours,
 )
 from tiling_python.utils import get_mask_array_from_slide_region
 
@@ -70,4 +71,26 @@ def test_multipolygon_tiled(test_image_number, tile_size):
     contours = get_contours_from_multipolygon(multipoly)
     assert len(contours) == contours_number
     assert shapely.equals(reference_contour, multipoly)
+    assert multipoly.is_valid
+
+
+@pytest.mark.parametrize("tile_size", [3, 5])
+@pytest.mark.parametrize("test_image_number", [1, 2])
+def test_multipolygon_tiled_nonzero_origin(test_image_number, tile_size):
+    slide = read_test_slide(test_image_number)
+
+    reference_mask = get_mask_array_from_slide_region(slide, (0, 0, *slide.level_dimensions[0]))[
+        2:, 3:
+    ]
+    reference_mask = (reference_mask >= 1).astype(np.uint8)
+    reference_contours = [p for p in get_contours_from_mask(reference_mask)]
+    contour_polygons = get_polygons_from_contours(reference_contours)
+    reference_contour_union = shapely.unary_union(contour_polygons)
+    if isinstance(reference_contour_union, shapely.Polygon):
+        reference_contour_union = shapely.MultiPolygon([reference_contour_union])
+
+    multipoly = get_multipolygon_from_mask_slide(slide, tile_size=tile_size, origin=(3, 2))
+    contours = get_contours_from_multipolygon(multipoly)
+    assert len(contours) == 1
+    assert shapely.equals(reference_contour_union, multipoly)
     assert multipoly.is_valid
