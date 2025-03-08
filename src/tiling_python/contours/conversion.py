@@ -44,7 +44,7 @@ def get_polygons_from_contours(
 
 def get_multipolygon_from_mask_slide(
     slide: OpenSlide,
-    tile_size: int = 4096,
+    tile_size: int = 512,
     threshold: int = 1,
     origin: tuple[int, int] = (0, 0),
     size: Optional[tuple[int, int]] = None,
