@@ -12,7 +12,20 @@ from tiling_python.utils import get_mask_array_from_slide_region
 
 
 def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
-    mask_padding_size = (1, 1)  # Used to close contours at boundaries
+    """
+    Obtain a list of closed contours inside the mask array.
+    
+    The mask is padded with zeros for one pixel in each direction
+    to close contours at the boundaries.
+    :param mask: Mask array from which to find contours, of shape
+        (image_height, image_width).
+    :type mask: np.ndarray
+    :return: List of closed contours. Each contour is a numpy array
+        of vertices of shape (num_vertices, 2). Each vertex coordinate
+        is in the form (x, y).
+    :rtype: list[np.ndarray]
+    """
+    mask_padding_size = (1, 1)
     polygons = tuple(
         np.flip(np.concatenate((poly, [poly[0]])), axis=1) - mask_padding_size
         for poly in skimage.measure.find_contours(np.pad(mask, mask_padding_size))
