@@ -66,7 +66,7 @@ def get_multipolygon_from_mask_slide(
             )
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
             polygons = get_contours_from_mask(tile_mask)
-            contours.extend([p + tile_origin for p in polygons])
+            contours.extend([p + tile_origin - origin for p in polygons])
     contour_polygons = get_polygons_from_contours(contours)
     contour_union = unary_union(contour_polygons)
     if isinstance(contour_union, shapely.Polygon):
