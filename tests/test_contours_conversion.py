@@ -19,8 +19,8 @@ from .utils import read_test_slide
 def test_get_contours_from_mask_top_left():
     region_contour = np.array(
         [
-            [0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0.5],
             [1, 0, -0.5, 0, 1, 1.5, 1, 1, 1],
+            [0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0.5],
         ],
     ).T
     mask = np.zeros((10, 5), dtype=np.uint8)
@@ -33,11 +33,11 @@ def test_get_contours_from_mask_top_left():
 def test_get_contours_from_mask_bottom_left():
     region_contour = np.array(
         [
-            [0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0.5],
             [1, 0, -0.5, 0, 1, 1.5, 1, 1, 1],
+            [0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0.5],
         ],
     ).T
-    region_contour[:, 0] += 9
+    region_contour[:, 1] += 9
     mask = np.zeros((10, 5), dtype=np.uint8)
     mask[-1:, :2] = 1
     contours = get_contours_from_mask(mask)

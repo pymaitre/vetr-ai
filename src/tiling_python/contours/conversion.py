@@ -14,7 +14,7 @@ from tiling_python.utils import get_mask_array_from_slide_region
 def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
     mask_padding_size = (1, 1)  # Used to close contours at boundaries
     polygons = tuple(
-        np.concatenate((poly, [poly[0]])) - mask_padding_size
+        np.flip(np.concatenate((poly, [poly[0]])), axis=1) - mask_padding_size
         for poly in skimage.measure.find_contours(np.pad(mask, mask_padding_size))
     )
     polygons = [np.concatenate((poly, [polygons[0][0]]), axis=0) for poly in polygons]
@@ -66,7 +66,7 @@ def get_multipolygon_from_mask_slide(
             )
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
             polygons = get_contours_from_mask(tile_mask)
-            contours.extend([p + tile_origin[::-1] for p in polygons])
+            contours.extend([p + tile_origin for p in polygons])
     contour_polygons = get_polygons_from_contours(contours)
     contour_union = unary_union(contour_polygons)
     if isinstance(contour_union, shapely.Polygon):
