@@ -42,8 +42,6 @@ def get_mask_array_from_slide_region(
     :type region: tuple[int, int, int, int]
     :param slide_level: Defaults to 0 (the highest resolution).
     :type slide_level: int
-    :param color_mode: Color mode and number of channels to read from the slide. Defaults to "RGB".
-    :type color_mode: str
     :return: numpy array with pixel data for the region mask of shape (height, width).
     :rtype: np.ndarray
     """
