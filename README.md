@@ -25,7 +25,10 @@ The name is a play on words, inspired by the Italian term vetrai, meaning glassm
 ## How to install
 ```bash
 # Clone the repository or download it
-
+git clone git@github.com:pymaitre/vetr-ai.git
+# Open the repository
+cd vetr-ai
+#Create and/or activate the venv
 # Install the library
 pip install -e .
 ```
