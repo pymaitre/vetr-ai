@@ -3,5 +3,5 @@ from .conversion import (
     get_external_contours_from_multipolygon,
     get_contours_from_multipolygon,
     get_contours_from_mask,
-    get_polygons_from_contours,
+    get_multipolygon_from_contours,
 )
