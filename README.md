@@ -1,11 +1,32 @@
 # Vetr-AI
-Il gioco di parole "vetr-AI" è un interessante mix tra il termine "vetrino" (un piccolo pezzo di vetro su cui si pongono campioni biologici per l'analisi al microscopio, in questo caso vetrini di anatomia patologica) e l'acronimo "AI", che sta per "intelligenza artificiale (Artificial Intelligence)".
-Il gioco di parole suggerisce che la repository di GitHub si occupa di analizzare vetrini (quelli utilizzati in anatomia patologica) utilizzando tecnologie di intelligenza artificiale. Quindi, la parte "vetr-" si riferisce al vetrino, mentre "-AI" richiama l'uso dell'intelligenza artificiale, che può essere impiegata per analizzare immagini digitali dei vetrini, ad esempio per riconoscere anomalie o pattern nei campioni biologici, come nel caso di diagnosi di malattie o tumori.
-In sintesi, "vetr-AI" è una fusione creativa che comunica l'idea di un progetto che applica l'intelligenza artificiale per analizzare vetrini di anatomia patologica.
-## Introduction
+Vetr-AI is a Python library for processing Whole Slide Images (WSI) in prostate cancer research. <br/>
+The name is a play on words, inspired by the Italian term vetrai, meaning glassmakers.
+## Structure
+- *contours/* – scripts to transform segmentation into a mask.
+- *dataHandler/* – functions to process the PANDA dataset into a format compatible with YOLO.
+- *prediction/* – functions for applying YOLO-based inference to extract tiles.
+- *tiff_writer/* – utility functions to create pyramidal TIFF images.
 
 ## Requirements 
-
+- python 3.10
+- matplotlib
+- numpy
+- openslide-python
+- pillow
+- scikit-image
+- tifffile
+- pandas
+- torch
+- tqdm
+- opencv-python
+- pyyaml
+- imagecodecs
+- shapely
 ## How to install
+```bash
+# Clone the repository or download it
 
-## How to run
+# Install the library
+pip install -e .
+```
+## Usage
