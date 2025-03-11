@@ -8,7 +8,7 @@ import skimage.measure
 from shapely.ops import unary_union
 import shapely
 
-from tiling_python.utils import get_mask_array_from_slide_region
+from vetr_ai.utils import get_mask_array_from_slide_region
 
 
 def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:

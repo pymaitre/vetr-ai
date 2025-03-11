@@ -1,6 +1,6 @@
-from tiling_python.dataHandler import YoloDataHandler
+from vetr_ai.dataHandler import YoloDataHandler
 from pathlib import Path
-from tiling_python.utils import check_patients
+from vetr_ai.utils import check_patients
 import yaml
 import argparse
 def main(conf):

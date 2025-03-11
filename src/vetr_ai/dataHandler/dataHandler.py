@@ -6,7 +6,7 @@ from PIL import Image
 import cv2
 from multiprocessing.pool import ThreadPool
 from multiprocessing import Value
-from tiling_python.utils import clean_cache, pad, create_cache_directory, find_quarter
+from vetr_ai.utils import clean_cache, pad, create_cache_directory, find_quarter
 # Use functools.partial to bind output_path and preview to __process_slide
 from functools import partial
 

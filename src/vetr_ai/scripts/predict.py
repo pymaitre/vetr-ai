@@ -8,8 +8,8 @@ import tempfile
 
 import yaml
 
-from tiling_python.prediction import YoloPredictor, functions
-from tiling_python.tiff_writer import PyramidalTiffWriter
+from vetr_ai.prediction import YoloPredictor, functions
+from vetr_ai.tiff_writer import PyramidalTiffWriter
 
 logger = logging.getLogger(__name__)
 
