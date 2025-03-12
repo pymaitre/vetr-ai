@@ -235,8 +235,7 @@ class YoloDataHandler():
 
 
     # Helper function to process each slide
-    def __process_slide(self, patient_name, output_path, preview: bool = False):
-        x, y = 0, 0
+    def __process_slide(self, patient_name, output_path, preview: bool = False, output_image_size: tuple[int, int] = (1280, 1280)):
         print(f"Processing patient {patient_name}")
         try:
             slide_train, mask_slide = self.open_slides(patient_name)
@@ -247,15 +246,13 @@ class YoloDataHandler():
             print(f"Error on reading slides for patient {patient_name}")
             return
         image_size = slide_train.level_dimensions[0]
-        new_w, new_h = 1280, 1280
-        #Open the whole label slide once -> if patient should be resized then re-open the label later otherwise keep the full wsi as region
         try:
-            wsi_image = get_array_from_slide_region(slide_train, (x, y, *image_size), out_size=(new_w, new_h))
+            wsi_image = get_array_from_slide_region(slide_train, (0, 0, *image_size), out_size=output_image_size)
         except:
             print(f"Error on reading region of image for patient {patient_name}")
             return
         try:
-            wsi_mask = get_mask_array_from_slide_region(mask_slide, (x, y, *image_size), out_size=(new_w, new_h))
+            wsi_mask = get_mask_array_from_slide_region(mask_slide, (0, 0, *image_size), out_size=output_image_size)
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
             return
@@ -265,7 +262,7 @@ class YoloDataHandler():
 
         im = Image.fromarray(image, mode="RGB")
         im.save(output_path / "images" / f"{patient_name}.png")
-        yolo_label, im = self.get_mask_label((new_w,new_h), label, patient_name, img = im )
+        yolo_label, im = self.get_mask_label(output_image_size, label, patient_name, img = im )
         (output_path / "labels" / f"{patient_name}.txt").write_text(yolo_label)
         if preview:
             im.save(output_path / "bboxes" / f"{patient_name}.jpeg")
