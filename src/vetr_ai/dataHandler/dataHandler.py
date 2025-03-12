@@ -241,7 +241,7 @@ class YoloDataHandler():
         images_sizes = []
         print(f"Processing patient {patient_name}")
         try:
-            slide_train, slide_mask = self.open_slides(patient_name)
+            slide_train, mask_slide = self.open_slides(patient_name)
         except FileNotFoundError:
             print(f"Label not found for patient {patient_name}")
             return
@@ -252,7 +252,7 @@ class YoloDataHandler():
         new_w, new_h = 1280, 1280
         #Open the whole label slide once -> if patient should be resized then re-open the label later otherwise keep the full wsi as region
         try:
-            wsi_mask = get_mask_array_from_slide_region(slide_mask, (x, y, *image_size), out_size=(new_w, new_h))
+            wsi_mask = get_mask_array_from_slide_region(mask_slide, (x, y, *image_size), out_size=(new_w, new_h))
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
             return
