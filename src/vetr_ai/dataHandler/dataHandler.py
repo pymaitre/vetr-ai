@@ -7,7 +7,7 @@ import cv2
 from multiprocessing.pool import ThreadPool
 from multiprocessing import Value
 from vetr_ai.utils import clean_cache, pad, create_cache_directory, find_quarter
-from vetr_ai import get_mask_array_from_slide_region
+from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 # Use functools.partial to bind output_path and preview to __process_slide
 from functools import partial
 
@@ -259,21 +259,15 @@ class YoloDataHandler():
         tissues.append((x,y))
         images_sizes.append(image_size)
         for i in range(len(tissues)):
-            #images processing
             try:
-                wsi_image = slide_train.read_region(tissues[i], 0, images_sizes[i])
-                wsi_image = wsi_image.convert("RGB")
-                
+                wsi_image = get_array_from_slide_region(slide_train, (*tissues[i], *images_sizes[i]), out_size=(new_w, new_h))
             except:
                 print(f"Error on reading region of image for patient {patient_name}")
                 return
 
-        rescale_img = wsi_image.resize((new_w, new_h), Image.Resampling.BILINEAR)
-
-        image_array = np.array(rescale_img)
-        image = pad(image_array.T, 0xFF).T
-        
+        image = pad(wsi_image.T, 0xFF).T
         label = pad(wsi_mask, 0)
+
         im = Image.fromarray(image, mode="RGB")
         im.save(output_path / "images" / f"{patient_name}.png")
         yolo_label, im = self.get_mask_label((new_w,new_h), label, patient_name, img = im )
