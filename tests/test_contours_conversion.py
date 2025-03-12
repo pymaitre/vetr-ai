@@ -83,7 +83,7 @@ def test_multipolygon_tiled_nonzero_origin(test_image_number, tile_size):
         2:, 3:
     ]
     reference_mask = (reference_mask >= 1).astype(np.uint8)
-    reference_contours = [p for p in get_contours_from_mask(reference_mask)]
+    reference_contours = get_contours_from_mask(reference_mask)
     reference_contour_union = get_multipolygon_from_contours(reference_contours)
 
     multipoly = get_multipolygon_from_mask_slide(slide, tile_size=tile_size, origin=(3, 2))
