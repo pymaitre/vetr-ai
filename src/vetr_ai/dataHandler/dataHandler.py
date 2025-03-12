@@ -236,7 +236,7 @@ class YoloDataHandler():
 
     # Helper function to process each slide
     def __process_slide(self, patient_name, output_path, preview: bool = False):
-        level, x, y = 0, 0, 0
+        x, y = 0, 0
         tissues = []
         images_sizes = []
         print(f"Processing patient {patient_name}")
@@ -261,7 +261,7 @@ class YoloDataHandler():
         for i in range(len(tissues)):
             #images processing
             try:
-                wsi_image = slide_train.read_region(tissues[i], level, images_sizes[i])
+                wsi_image = slide_train.read_region(tissues[i], 0, images_sizes[i])
                 wsi_image = wsi_image.convert("RGB")
                 
             except:
