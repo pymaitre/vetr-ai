@@ -250,14 +250,14 @@ class YoloDataHandler():
         new_w, new_h = 1280, 1280
         #Open the whole label slide once -> if patient should be resized then re-open the label later otherwise keep the full wsi as region
         try:
-            wsi_mask = get_mask_array_from_slide_region(mask_slide, (x, y, *image_size), out_size=(new_w, new_h))
-        except:
-            print(f"Error on reading region of mask for patient {patient_name}")
-            return
-        try:
             wsi_image = get_array_from_slide_region(slide_train, (x, y, *image_size), out_size=(new_w, new_h))
         except:
             print(f"Error on reading region of image for patient {patient_name}")
+            return
+        try:
+            wsi_mask = get_mask_array_from_slide_region(mask_slide, (x, y, *image_size), out_size=(new_w, new_h))
+        except:
+            print(f"Error on reading region of mask for patient {patient_name}")
             return
 
         image = pad(wsi_image.T, 0xFF).T
