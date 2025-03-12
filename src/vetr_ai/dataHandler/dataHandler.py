@@ -235,7 +235,19 @@ class YoloDataHandler():
 
 
     # Helper function to process each slide
-    def __process_slide(self, patient_name, output_path, preview: bool = False, output_image_size: tuple[int, int] = (1280, 1280)):
+    def __process_slide(self, patient_name: str, output_path: Path, preview: bool = False, output_image_size: tuple[int, int] = (1280, 1280)):
+        """
+        Process the full slide.
+
+        :param patient_name: Patient id.
+        :type patient_name: str
+        :param output_path: Path where to save Yolo data (images and labels).
+        :type output_path: Path
+        :param preview: Optionally save the bounding pox on top of the image.
+        :type preview: bool
+        :param output_image_size: Size of the image to be saved, in the form of (width, height).
+        :type output_image_size: tuple[int, int]
+        """
         print(f"Processing patient {patient_name}")
         try:
             slide_train, mask_slide = self.open_slides(patient_name)
