@@ -5,12 +5,21 @@ import numpy as np
 
 def pad(image: np.ndarray, fill_value: int) -> np.ndarray:
     """
-    Pad the label with white pixels to make it square, return the padded image as np.ndarray.
+    Pad the image/label with white/empty pixels to make it square.
 
-    :param image: path to clean the tree
+    The array is expanded along the shortest axis.
+    Images are three dimensional and are filled with white pixels.
+    Labels are two dimensional and are filled with zero pixels.
+    :param image: Image to be padded, with two possible shapes:
+        - (height, width, color_channels)
+        - (height, width)
     :type image: np.ndarray
-    :param fill_value: path to clean the tree
+    :param fill_value: Fill value for the padding.
     :type fill_value: int
+    :returns: Padded array, with two possible shapes (with height==width):
+        - (height, width, color_channels)
+        - (height, width)
+    :rtype: np.ndarray
     """
     shortest_dim = min(image.shape[:2])
     longest_dim = max(image.shape[:2])
