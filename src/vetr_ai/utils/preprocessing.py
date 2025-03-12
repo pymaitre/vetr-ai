@@ -3,7 +3,7 @@
 import numpy as np
 
 
-def pad(image: np.ndarray, fill_value: int):
+def pad(image: np.ndarray, fill_value: int) -> np.ndarray:
     """
     Pad the label with white pixels to make it square, return the padded image as np.ndarray.
 
