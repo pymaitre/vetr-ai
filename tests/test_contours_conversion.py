@@ -9,7 +9,7 @@ from vetr_ai.contours import (
     get_contours_from_mask,
     get_contours_from_multipolygon,
     get_multipolygon_from_mask_slide,
-    get_polygons_from_contours,
+    get_multipolygon_from_contours,
 )
 from vetr_ai import get_mask_array_from_slide_region
 
@@ -84,10 +84,7 @@ def test_multipolygon_tiled_nonzero_origin(test_image_number, tile_size):
     ]
     reference_mask = (reference_mask >= 1).astype(np.uint8)
     reference_contours = [p for p in get_contours_from_mask(reference_mask)]
-    contour_polygons = get_polygons_from_contours(reference_contours)
-    reference_contour_union = shapely.unary_union(contour_polygons)
-    if isinstance(reference_contour_union, shapely.Polygon):
-        reference_contour_union = shapely.MultiPolygon([reference_contour_union])
+    reference_contour_union = get_multipolygon_from_contours(reference_contours)
 
     multipoly = get_multipolygon_from_mask_slide(slide, tile_size=tile_size, origin=(3, 2))
     contours = get_contours_from_multipolygon(multipoly)
