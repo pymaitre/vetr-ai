@@ -12,9 +12,9 @@ def pad(image: np.ndarray, fill_value: int) -> np.ndarray:
     :param fill_value: path to clean the tree
     :type fill_value: int
     """
-    shortest_dim = min(image.shape[-2:])
-    longest_dim = max(image.shape[-2:])
+    shortest_dim = min(image.shape[:2])
+    longest_dim = max(image.shape[:2])
     pad_size = longest_dim - shortest_dim
     npad = [(0, 0)] * image.ndim
-    npad[-2 + np.argmin(image.shape[-2:])] = (0, pad_size)
+    npad[np.argmin(image.shape[:2])] = (0, pad_size)
     return np.pad(image, pad_width=npad, mode="constant", constant_values=fill_value)

@@ -260,7 +260,7 @@ class YoloDataHandler():
             print(f"Error on reading region of mask for patient {patient_name}")
             return
 
-        image = pad(wsi_image.T, 0xFF).T
+        image = pad(wsi_image, 0xFF)
         label = pad(wsi_mask, 0)
 
         im = Image.fromarray(image, mode="RGB")
