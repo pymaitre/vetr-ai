@@ -7,6 +7,7 @@ import cv2
 from multiprocessing.pool import ThreadPool
 from multiprocessing import Value
 from vetr_ai.utils import clean_cache, pad, create_cache_directory, find_quarter
+from vetr_ai import get_mask_array_from_slide_region
 # Use functools.partial to bind output_path and preview to __process_slide
 from functools import partial
 
@@ -248,10 +249,10 @@ class YoloDataHandler():
             print(f"Error on reading slides for patient {patient_name}")
             return
         image_size = slide_train.level_dimensions[0]
+        new_w, new_h = 1280, 1280
         #Open the whole label slide once -> if patient should be resized then re-open the label later otherwise keep the full wsi as region
         try:
-            wsi_mask = slide_mask.read_region((x, y), 0, image_size)
-            wsi_mask_copy = np.asarray(wsi_mask)[:,:,0].copy()
+            wsi_mask = get_mask_array_from_slide_region(slide_mask, (x, y, *image_size), out_size=(new_w, new_h))
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
             return
@@ -266,17 +267,13 @@ class YoloDataHandler():
             except:
                 print(f"Error on reading region of image for patient {patient_name}")
                 return
-            
-        new_w, new_h = 1280, 1280
+
         rescale_img = wsi_image.resize((new_w, new_h), Image.Resampling.BILINEAR)
 
         image_array = np.array(rescale_img)
         image = pad(image_array.T, 0xFF).T
         
-        #label processing
-        rescale_img_mask = wsi_mask.resize((new_w, new_h), Image.Resampling.NEAREST)
-        image_array_mask = np.array(rescale_img_mask)[:, :, 0]  # Only use the first channel
-        label = pad(image_array_mask, 0)
+        label = pad(wsi_mask, 0)
         im = Image.fromarray(image, mode="RGB")
         im.save(output_path / "images" / f"{patient_name}.png")
         yolo_label, im = self.get_mask_label((new_w,new_h), label, patient_name, img = im )
