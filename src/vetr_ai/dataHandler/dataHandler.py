@@ -237,8 +237,6 @@ class YoloDataHandler():
     # Helper function to process each slide
     def __process_slide(self, patient_name, output_path, preview: bool = False):
         x, y = 0, 0
-        tissues = []
-        images_sizes = []
         print(f"Processing patient {patient_name}")
         try:
             slide_train, mask_slide = self.open_slides(patient_name)
@@ -256,14 +254,11 @@ class YoloDataHandler():
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
             return
-        tissues.append((x,y))
-        images_sizes.append(image_size)
-        for i in range(len(tissues)):
-            try:
-                wsi_image = get_array_from_slide_region(slide_train, (*tissues[i], *images_sizes[i]), out_size=(new_w, new_h))
-            except:
-                print(f"Error on reading region of image for patient {patient_name}")
-                return
+        try:
+            wsi_image = get_array_from_slide_region(slide_train, (x, y, *image_size), out_size=(new_w, new_h))
+        except:
+            print(f"Error on reading region of image for patient {patient_name}")
+            return
 
         image = pad(wsi_image.T, 0xFF).T
         label = pad(wsi_mask, 0)
