@@ -1,7 +1,7 @@
 
-datasetPath : "F:\\Palazzo\\Database\\ptmc_panda"
-outDir : "F:\\Ricciardi\\ptmc_panda"
+datasetPath : "/home/ricciardi.giuseppe@ihsr.dom/media/ric.fisicasanitaria/AAAshared/dataset/tiling_panda"
+outDir : "/home/ricciardi.giuseppe@ihsr.dom/media/ric.fisicasanitaria/Ricciardi/ptmc_panda"
 limit : 100
 preview : True
 num_workers: 3
-csv_report_path: "F:\\Palazzo\\Database\\ptmc_panda"
+csv_report_path: "/home/ricciardi.giuseppe@ihsr.dom/media/ric.fisicasanitaria/AAAshared/dataset/tiling_panda"

@@ -33,7 +33,6 @@ class YoloDataHandler():
         self.processed_patients = Value('i', 1)
         self.num_workers = num_workers
         self.df = pd.read_csv(self.input_path / "train.csv", index_col=0)
-        # Resize the dataset
         self.df = self.df.iloc[:self.limit]
         self.LEVELS = [0,1,2]
         self.IMAGE_SIZES = [(3600,3600),(2000,2000),(5800,5800),(1000,1000),(4000,4000)]
@@ -49,7 +48,7 @@ class YoloDataHandler():
         :type preview: bool
 
         """
-        clean_cache(self.output_path)
+        #clean_cache(self.output_path)
         train_size = int(len(self.df) * 0.8)
         train_df = self.df.iloc[:train_size]
         val_df = self.df.iloc[train_size:]
@@ -57,16 +56,12 @@ class YoloDataHandler():
         val_fullres_df = val_df.iloc[:int(len(val_df)*percentage_full)]
         train_dir = create_cache_directory(self.output_path,"train_images", preview)
         val_dir = create_cache_directory(self.output_path,"val_images", preview)
-        #Train full resolution
         print("Processing full resolution training set")
         self.__preprocess_slides(train_fullres_df, train_dir, preview, full_res=True)
-        #Validation full resolution tiles
         print("Processing full resolution validation set")
         self.__preprocess_slides(val_fullres_df, train_dir, preview, full_res=True)
-        #start training
         print("Processing resized training set")
         self.__preprocess_slides(train_df, train_dir, preview)
-        #start validation
         print("Processing resized validation set")
         self.__preprocess_slides(val_df, val_dir, preview)
 
@@ -78,18 +73,13 @@ class YoloDataHandler():
         preview: bool = False,
         full_res: bool = False
     ):
-        # Limit the number of rows to process
         patients = df.head(self.limit).index.tolist()
-        # Create a ThreadPool for parallel processing
         #Partial to give arguments to __process_slide
         with ThreadPool(self.num_workers) as pool:
             if full_res:
                 process_slide_quarter_args = partial(self.__process_quarter, output_path=output_path, preview=preview)
                 tasks = [(patient_name) for patient_name in patients]
-                # Apply the function across all tasks asynchronously
                 pool.map(process_slide_quarter_args, tasks)
-                # After processing, merge the error lists
-                # Close the pool and wait for the threads to finish
                 pool.close()
                 pool.join()
 
@@ -97,9 +87,7 @@ class YoloDataHandler():
             else:
                 process_slide_with_args = partial(self.__process_slide, output_path=output_path, preview=preview)
                 tasks = [(patient_name) for patient_name in patients]
-                # Apply the function across all tasks asynchronously
                 pool.map(process_slide_with_args, tasks)
-                # Close the pool and wait for the threads to finish
                 pool.close()
                 pool.join()
 
@@ -149,12 +137,10 @@ class YoloDataHandler():
             return
 
         image_size = slide_mask.level_dimensions[0]
-        #print("Original image size: ", image_size)
         #Open the whole label slide once
         try:
             wsi_mask = slide_mask.read_region((0, 0), 0, image_size)
             wsi_mask_copy = np.asarray(wsi_mask)[:,:,0].copy().swapaxes(0,1)
-            #print("wsi_mask_copy shape: ", wsi_mask_copy.shape)
         except:
             print(f"Error on reading region of mask for patient {patient_name}")
             return
@@ -163,12 +149,9 @@ class YoloDataHandler():
         except:
             print("Error finding quarter")
             return
-        #print(f"x={x}, y={y}, image_size={image_size}")
         if x + width > wsi_mask_copy.shape[0] or y + height > wsi_mask_copy.shape[1]:
             print(f"Warning: The coordinates ({x}, {y}) with image size {image_size} are out of bounds.")
             
-
-        #print("Quarter x,y: ", (x,y), "image size: ", image_size)
         wsi_mask_copy = wsi_mask_copy[x:width, y:height]
         wsi_image = np.asarray(slide_train.read_region((x,y), level, image_size))[:,:,:3].swapaxes(0,1)
         wsi_image_copy = wsi_image.copy()
@@ -182,7 +165,6 @@ class YoloDataHandler():
                 padded_wsi_mask = np.pad(wsi_mask_copy, ((0, (tile_width - wsi_mask_copy.shape[0] % tile_width)),
                                                         (0, (tile_height - wsi_mask_copy.shape[1] % tile_height))), mode='constant')
                 
-                #reshape the padded arrays to get tiles
                 wsi_image_copy = padded_wsi_image.reshape(
                     padded_wsi_image.shape[0] // tile_width, tile_width,
                     padded_wsi_image.shape[1] // tile_height, tile_height,
@@ -210,7 +192,7 @@ class YoloDataHandler():
                 print("Error wish reshape")
                 return
         count = 0
-        #TO DO: enumarate con itertools.product
+        #TODO: enumarate con itertools.product
         for i in range(wsi_image_copy.shape[0]):
             for j in range(wsi_image_copy.shape[2]):
                 count += 1
@@ -219,7 +201,6 @@ class YoloDataHandler():
                 except:
                     print("Error reading image with patient ", patient_name, "_",count)
                     return
-                #Take label
                 try:
                     label = wsi_mask_copy[i,:,j]
                     yolo_label, im = self.get_mask_label(tile_sizes=(tile_width,tile_height),label=label,patient_name=patient_name, img=img)
@@ -233,8 +214,6 @@ class YoloDataHandler():
                     return
         print("Patient: ", patient_name, " processed!")
 
-
-    # Helper function to process each slide
     def __process_slide(self, patient_name: str, output_path: Path, preview: bool = False, output_image_size: tuple[int, int] = (1280, 1280)):
         """
         Process the full slide.
