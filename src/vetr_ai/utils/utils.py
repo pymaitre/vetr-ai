@@ -9,7 +9,6 @@ import pandas as pd
 from openslide import open_slide
 from tqdm import tqdm
 
-## UTILITY FUNCTIONS
 def clean_cache(out_dir: Path):
     """
     Clean the all directories and sub-directories from a given Path
@@ -27,21 +26,6 @@ def create_cache_directory(output_path: Path, dir_name: str, preview: bool):
     if preview:
          (cache_image_dir / "bboxes").mkdir(exist_ok=True)
     return cache_image_dir
-
-def pad(image: np.ndarray, fill_value: int):
-    """
-    Pad the label with white pixels to make it square, return the padded image as np.ndarray
-    :param image: path to clean the tree
-    :type image: np.ndarray
-    :param fill_value: path to clean the tree
-    :type fill_value: int
-    """
-    shortest_dim = min(image.shape[-2:])
-    longest_dim = max(image.shape[-2:])
-    pad_size = longest_dim - shortest_dim
-    npad = [(0, 0)] * image.ndim
-    npad[-2 + np.argmin(image.shape[-2:])] = (0, pad_size)
-    return np.pad(image, pad_width=npad, mode='constant', constant_values=fill_value)
 
 
 def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: float = 0.3, neighborhood_size: int = 1):
@@ -75,9 +59,7 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
                 ty = y + dy - tile_height // 2
                 tx = x + dx - tile_width // 2
                 
-                # Check if the tile's coordinates are within the bounds of the label image
                 if 0 <= ty <= mask_height - tile_height and 0 <= tx <= mask_width - tile_width:
-                    # Extract the tile and count the non-zero pixels
                     tile = label[tx:tx + tile_width,ty:ty + tile_height]
                     non_zero_count = np.count_nonzero(tile)
 
@@ -100,15 +82,12 @@ def find_missing_files(folder1: str, folder2: str):
     :type output_path: str
 
     """
-    # Get sets of filenames without extensions
     files1 = {os.path.splitext(f)[0] for f in os.listdir(folder1) if os.path.isfile(os.path.join(folder1, f))}
     files2 = {os.path.splitext(f)[0] for f in os.listdir(folder2) if os.path.isfile(os.path.join(folder2, f))}
 
-    # Find differences
     missing_in_folder1 = files2 - files1
     missing_in_folder2 = files1 - files2
 
-    # Display results
     if missing_in_folder1:
         print("Files missing in folder1:")
         for file in missing_in_folder1:
@@ -140,8 +119,8 @@ def find_quarter(label: np.ndarray) -> tuple[tuple[int, int], tuple[int, int]]:
     
     label_width, label_height = label.shape
     # Handle odd dimensions by rounding the quarter sizes
-    quarter_width = (label_width + 1) // 2  # Round up for odd dimensions
-    quarter_height = (label_height + 1) // 2  # Round up for odd dimensions
+    quarter_width = (label_width + 1) // 2 
+    quarter_height = (label_height + 1) // 2  
 
     quarter_coords = [
         (0, 0), 
@@ -160,7 +139,6 @@ def find_quarter(label: np.ndarray) -> tuple[tuple[int, int], tuple[int, int]]:
     # Find the index of the quarter with the most tissue
     max_tissue_index = np.argmax(tissue_counts)
     
-    # Return the coordinates and size of the quarter with the most tissue
     return quarter_coords[max_tissue_index], (quarter_width, quarter_height)
 
 def check_bbox(image: np.ndarray, threshold=0.90) -> bool:
@@ -199,12 +177,10 @@ def check_patients(file_path):
     :type file_path: string 
     :return: None
     """
-    # Load CSV containing patient info
     train_path = file_path / "train.csv"
     csv_file = pd.read_csv(train_path)
     patients_id = csv_file["image_id"]
     
-    # Initialize lists
     patients_ok = []
     other = []
 
@@ -213,7 +189,6 @@ def check_patients(file_path):
         ok_mask = False
 
         try:
-            # Try to open image and mask
             open_slide(str(file_path) + "/train_images/" + f"{id}.tiff")
             ok_train = True
 
@@ -236,13 +211,9 @@ def check_patients(file_path):
             
             other.append(error_info)
 
-    # Convert lists to DataFrames
     patients_df = pd.DataFrame(patients_ok, columns=['image_id']) 
     other_df = pd.DataFrame(other, columns=['id', 'data_provider', 'isup_grade', 'gleason_score' ,'error_image', 'error_mask', 'exception'])
-    # Filter the original DataFrame by patients_ok
     updated_csv_file = csv_file[csv_file['image_id'].isin(patients_ok)]
-    # Save the updated DataFrame to the same train.csv file
     updated_csv_file.to_csv(train_path, index=False)
     other_df.to_csv((file_path / "patient_errors.csv"))
-    # Optionally, return the patients_df and other_df if needed
     return patients_df, other_df

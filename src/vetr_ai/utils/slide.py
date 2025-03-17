@@ -1,7 +1,10 @@
 """Utility functions for dealing with Openslide slides."""
 
+from typing import Optional
+
 import numpy as np
 from openslide import OpenSlide
+from PIL import Image
 
 
 def get_array_from_slide_region(
@@ -9,6 +12,8 @@ def get_array_from_slide_region(
     region: tuple[int, int, int, int],
     slide_level: int = 0,
     color_mode: str = "RGB",
+    out_size: Optional[tuple[int, int]] = None,
+    resampling: Image.Resampling = Image.Resampling.BILINEAR,
 ):
     """
     Generate a numpy array from a slide region.
@@ -24,13 +29,17 @@ def get_array_from_slide_region(
     :return: numpy array with pixel data for the region of shape (height, width, color_channels).
     :rtype: np.ndarray
     """
-    return np.asarray(slide.read_region(region[:2], slide_level, region[2:]).convert(color_mode))
+    slide_region = slide.read_region(region[:2], slide_level, region[2:]).convert(color_mode)
+    if out_size:
+        slide_region = slide_region.resize(out_size, resampling)
+    return np.asarray(slide_region)
 
 
 def get_mask_array_from_slide_region(
     slide: OpenSlide,
     region: tuple[int, int, int, int],
     slide_level: int = 0,
+    out_size: Optional[tuple[int, int]] = None,
 ) -> np.ndarray:
     """
     Generate a numpy array for the mask from a slide region.
@@ -45,4 +54,10 @@ def get_mask_array_from_slide_region(
     :return: numpy array with pixel data for the region mask of shape (height, width).
     :rtype: np.ndarray
     """
-    return get_array_from_slide_region(slide=slide, region=region, slide_level=slide_level)[:, :, 0]
+    return get_array_from_slide_region(
+        slide=slide,
+        region=region,
+        slide_level=slide_level,
+        out_size=out_size,
+        resampling=Image.Resampling.NEAREST,
+    )[:, :, 0]
