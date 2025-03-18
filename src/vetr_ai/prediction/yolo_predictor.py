@@ -60,7 +60,9 @@ class YoloPredictor:
                 coords.append((y_point, x_point, *self.tile_size))
                 y_point += self.tile_stride[0]
             x_point += self.tile_stride[1]
-        return coords
+        if coords:
+            return coords
+        return [(0, 0, *self.image_size)]
 
     @classmethod
     def from_configuration(cls, conf: dict[str, Any]):
