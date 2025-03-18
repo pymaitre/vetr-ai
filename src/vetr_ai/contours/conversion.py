@@ -14,7 +14,7 @@ from vetr_ai.utils import get_mask_array_from_slide_region
 def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
     """
     Obtain a list of closed contours inside the mask array.
-    
+
     The mask is padded with zeros for one pixel in each direction
     to close contours at the boundaries.
     :param mask: Mask array from which to find contours, of shape
@@ -55,6 +55,14 @@ def get_polygons_from_contours(
     return contour_polygons
 
 
+def get_multipolygon_from_contours(contours: list[np.ndarray]) -> shapely.MultiPolygon:
+    contour_polygons = get_polygons_from_contours(contours)
+    contour_union = unary_union(contour_polygons)
+    if isinstance(contour_union, shapely.Polygon):
+        contour_union = shapely.MultiPolygon([contour_union])
+    return contour_union
+
+
 def get_multipolygon_from_mask_slide(
     slide: OpenSlide,
     tile_size: int = 512,
@@ -80,11 +88,7 @@ def get_multipolygon_from_mask_slide(
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
             polygons = get_contours_from_mask(tile_mask)
             contours.extend([p + tile_origin - origin for p in polygons])
-    contour_polygons = get_polygons_from_contours(contours)
-    contour_union = unary_union(contour_polygons)
-    if isinstance(contour_union, shapely.Polygon):
-        contour_union = shapely.MultiPolygon([contour_union])
-    return contour_union
+    return get_multipolygon_from_contours(contours)
 
 
 def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
