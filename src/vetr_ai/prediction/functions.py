@@ -12,7 +12,7 @@ from vetr_ai import get_array_from_slide_region
 def color_background(model, slide: OpenSlide, coordinates: list[tuple[int, int, int, int]]):
     """Apply a green color to the tiles predicted as background."""
     for coord in tqdm(coordinates, initial=1):
-        tile = get_array_from_slide_region(slide=slide, region=coordinates)
+        tile = get_array_from_slide_region(slide=slide, region=coord)
         with warnings.catch_warnings():
             warnings.simplefilter(action="ignore", category=FutureWarning)
             results = model(tile)
