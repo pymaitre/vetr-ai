@@ -74,6 +74,7 @@ def test_multipolygon_tiled_slide(test_image_number, tile_size):
     assert shapely.equals(reference_contour, multipoly)
     assert multipoly.is_valid
 
+
 @pytest.mark.parametrize("tile_size", [3, 5])
 @pytest.mark.parametrize("test_image_number", range(5))
 def test_multipolygon_tiled_array(test_image_number, tile_size):

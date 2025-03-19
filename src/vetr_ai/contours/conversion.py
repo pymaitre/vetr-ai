@@ -104,7 +104,7 @@ def get_multipolygon_from_mask_array(
         image_size = mask.shape[::-1]
     else:
         image_size = [(origin[0] + size[0]), (origin[1] + size[1])]
-    
+
     mask = (mask >= threshold).astype(np.uint8)
 
     for i in range(origin[0], image_size[0], tile_size):
@@ -112,7 +112,10 @@ def get_multipolygon_from_mask_array(
             extra_left = 0 if i == origin[0] else 1
             extra_up = 0 if j == origin[1] else 1
             tile_origin = (i - extra_left, j - extra_up)
-            tile_mask = mask[tile_origin[1]:tile_origin[1]+tile_size+1, tile_origin[0]:tile_origin[0]+tile_size+1]
+            tile_mask = mask[
+                tile_origin[1] : tile_origin[1] + tile_size + 1,
+                tile_origin[0] : tile_origin[0] + tile_size + 1,
+            ]
             polygons = get_contours_from_mask(tile_mask)
             contours.extend([p + tile_origin - origin for p in polygons])
     return get_multipolygon_from_contours(contours)
