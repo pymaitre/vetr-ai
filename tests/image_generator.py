@@ -75,6 +75,15 @@ def generate_test_panda_set():
     img = np.random.randint(0, 256, (20, 25, 3))
     Image.fromarray(img, mode="RGB").save(panda_dir / "train_images" / f"{patient_id}.tiff")
 
+def generate_colormap_image_for_prediction():
+    image_shape = (225, 120, 3)
+    x = np.linspace(0, 255, image_shape[0])
+    y = np.linspace(0, 255, image_shape[1])
+    img = np.zeros(image_shape, dtype=np.uint8)
+    for i in range(image_shape[0]):
+        for j in range(image_shape[1]):
+            img[i, j, :] = [x[i], y[j], 0]
+    Image.fromarray(img, mode="RGB").save(SAVE_PATH / "test5.tiff")
 
 def main():
     generate_top_left_mask()
@@ -83,7 +92,7 @@ def main():
     generate_top_right_central_square_mask()
     generate_top_right_central_l_mask()
     generate_test_panda_set()
-
+    generate_colormap_image_for_prediction()
 
 if __name__ == "__main__":
     main()
