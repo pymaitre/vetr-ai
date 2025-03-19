@@ -25,6 +25,7 @@ def create_cache_directory(output_path: Path, dir_name: str, preview: bool):
     (cache_image_dir / "labels").mkdir(exist_ok=True)
     if preview:
          (cache_image_dir / "bboxes").mkdir(exist_ok=True)
+         (cache_image_dir / "seg").mkdir(exist_ok=True)
     return cache_image_dir
 
 
