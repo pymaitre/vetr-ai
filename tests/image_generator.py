@@ -46,6 +46,35 @@ def generate_top_right_central_l_mask():
     Image.fromarray(img, mode="RGB").save(SAVE_PATH / "test4.tiff")
 
 
+def generate_test_panda_set():
+    panda_dir = Path(__file__).parent / "panda"
+    np.random.seed(0)
+
+    # patient 1: good
+    patient_id = "0001a"
+    img = np.random.randint(0, 256, (20, 25, 3))
+    Image.fromarray(img, mode="RGB").save(panda_dir / "train_images" / f"{patient_id}.tiff")
+    mask = np.random.randint(0, 5, (20, 25, 3))
+    mask[:, :, 1:] = 0
+    Image.fromarray(mask, mode="RGB").save(
+        panda_dir / "train_label_masks" / f"{patient_id}_mask.tiff"
+    )
+
+    # patient 2: label_mask has a different shape
+    patient_id = "0002b"
+    img = np.random.randint(0, 256, (20, 25, 3))
+    Image.fromarray(img, mode="RGB").save(panda_dir / "train_images" / f"{patient_id}.tiff")
+    mask = np.random.randint(0, 5, (20, 24, 3))
+    mask[:, :, 1:] = 0
+    Image.fromarray(mask, mode="RGB").save(
+        panda_dir / "train_label_masks" / f"{patient_id}_mask.tiff"
+    )
+
+    # patient 3: no label_mask
+    patient_id = "0003c"
+    img = np.random.randint(0, 256, (20, 25, 3))
+    Image.fromarray(img, mode="RGB").save(panda_dir / "train_images" / f"{patient_id}.tiff")
+
 def generate_colormap_image_for_prediction():
     image_shape = (225, 120, 3)
     x = np.linspace(0, 255, image_shape[0])
@@ -56,15 +85,14 @@ def generate_colormap_image_for_prediction():
             img[i, j, :] = [x[i], y[j], 0]
     Image.fromarray(img, mode="RGB").save(SAVE_PATH / "test5.tiff")
 
-
 def main():
     generate_top_left_mask()
     generate_bottom_left_mask()
     generate_top_right_mask()
     generate_top_right_central_square_mask()
     generate_top_right_central_l_mask()
+    generate_test_panda_set()
     generate_colormap_image_for_prediction()
-
 
 if __name__ == "__main__":
     main()
