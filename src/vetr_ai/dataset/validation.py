@@ -24,6 +24,8 @@ def check_slide(slide_path: Path):
         exists = False
     except PIL.UnidentifiedImageError:
         is_valid = False
+    except ValueError:
+        is_valid = False
     return is_valid, exists, size
 
 
