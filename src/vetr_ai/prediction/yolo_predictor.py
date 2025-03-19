@@ -53,14 +53,16 @@ class YoloPredictor:
 
     def generate_tile_coordinates(self):
         coords = []
-        y_point = 0
-        while y_point + self.tile_size[1] <= self.image_size[1]:
-            x_point = 0
-            while x_point + self.tile_size[0] <= self.image_size[0]:
-                coords.append((x_point, y_point, *self.tile_size))
-                x_point += self.tile_stride[0]
-            y_point += self.tile_stride[1]
-        return coords
+        x_point = 0
+        while x_point + self.tile_size[1] <= self.image_size[1]:
+            y_point = 0
+            while y_point + self.tile_size[0] <= self.image_size[0]:
+                coords.append((y_point, x_point, *self.tile_size))
+                y_point += self.tile_stride[0]
+            x_point += self.tile_stride[1]
+        if coords:
+            return coords
+        return [(0, 0, *self.image_size)]
 
     @classmethod
     def from_configuration(cls, conf: dict[str, Any]):
@@ -86,7 +88,7 @@ class YoloPredictor:
             self.prediction_generator(self.model, slide, self.tile_coordinates),
             dtype=np.uint8,
             shape=(self.output_image_size[1], self.output_image_size[0], 3),
-            tile=self.tile_size,
+            tile=self.tile_size[::-1],
             bigtiff=True,
             compression="LZW",
             photometric="RGB",

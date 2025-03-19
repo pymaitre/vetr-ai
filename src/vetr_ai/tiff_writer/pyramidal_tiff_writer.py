@@ -10,6 +10,8 @@ from openslide import open_slide, OpenSlide
 from tqdm import tqdm
 import tifffile
 
+from vetr_ai import get_array_from_slide_region
+
 
 @dataclass
 class PyramidalTiffWriter:
@@ -50,16 +52,14 @@ class PyramidalTiffWriter:
                 tile_stride[0] = self.image_size[0] - x_point
             if y_point + tile_stride[1] > self.image_size[1]:
                 tile_stride[1] = self.image_size[1] - y_point
-            region = np.asarray(
-                slide.read_region((y_point, x_point), 0, tile_stride[::-1]).convert("RGB"),
-                dtype=np.uint8,
-            )
+            region = (y_point, x_point, *tile_stride[::-1])
+            region_array = get_array_from_slide_region(slide=slide, region=region).astype(np.uint8)
             if magnification_level > 0:
-                region = region[
+                region_array = region_array[
                     :: self.magnification**magnification_level,
                     :: self.magnification**magnification_level,
                 ]
-            yield region
+            yield region_array
 
     def write(self, input_path: Path, output_path: Path):
         with tifffile.TiffWriter(output_path, bigtiff=True, ome=True) as tif:
