@@ -8,6 +8,7 @@ import shapely
 from vetr_ai.contours import (
     get_contours_from_mask,
     get_contours_from_multipolygon,
+    get_multipolygon_from_mask_array,
     get_multipolygon_from_mask_slide,
     get_multipolygon_from_contours,
 )
@@ -61,13 +62,28 @@ def test_multipolygon_whole_image(test_image_number):
 
 @pytest.mark.parametrize("tile_size", [3, 5])
 @pytest.mark.parametrize("test_image_number", range(5))
-def test_multipolygon_tiled(test_image_number, tile_size):
+def test_multipolygon_tiled_slide(test_image_number, tile_size):
     contours_number = 1
     if test_image_number in [3, 4]:
         contours_number = 2
     slide = read_test_slide(test_image_number)
     reference_contour = get_multipolygon_from_mask_slide(slide)
     multipoly = get_multipolygon_from_mask_slide(slide, tile_size=tile_size)
+    contours = get_contours_from_multipolygon(multipoly)
+    assert len(contours) == contours_number
+    assert shapely.equals(reference_contour, multipoly)
+    assert multipoly.is_valid
+
+@pytest.mark.parametrize("tile_size", [3, 5])
+@pytest.mark.parametrize("test_image_number", range(5))
+def test_multipolygon_tiled_array(test_image_number, tile_size):
+    contours_number = 1
+    if test_image_number in [3, 4]:
+        contours_number = 2
+    slide = read_test_slide(test_image_number)
+    mask = get_mask_array_from_slide_region(slide, region=(0, 0, *slide.level_dimensions[0]))
+    reference_contour = get_multipolygon_from_mask_slide(slide)
+    multipoly = get_multipolygon_from_mask_array(mask, tile_size=tile_size)
     contours = get_contours_from_multipolygon(multipoly)
     assert len(contours) == contours_number
     assert shapely.equals(reference_contour, multipoly)
