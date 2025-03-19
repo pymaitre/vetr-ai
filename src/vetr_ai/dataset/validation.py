@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 from openslide import open_slide
 import pandas as pd
+from PIL import Image
 import PIL
 from tqdm import tqdm
 
@@ -23,10 +24,13 @@ def check_slide(slide_path: Path):
         exists = False
     except PIL.UnidentifiedImageError:
         is_valid = False
+    except ValueError:
+        is_valid = False
     return is_valid, exists, size
 
 
 def split_patients(original_dataset: pd.DataFrame, dataset_path: Path):
+    Image.MAX_IMAGE_PIXELS = None
     valid_patients = []
     invalid_patients = []
     for row in tqdm(original_dataset.index):
@@ -69,5 +73,5 @@ def validate_dataset(dataset_path: Path):
     """
     csv_dataset = read_train_csv(dataset_path)
     valid_dataset, invalid_dataset = split_patients(csv_dataset, dataset_path)
-    valid_dataset.to_csv(dataset_path / "valid_train.csv")
-    invalid_dataset.to_csv(dataset_path / "error_train.csv")
+    valid_dataset.to_csv(dataset_path / "valid_train.csv", index=False)
+    invalid_dataset.to_csv(dataset_path / "error_train.csv", index=False)
