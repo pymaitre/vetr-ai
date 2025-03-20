@@ -8,8 +8,9 @@ import cv2
 from multiprocessing.pool import ThreadPool
 from multiprocessing import Value
 from vetr_ai.utils import clean_cache, pad, create_cache_directory, find_quarter
-from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region, get_multipolygon_from_mask_slide, get_contours_from_multipolygon
-from vetr_ai.contours import get_contours_from_mask, get_multipolygon_from_contours
+from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
+from vetr_ai.contours import get_multipolygon_from_mask_array, get_external_contours_from_multipolygon
+
 # Use functools.partial to bind output_path and preview to __process_slide
 from functools import partial
 import matplotlib.pyplot as plt
@@ -141,24 +142,19 @@ class YoloDataHandler():
         yolo_label = "\n".join(yolo_label)
         return yolo_label, contours
     
-    def get_seg_label(self,
-                  mask: np.ndarray):
-
+    #TODO: move out from here during refactoring!
+    def get_seg_label(self, mask: np.ndarray):
         mask = (mask >= 1).astype(np.uint8)
         mask[mask>=1] = 1
-        large_objects = ski.morphology.remove_small_objects(mask, min_size=100)
-        contours = []
-        polygons = get_contours_from_mask(mask)
-        contours.extend([p for p in polygons])
-        multipolygon = get_multipolygon_from_contours(contours)
-        contours = get_contours_from_multipolygon(multipolygon)
+        large_objects = ski.morphology.remove_small_objects(mask, min_size=200)
+        multipolygon = get_multipolygon_from_mask_array(large_objects, tile_size=10)
+        contours = get_external_contours_from_multipolygon(multipolygon)
         yolo_label = []
         class_label = 0
         for contour in contours:
             line = f"{class_label}"
             for point in contour:
-                line += f" {point[0]} {point[1]}"
-            
+                line += f" {point[0]/mask.shape[0]} {point[1]/mask.shape[1]}"
             yolo_label.append(line)
         
         return "\n".join(yolo_label), contours

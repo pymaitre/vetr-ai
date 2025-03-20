@@ -143,3 +143,5 @@ conf
 
 #Models
 models
+
+.notebooks/
