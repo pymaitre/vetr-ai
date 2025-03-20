@@ -62,7 +62,7 @@ class PyramidalTiffWriter:
             yield region_array
 
     def write(self, input_path: Path, output_path: Path):
-        with tifffile.TiffWriter(output_path, bigtiff=True, ome=True) as tif:
+        with tifffile.TiffWriter(output_path, bigtiff=True, ome=False) as tif:
             slide = open_slide(input_path)
             for level in range(self.levels):
                 tif.write(
@@ -70,8 +70,7 @@ class PyramidalTiffWriter:
                     compression="jpeg",
                     photometric="RGB",
                     dtype=np.uint8,
-                    subifds=self.levels - 1 if level == 0 else None,
-                    subfiletype=1 if level == 0 else None,
+                    subfiletype=1,
                     metadata=None,
                     **self.tiff_writer_level_settings(level),
                 )
