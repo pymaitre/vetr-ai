@@ -19,7 +19,7 @@ class PyramidalTiffWriter:
     """Magnification factor between pyramidal levels."""
     levels: int
     """Number of pyramidal levels."""
-    base_resolution: list[float]
+    base_resolution: list[float] = field(default_factory=lambda: [1] * 2)
     """(x,y) resolution of the lowest level."""
     image_size: Optional[tuple[int, int, int]] = None
     """Size of the image (height, width, channels)."""
@@ -61,9 +61,19 @@ class PyramidalTiffWriter:
                 ]
             yield region_array
 
+    def get_metadata_from_slide(self, slide: OpenSlide):
+        resolution_unit = slide.properties.get("tiff.ResolutionUnit", None)
+        if resolution_unit:
+            self.resolutionunit = resolution_unit.upper()
+        x_res = slide.properties.get("tiff.XResolution", None)
+        y_res = slide.properties.get("tiff.YResolution", None)
+        if x_res and y_res:
+            self.base_resolution = [float(x_res), float(y_res)]
+
     def write(self, input_path: Path, output_path: Path):
+        slide = open_slide(input_path)
+        self.get_metadata_from_slide(slide)
         with tifffile.TiffWriter(output_path, bigtiff=True, ome=False) as tif:
-            slide = open_slide(input_path)
             for level in range(self.levels):
                 tif.write(
                     self.pyramidal_generator(slide, level),
