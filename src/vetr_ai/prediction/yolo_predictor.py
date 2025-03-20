@@ -83,6 +83,14 @@ class YoloPredictor:
     def predict(self, destination_path: Path):
         """Generate prediction and save it to a TIFF file."""
         slide = open_slide(self.image_path)
+        tiff_settings = {}
+        resolution_unit = slide.properties.get("tiff.ResolutionUnit", None)
+        x_res = slide.properties.get("tiff.XResolution", None)
+        y_res = slide.properties.get("tiff.YResolution", None)
+        if resolution_unit:
+            tiff_settings["resolutionunit"] = resolution_unit.upper()
+        if x_res and y_res:
+            tiff_settings["resolution"] = [float(x_res), float(y_res)]
         tifffile.imwrite(
             destination_path,
             self.prediction_generator(self.model, slide, self.tile_coordinates),
@@ -93,4 +101,5 @@ class YoloPredictor:
             compression="LZW",
             photometric="RGB",
             metadata=None,
+            **tiff_settings,
         )
