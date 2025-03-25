@@ -90,6 +90,7 @@ def get_multipolygon_from_mask_slide(
             contours.extend([p + tile_origin - origin for p in polygons])
     return get_multipolygon_from_contours(contours)
 
+
 def get_multipolygon_from_mask_array(
     mask: np.ndarray,
     tile_size: int = 512,
@@ -111,10 +112,14 @@ def get_multipolygon_from_mask_array(
             extra_left = 0 if i == origin[0] else 1
             extra_up = 0 if j == origin[1] else 1
             tile_origin = (i - extra_left, j - extra_up)
-            tile_mask = mask[tile_origin[1]:tile_origin[1]+tile_size+1, tile_origin[0]:tile_origin[0]+tile_size+1]
+            tile_mask = mask[
+                tile_origin[1] : tile_origin[1] + tile_size + 1,
+                tile_origin[0] : tile_origin[0] + tile_size + 1,
+            ]
             polygons = get_contours_from_mask(tile_mask)
             contours.extend([p + tile_origin - origin for p in polygons])
     return get_multipolygon_from_contours(contours)
+
 
 def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[np.ndarray]:
     """
