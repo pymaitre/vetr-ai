@@ -6,7 +6,7 @@ from tqdm import tqdm
 
 from slide import get_array_from_slide_region
 
-def update_row(mean: np.ndarray, variance: np.ndarray) -> dict:
+def update_row(mean: np.ndarray, variance: np.ndarray, skewness: np.ndarray) -> dict:
     """
     Creates a dictionary with the computed features for each channel.
     
@@ -21,7 +21,7 @@ def update_row(mean: np.ndarray, variance: np.ndarray) -> dict:
     for i in range(len(channel_names)):
         features[f"mean_{channel_names[i]}"] = mean[i]
         features[f"variance_{channel_names[i]}"] = variance[i]
-        #features[f"skewness_{channel_names[i]}"] = 
+        features[f"skewness_{channel_names[i]}"] = skewness[i]
     return features
 
 def _compute_features(image: np.array, var_value: np.array, mean_value: np.array, 
@@ -115,7 +115,7 @@ def extract_features_from_wsi(wsi_path: Path, level=0, stride=512) -> pd.DataFra
     print(f"Means: {mean} for image {wsi_path}")   
 
     data = []
-    features = update_row(mean, variance)
+    features = update_row(mean, variance, skewness)
     #features["level"] = level
     #features["width"] = dims[0]
     #features["height"] = dims[1]
