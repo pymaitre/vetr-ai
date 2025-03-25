@@ -93,7 +93,7 @@ class YoloDataHandler():
         #Partial to give arguments to __process_slide
         with ThreadPool(self.num_workers) as pool:
             if full_res:
-                process_slide_quarter_args = partial(self.__process_quarter, output_path=output_path, preview=True, segmentation = True)
+                process_slide_quarter_args = partial(self.__process_quarter, output_path=output_path, preview=preview, segmentation = True)
                 tasks = [(patient_name) for patient_name in patients]
                 pool.map(process_slide_quarter_args, tasks)
                 pool.close()
