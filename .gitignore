@@ -21,6 +21,7 @@ lib/
 lib64/
 parts/
 sdist/
+weights/
 var/
 wheels/
 pip-wheel-metadata/
@@ -143,3 +144,5 @@ conf
 
 #Models
 models
+
+.notebooks/
