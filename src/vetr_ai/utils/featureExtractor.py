@@ -1,5 +1,7 @@
 import numpy as np
 import pandas as pd
+import concurrent.futures
+
 from openslide import open_slide
 from pathlib import Path
 from tqdm import tqdm
@@ -82,7 +84,44 @@ def _compute_features(image: np.array, var_value: np.array, mean_value: np.array
             var_value[i] = new_variance
             skewness_value[i] = new_skewness
 
-def extract_features_from_wsi(wsi_path: Path, level=0, stride=512) -> pd.DataFrame:
+def extract_features_from_wsi(wsi_path: Path, level: int = 0, stride: int = 1028) -> pd.DataFrame:
+    """
+    Extracts features from the WSI using a sliding window. Loaded in parallel with threads.
+    
+    :param wsi_path: Path to the WSI file (multi-level TIFF)
+    :type wsi_path: Path
+    
+    :return: DataFrame containing image dimensions and calculated features for each level.
+    :rtype: pd.DataFrame
+    """
+    slide = open_slide(str(wsi_path))
+    dims = slide.level_dimensions[level]  # (width, height)
+    
+    tile_coords = []
+    for y in range(0, dims[1] - stride + 1, stride):
+        for x in range(0, dims[0] - stride + 1, stride):
+            tile_coords.append((x, y, stride, stride))
+    
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+        #process in parallel the tiles
+        global_pixels = 0
+            
+        mean = np.zeros(3, dtype=np.float64)
+        variance = np.zeros(3, dtype=np.float64)
+        skewness = np.zeros(3, dtype=np.float64)
+
+        futures = {executor.submit(get_array_from_slide_region, slide, coords, level): coords for coords in tile_coords}
+        for future in concurrent.futures.as_completed(futures):
+            tile = future.result()
+            _compute_features(tile, variance, mean, skewness, global_pixels)
+            global_pixels += tile.shape[0] * tile.shape[1]
+
+    features = update_row(mean, variance, skewness)
+    return pd.DataFrame([features])
+
+'''
+@DeprecationWarning
+def extract_features_from_wsi(wsi_path: Path, level=0, stride=1028) -> pd.DataFrame:
     """
     Extracts features from each level of the WSI.
     
@@ -101,7 +140,7 @@ def extract_features_from_wsi(wsi_path: Path, level=0, stride=512) -> pd.DataFra
 
     num_pixels = 0
 
-    print(f"Processing {wsi_path}" )
+    print(f"Processing {wsi_path}")
 
     #use a sliding window to extract features from the slide
     for y in range(0, dims[1]-stride, stride):
@@ -122,6 +161,7 @@ def extract_features_from_wsi(wsi_path: Path, level=0, stride=512) -> pd.DataFra
     data.append(features)
 
     return pd.DataFrame(data)
+'''
 
 def extract_features_from_directory(wsi_dir: Path) -> pd.DataFrame:
     """
@@ -137,8 +177,9 @@ def extract_features_from_directory(wsi_dir: Path) -> pd.DataFrame:
     all_dfs = []
 
     for slide_file in tqdm(list(wsi_dir.glob("*.tiff"))):
-        print(f"Processing {slide_file.name}")
-        df = extract_features_from_wsi(slide_file) #extract features from the slide file
+        #print(f"Processing {slide_file.name}")
+        #df = extract_features_from_wsi(slide_file) #extract features from the slide file
+        df = extract_features_from_wsi(slide_file)
         df.insert(0, "slide_id", slide_file.stem) #add slide_id as first column
         all_dfs.append(df)
     if all_dfs:
@@ -166,12 +207,26 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path):
 if __name__ == "__main__":
     import sys
     import time
+    import cProfile, pstats
+
     if len(sys.argv) != 3:
         print("Usage: python featureExtractor.py <path_to_wsi_directory> <output_csv_path>")
         sys.exit(1)
     wsi_dir = Path(sys.argv[1])
     csv_file = Path(sys.argv[2])
     print(f"Extracting features from slides in {wsi_dir}")
+
+    def main():
+        save_features_to_csv(wsi_dir, csv_file)
+
+    profiler = cProfile.Profile()
+    profiler.enable()
     start_time = time.time()
-    save_features_to_csv(wsi_dir, csv_file)
-    print(f"Extraction completed in {time.time() - start_time:.2f} seconds.")
+    main()
+    end_time = time.time()
+    profiler.disable()
+
+    stats = pstats.Stats(profiler).sort_stats("cumtime")
+    stats.print_stats(15)  
+
+    print(f"Extraction completed in {end_time - start_time:.2f} seconds.")
