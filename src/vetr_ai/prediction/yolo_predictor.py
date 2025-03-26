@@ -10,7 +10,7 @@ from typing import Any, Callable, Optional, Union
 import numpy as np
 from openslide import open_slide
 import tifffile
-import torch
+from ultralytics import YOLO
 
 
 class YoloPredictor:
@@ -71,7 +71,6 @@ class YoloPredictor:
         if tile_stride is None:
             tile_stride = tile_size
         tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
-        from ultralytics import YOLO
         return cls(
             model=YOLO(Path(conf["model_settings"]["model_path"])),
             tile_size=tile_size,
