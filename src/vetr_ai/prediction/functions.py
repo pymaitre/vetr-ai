@@ -16,7 +16,7 @@ def color_background(model, slide: OpenSlide, coordinates: list[tuple[int, int, 
         with warnings.catch_warnings():
             warnings.simplefilter(action="ignore", category=FutureWarning)
             results = model(tile)
-        if len(results.pred[0]) == 0:
+        if results.pred[0] == 0:
             tile = np.repeat(
                 np.repeat(np.array([[[0, 255, 0]]]), coord[3], axis=0), coord[2], axis=1
             ).astype(np.uint8)
