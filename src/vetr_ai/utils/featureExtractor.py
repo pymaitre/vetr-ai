@@ -196,12 +196,21 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path):
     :param csv_output: Path to the output CSV file.
     :type csv_output: Path
     """
-    df = extract_features_from_directory(wsi_dir) 
     csv_output.parent.mkdir(parents=True, exist_ok=True) #check if dir exists
     if not csv_output.exists():
-        csv_output.touch() #create the file if it doesn't exist
-    df.to_csv(csv_output, index=False)
-    print(f"Features saved on {csv_output}")
+        csv_output.touch()
+    header_written = csv_output.exists()
+    
+    with csv_output.open("a", encoding="utf-8") as csv_file:
+        for slide_file in tqdm(list(wsi_dir.glob("*.tiff"))):
+            df = extract_features_from_wsi(slide_file)
+            df.insert(0, "slide_id", slide_file.stem)
+            df.to_csv(csv_file, header=not header_written, index=False)
+            csv_file.flush()
+            header_written = True
+            print(f"Slide {slide_file.name} processed and features saved.")
+    
+    print(f"Features saved in {csv_output}")
 
 
 if __name__ == "__main__":
