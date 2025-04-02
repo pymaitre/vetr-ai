@@ -199,7 +199,7 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path):
     csv_output.parent.mkdir(parents=True, exist_ok=True) #check if dir exists
     if not csv_output.exists():
         csv_output.touch()
-    header_written = csv_output.exists()
+    header_written = csv_output.stat().st_size > 0 #check if file is empty
     
     with csv_output.open("a", encoding="utf-8") as csv_file:
         for slide_file in tqdm(list(wsi_dir.glob("*.tiff"))):
