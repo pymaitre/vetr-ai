@@ -137,9 +137,9 @@ int main(){
                 *(output_buffer + i) = 255;
             for (uint64_t i = 0; i < level_tile_width; i++) {
                 for (uint64_t j = 0; j < level_tile_height; j++) {
-                    *(output_buffer + i*3 + j*level_tile_width*3) = *(temp_buffer + i*3*magnification_factor + j*level_tile_width*magnification_factor*3);
-                    *(output_buffer + i*3 + j*level_tile_width*3 + 1) = *(temp_buffer + i*3*magnification_factor + j*level_tile_width*magnification_factor*3 + 1);
-                    *(output_buffer + i*3 + j*level_tile_width*3 + 2) = *(temp_buffer + i*3*magnification_factor + j*level_tile_width*magnification_factor*3 + 2);
+                    *(output_buffer + i*3 + j*level_tile_width*3) = *(temp_buffer + i*3*magnification_factor + j*level_tile_width*magnification_factor*magnification_factor*3);
+                    *(output_buffer + i*3 + j*level_tile_width*3 + 1) = *(temp_buffer + i*3*magnification_factor + j*level_tile_width*magnification_factor*magnification_factor*3 + 1);
+                    *(output_buffer + i*3 + j*level_tile_width*3 + 2) = *(temp_buffer + i*3*magnification_factor + j*level_tile_width*magnification_factor*magnification_factor*3 + 2);
                     // *(output_buffer + i*level_tile_height*3 + j*3) = *(temp_buffer + i*3*level_tile_height*magnification_factor + j*magnification_factor*3);
                     // *(output_buffer + i*level_tile_height*3 + j*3 + 1) = *(temp_buffer + i*3*level_tile_height*magnification_factor + j*magnification_factor*3 + 1);
                     // *(output_buffer + i*level_tile_height*3 + j*3 + 2) = *(temp_buffer + i*3*level_tile_height*magnification_factor + j*magnification_factor*3 + 2);
