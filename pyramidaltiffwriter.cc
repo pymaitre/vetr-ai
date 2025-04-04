@@ -95,8 +95,8 @@ void write_pyramidal_level(TIFF* tiff_file, unsigned int magnification_level, op
 }
 
 int main(){
-    const char* file_path = "/media/Ric.FisicaSanitaria/Palazzo/Database/Pat_DB/-_17-8-2023_09-17-47.mrxs";
-    // const char* file_path = "/media/Ric.FisicaSanitaria/AAAshared/dataset/tiling_panda/train_images/0a0f8e20b1222b69416301444b117678.tiff";
+    // const char* file_path = "/media/Ric.FisicaSanitaria/Palazzo/Database/Pat_DB/-_17-8-2023_09-17-47.mrxs";
+    const char* file_path = "/media/Ric.FisicaSanitaria/AAAshared/dataset/tiling_panda/train_images/0a0f8e20b1222b69416301444b117678.tiff";
     const char* output_path = "/home/palazzogabriele/Desktop/cyolo_prediction_new.tiff";
     int slide_level = 0;
     int64_t width;
@@ -139,8 +139,6 @@ int main(){
     writer_settings.tile_height = tile_height;
     writer_settings.compression = COMPRESSION_LZW;
     writer_settings.color_mode = PHOTOMETRIC_RGB;
-    writer_settings.color_mode = PHOTOMETRIC_RGB;
-    writer_settings.color_mode = PHOTOMETRIC_RGB;
     writer_settings.x_resolution = x_resolution;
     writer_settings.y_resolution = y_resolution;
     writer_settings.resunit = resunit;
@@ -152,7 +150,7 @@ int main(){
     TIFFSetField(tif, TIFFTAG_COMPRESSION, writer_settings.compression);
     TIFFSetField(tif, TIFFTAG_TILEWIDTH, writer_settings.tile_width);
     TIFFSetField(tif, TIFFTAG_TILELENGTH, writer_settings.tile_height);
-    TIFFSetField(tif, TIFFTAG_PHOTOMETRIC, PHOTOMETRIC_RGB);
+    TIFFSetField(tif, TIFFTAG_PHOTOMETRIC, writer_settings.color_mode);
     TIFFSetField(tif, TIFFTAG_SUBFILETYPE, 1);
     TIFFSetField(tif, TIFFTAG_SAMPLESPERPIXEL, 3);
     TIFFSetField(tif, TIFFTAG_XRESOLUTION, writer_settings.x_resolution);
