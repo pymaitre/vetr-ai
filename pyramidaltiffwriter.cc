@@ -190,6 +190,15 @@ int main(){
         "Desktop" /
         "cyolo_prediction_new.tiff"
     );
+
+    if (!std::filesystem::exists(file_path)) {
+        std::cout << "Specified file path (" <<
+        file_path <<
+        ") does not exist." << std::endl;
+        return 1;
+    }
+    std::filesystem::create_directories(output_path.parent_path());
+
     int64_t width;
     int64_t height;
     openslide_t* slide;
@@ -197,8 +206,8 @@ int main(){
     openslide_get_level_dimensions(slide, 0, &width, &height);
 
     std::string vendor = openslide_get_property_value(slide, "openslide.vendor");
-
     std::cout << "Vendor: " << vendor << std::endl;
+
     float x_resolution = 1;
     float y_resolution = 1;
     uint16_t resunit = 0;
