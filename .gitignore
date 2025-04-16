@@ -145,4 +145,5 @@ conf
 #Models
 models
 
-.notebooks/
+notebooks/
+hsr/

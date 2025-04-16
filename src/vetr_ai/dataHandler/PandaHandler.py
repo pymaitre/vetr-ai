@@ -141,23 +141,6 @@ class YoloDataHandler():
             im = Image.fromarray(im, mode="RGB")
         yolo_label = "\n".join(yolo_label)
         return yolo_label, contours
-    
-    #TODO: move out from here during refactoring!
-    def get_seg_label(self, mask: np.ndarray):
-        mask = (mask >= 1).astype(np.uint8)
-        mask[mask>=1] = 1
-        large_objects = ski.morphology.remove_small_objects(mask, min_size=200)
-        multipolygon = get_multipolygon_from_mask_array(large_objects, tile_size=10)
-        contours = get_external_contours_from_multipolygon(multipolygon)
-        yolo_label = []
-        class_label = 0
-        for contour in contours:
-            line = f"{class_label}"
-            for point in contour:
-                line += f" {point[0]/mask.shape[0]} {point[1]/mask.shape[1]}"
-            yolo_label.append(line)
-        
-        return "\n".join(yolo_label), contours
 
     def __process_quarter(self, 
                           patient_name, output_path, 
@@ -245,7 +228,7 @@ class YoloDataHandler():
                 try:
                     label = wsi_mask_copy[i,:,j]
                     if segmentation:
-                        yolo_label, contours = self.get_seg_label(label)
+                        yolo_label, contours = get_seg_label(label)
                         if preview:
                             fig, ax = plt.subplots(figsize=(20, 20))
                             ax.imshow(label, alpha=0.1)
@@ -310,7 +293,7 @@ class YoloDataHandler():
         im = Image.fromarray(image, mode="RGB")
         im.save(output_path / "images" / f"{patient_name}.png")
         if segmentation:
-            yolo_label, contours = self.get_seg_label(label)
+            yolo_label, contours =get_seg_label(label)
             if preview:
                 fig, ax = plt.subplots(figsize=(20,20))
                 ax.imshow(label, alpha=0.1)
@@ -325,3 +308,22 @@ class YoloDataHandler():
         with self.processed_patients.get_lock():
             self.processed_patients.value += 1
         print(f"Patient {patient_name} processed without problems, patients processed: {self.processed_patients.value-1}")
+
+
+
+    
+def get_seg_label(mask: np.ndarray):
+    mask = (mask >= 1).astype(np.uint8)
+    mask[mask>=1] = 1
+    large_objects = ski.morphology.remove_small_objects(mask, min_size=200)
+    multipolygon = get_multipolygon_from_mask_array(large_objects, tile_size=10)
+    contours = get_external_contours_from_multipolygon(multipolygon)
+    yolo_label = []
+    class_label = 0
+    for contour in contours:
+        line = f"{class_label}"
+        for point in contour:
+            line += f" {point[0]/mask.shape[0]} {point[1]/mask.shape[1]}"
+        yolo_label.append(line)
+    
+    return "\n".join(yolo_label), contours

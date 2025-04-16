@@ -18,5 +18,6 @@ dependencies = [
     "pyyaml",
     "imagecodecs",
     "requests",
-    "shapely"
+    "shapely",
+    "geopandas"
 ]
