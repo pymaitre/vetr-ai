@@ -14,17 +14,18 @@ from .utils import read_test_slide, TEST_IMAGES_DIR
 @dataclass
 class DummyModelResults:
     pred: list = field(default_factory=list)
+    masks: list = field(default_factory=list)
 
 
 def dummy_model(*args, **kwargs):
-    return DummyModelResults(pred=[[1, 2]])
+    return [DummyModelResults(pred=[[1, 2]], masks=[[1, 2]])]
 
 
 @pytest.mark.parametrize("image_number", [5])
 @pytest.mark.parametrize(
     "sizes",
     [
-        {"tile": (64, 32), "expected": (64, 224)},
+        {"tile": (64, 32), "expected": (120, 225)},
         {"tile": (256, 256), "expected": (120, 225)},
     ],
 )
