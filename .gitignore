@@ -146,3 +146,12 @@ conf
 models
 
 .notebooks/
+
+*.o
+*/build/*
+src/pyramidal_tiff_generator/_deps/
+**/CMakeFiles/
+**/CMakeCache.txt
+**/cmake_install.cmake
+**/Makefile
+src/pyramidal_tiff_generator/pyramidaltiffwriter
