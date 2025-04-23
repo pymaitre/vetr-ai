@@ -1,0 +1,18 @@
+[package]
+name = "feature_extractor"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+openslide-rs = "2.3.0"
+image = "0.24"
+rayon = "1.7"
+
+[profile.release]
+debug = true
+
+[[bin]]
+name = "feature_extractor"
+path = "/home/stino/vetr-ai/src/feature-extractor-rs/featureExtractor.rs"
+
+CARGO_PROFILE_RELEASE_DEBUG=true
