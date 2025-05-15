@@ -4,7 +4,7 @@ import cv2
 import pandas as pd
 from tqdm import tqdm
 from skimage.filters import threshold_otsu
-from tiatoolbox.wsicore.wsireader import WSIReader
+import openslide
 import os
 import concurrent.futures  
 
@@ -28,8 +28,8 @@ def generate_tissue_mask(reader, level_mask: int):
     :rtype: tuple
     """
     # Read the mask at the specified level
-    dims = reader.slide_dimensions(level_mask, "level")
-    thumb = np.asarray(reader.read_region((0,0), level_mask, dims)[...,:3])
+    dims = reader.level_dimensions[level_mask]
+    thumb = np.array(reader.read_region((0,0), level_mask, dims))[:,:,:3]
     gray = cv2.cvtColor(thumb, cv2.COLOR_RGB2GRAY) if thumb.ndim==3 else thumb
     if np.all(gray==gray[0,0]):
         return np.zeros_like(gray, bool), dims 
@@ -84,9 +84,9 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
         _compute_features = _compute_features_numpy
 
     try:
-        reader = WSIReader.open(str(wsi_path))
-        tissue_mask, dims_mask = generate_tissue_mask(reader, level_mask)
-        dims = reader.slide_dimensions(level_read, "level")
+        reader = openslide.OpenSlide(str(wsi_path))
+        tissue_mask, dims_mask = generate_tissue_mask(reader, reader.level_count - 1)
+        dims = reader.level_dimensions[level_read]
         sx, sy = dims_mask[0] / dims[0], dims_mask[1] / dims[1]
 
         # initial global stats
@@ -102,7 +102,7 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
                 if w <= 0 or h <= 0:
                     continue
 
-                tile = np.asarray(reader.read_region((x, y), level_read, (w, h))[...,:3])
+                tile = np.array(reader.read_region((x, y), level_read, (w, h)))[:,:,:3]
                 mx, my = int(x*sx), int(y*sy)
                 mw = max(1, int(w*sx)); mh = max(1, int(h*sy))
                 mask = cv2.resize(
@@ -156,8 +156,7 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
         }
 
     finally:
-        if 'reader' in locals():
-            del reader #free memory resources
+        reader.close() #free memory resources
 
     if n_pixels == 0:
         mean = var = skew = np.zeros(3, dtype=np.float64) #if no valid pixels are found, set to zero
