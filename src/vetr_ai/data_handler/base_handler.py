@@ -22,15 +22,18 @@ class BaseDataHandler(ABC):
         """
         Handler to export data from PANDA dataset to YOLO training format
 
-        :param input_path: path to the training folder to the PANDA Dataset
+        :param input_data_directory: path to the training folder to the Dataset.
         :type input_path: pathlib.Path
-        :param output_path: path to output folder which will be used as input for YOLO
+        :param output_path: path to output folder which will be used as input for the model.
         :type output_path: pathlib.Path
-        :param limit: number of patients considered for the creation of the dataset
+        :param instance: Model instance (detection/segmentation).
+        :type instance: Instance
+        :param limit: number of patients considered for the creation of the dataset.
         :type limit: int
-        :param num_workers: number of threads used during processing
+        :param num_workers: number of threads used during processing.
         :type num_workers: int
-
+        :param train_filename: Name of the csv file containing valid images and labels.
+        :type train_filename: str
         """
         self.input_data_directory = input_data_directory
         self.output_path = output_path
