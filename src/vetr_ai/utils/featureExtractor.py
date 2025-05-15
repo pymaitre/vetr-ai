@@ -8,6 +8,13 @@ from tiatoolbox.wsicore.wsireader import WSIReader
 import os
 import concurrent.futures  
 
+try:
+    import cupy as cp
+    CUPY_AVAILABLE = True
+except ImportError:
+    cp = np
+    CUPY_AVAILABLE = False
+
 def generate_tissue_mask(reader, level_mask: int):
     """
     Generates a binary mask for the tissue area in the WSI.
@@ -31,19 +38,19 @@ def generate_tissue_mask(reader, level_mask: int):
 
 def _compute_features(pixels: np.ndarray):
     """
-    Computes mean, variance and skewness of the pixel values.
-    
-    :param pixels: Array of pixel values.
-    :type pixels: np.ndarray
-    
-    :return: Tuple of mean, variance and skewness.
-    :rtype: tuple
+    Computes mean, variance and skewness of the pixel values using CuPy if available, otherwise NumPy.
     """
-    # pixels shape = (N,3)
-    m = pixels.mean(axis=0)
-    v = pixels.var(axis=0)
-    s = np.array([((pixels[:,i]-m[i])**3).mean()/ (v[i]**1.5) if v[i]>0 else 0 
-                  for i in range(3)])
+    # Usa CuPy se disponibile, altrimenti NumPy
+    xp = cp.get_array_module(pixels) if CUPY_AVAILABLE else np
+    arr = cp.asarray(pixels) if CUPY_AVAILABLE else np.asarray(pixels)
+    m = arr.mean(axis=0)
+    v = arr.var(axis=0)
+    s = xp.array([((arr[:, i] - m[i]) ** 3).mean() / (v[i] ** 1.5) if v[i] > 0 else 0 for i in range(3)])
+    # Porta i risultati su CPU se serve
+    if CUPY_AVAILABLE:
+        m = cp.asnumpy(m)
+        v = cp.asnumpy(v)
+        s = cp.asnumpy(s)
     return m, v, s
 
 def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stride: int = 512) -> dict:
@@ -63,8 +70,8 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
     :return: Dictionary containing slide ID and calculated features (mean, variance, skewness)
     :rtype: dict
     """
-    reader = WSIReader.open(str(wsi_path))
     try:
+        reader = WSIReader.open(str(wsi_path))
         tissue_mask, dims_mask = generate_tissue_mask(reader, level_mask)
         dims = reader.slide_dimensions(level_read, "level")
         sx, sy = dims_mask[0] / dims[0], dims_mask[1] / dims[1]
@@ -136,7 +143,8 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
         }
 
     finally:
-        del reader #free memory resources
+        if 'reader' in locals():
+            del reader #free memory resources
 
     if n_pixels == 0:
         mean = var = skew = np.zeros(3, dtype=np.float64) #if no valid pixels are found, set to zero
@@ -206,6 +214,8 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = Non
             for future in tqdm(concurrent.futures.as_completed(future_to_slide),
                                total=len(future_to_slide), desc="Processing Slides"):
                 feat = future.result()
+                if feat is None:
+                    continue
                 df = pd.DataFrame([feat], columns=cols)
                 df.to_csv(f, header=header_needed, index=False, lineterminator="\n")
                 f.flush()
