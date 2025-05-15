@@ -137,7 +137,7 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
         "skewness_R": skew[0], "skewness_G": skew[1], "skewness_B": skew[2]
     }
 
-def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = None):
+def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = None, max_slides: int = None):
     """
     Extract the features from every WSI in parallel and store on a CSV file.
 
@@ -147,12 +147,16 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = Non
     :type csv_output: Path
     :param max_workers: Number of parallel workers, default is None (use all available cores)
     :type max_workers: int
+    :param max_slides: Maximum number of slides to process, default is None (process all)
+    :type max_slides: int
     
     :return: None
     """
 
     csv_output.parent.mkdir(exist_ok=True, parents=True)
-    slides = sorted(wsi_dir.glob("*.tiff"))
+    slides = sorted(list(wsi_dir.glob("*.tiff")) + list(wsi_dir.glob("*.mrxs")))
+    if max_slides is not None:
+        slides = slides[:max_slides]
     cols = ["slide_id","mean_R","mean_G","mean_B",
             "variance_R","variance_G","variance_B",
             "skewness_R","skewness_G","skewness_B"]
@@ -177,8 +181,20 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = Non
                 header_needed = False
 
 if __name__ == "__main__":
-    import sys
-    if len(sys.argv)!=3:
-        print("Usage: python featureExtractor.py <wsi_dir> <output.csv>")
-        sys.exit(1)
-    save_features_to_csv(Path(sys.argv[1]), Path(sys.argv[2]))
+    import argparse
+
+    #usage example: python featureExtractor.py /path/to/wsi_dir /path/to/output.csv --max_slides 10 --max_workers 4
+    parser = argparse.ArgumentParser(description="Extract features from WSI files and save to CSV.")
+    parser.add_argument("wsi_dir", type=str, help="Path to directory with WSI files(.tiff or .mrxs)")
+    parser.add_argument("output_csv", type=str, help="Path to output CSV file")
+    parser.add_argument("--max_slides", type=int, default=None, help="Optional: max number of slides to process")
+    parser.add_argument("--max_workers", type=int, default=None, help="Optional: number of parallel workers")
+
+    args = parser.parse_args()
+
+    save_features_to_csv(
+        Path(args.wsi_dir),
+        Path(args.output_csv),
+        max_workers=args.max_workers,
+        max_slides=args.max_slides
+    )
