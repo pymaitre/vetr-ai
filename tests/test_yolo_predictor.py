@@ -1,23 +1,26 @@
 from dataclasses import dataclass, field
 
-from openslide import open_slide
 import numpy as np
 import pytest
-from PIL import Image
+from openslide import open_slide
 
 from vetr_ai import get_array_from_slide_region
 from vetr_ai.prediction import YoloPredictor, functions
 
-from .utils import read_test_slide, TEST_IMAGES_DIR
+from .utils import TEST_IMAGES_DIR, read_test_slide
 
 
 @dataclass
 class DummyModelResults:
     pred: list = field(default_factory=list)
+    masks: list = field(default_factory=list)
+
+    def __getitem__(self, index):
+        return self
 
 
 def dummy_model(*args, **kwargs):
-    return DummyModelResults(pred=[[1, 2]])
+    return DummyModelResults(pred=[[1, 2]], masks=[[1, 2]])
 
 
 @pytest.mark.parametrize("image_number", [5])
