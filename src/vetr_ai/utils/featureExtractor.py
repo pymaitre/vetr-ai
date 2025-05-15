@@ -36,22 +36,30 @@ def generate_tissue_mask(reader, level_mask: int):
     thr = threshold_otsu(gray)
     return (gray < thr), dims
 
-def _compute_features(pixels: np.ndarray):
-    """
-    Computes mean, variance and skewness of the pixel values using CuPy if available, otherwise NumPy.
-    """
-    # Usa CuPy se disponibile, altrimenti NumPy
-    xp = cp.get_array_module(pixels) if CUPY_AVAILABLE else np
-    arr = cp.asarray(pixels) if CUPY_AVAILABLE else np.asarray(pixels)
+def _compute_features_cupy(pixels):
+    arr = cp.asarray(pixels)
     m = arr.mean(axis=0)
     v = arr.var(axis=0)
-    s = xp.array([((arr[:, i] - m[i]) ** 3).mean() / (v[i] ** 1.5) if v[i] > 0 else 0 for i in range(3)])
-    # Porta i risultati su CPU se serve
-    if CUPY_AVAILABLE:
-        m = cp.asnumpy(m)
-        v = cp.asnumpy(v)
-        s = cp.asnumpy(s)
+    s = []
+    for i in range(3):
+        if v[i] > 0:
+            skew_val = ((arr[:, i] - m[i]) ** 3).mean() / (v[i] ** 1.5)
+        else:
+            skew_val = 0.0
+        skew_val = cp.asnumpy(skew_val)
+        s.append(skew_val)
+    m = cp.asnumpy(m)
+    v = cp.asnumpy(v)
+    s = np.array(s, dtype=np.float64)
     return m, v, s
+
+def _compute_features_numpy(pixels):
+    arr = np.asarray(pixels)
+    m = arr.mean(axis=0)
+    v = arr.var(axis=0)
+    s = np.array([((arr[:, i] - m[i]) ** 3).mean() / (v[i] ** 1.5) if v[i] > 0 else 0 for i in range(3)], dtype=np.float64)
+    return m, v, s
+
 
 def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stride: int = 512) -> dict:
     """
@@ -70,6 +78,11 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
     :return: Dictionary containing slide ID and calculated features (mean, variance, skewness)
     :rtype: dict
     """
+    if CUPY_AVAILABLE:
+        _compute_features = _compute_features_cupy
+    else:
+        _compute_features = _compute_features_numpy
+
     try:
         reader = WSIReader.open(str(wsi_path))
         tissue_mask, dims_mask = generate_tissue_mask(reader, level_mask)
