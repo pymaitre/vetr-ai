@@ -123,6 +123,17 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
 
                     mean, var, skew = new_mean, new_var, new_skew #global updates
                     n_pixels = tot
+    
+    except Exception as e:
+        import traceback
+        print(f"Error in slide {wsi_path}: {e}")
+        traceback.print_exc()
+        return {
+            "slide_id": wsi_path.stem,
+            "mean_R": None, "mean_G": None, "mean_B": None,
+            "variance_R": None, "variance_G": None, "variance_B": None,
+            "skewness_R": None, "skewness_G": None, "skewness_B": None
+        }
 
     finally:
         del reader #free memory resources
@@ -154,7 +165,28 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = Non
     """
 
     csv_output.parent.mkdir(exist_ok=True, parents=True)
-    slides = sorted(list(wsi_dir.glob("*.tiff")) + list(wsi_dir.glob("*.mrxs")))
+
+    valid_slides = []
+    for extension in ["*.tiff", "*.mrxs"]:
+        for slide_path in wsi_dir.glob(extension):
+            if slide_path.exists():
+                if extension == "*.mrxs":
+                    support_dir = slide_path.with_suffix('') #check if the support directory exists
+                    if not support_dir.exists() or not support_dir.is_dir():
+                        print(f"Warning: Support directory missing for {slide_path}. Skipping.")
+                        continue
+                valid_slides.append(slide_path)
+    
+    slides = sorted(valid_slides)
+    
+    if len(slides) == 0:
+        print(f"No valid slide files found in {wsi_dir}")
+        return
+      
+    print(f"Found {len(slides)} valid slides")
+    if max_slides is not None:
+        slides = slides[:max_slides]
+
     if max_slides is not None:
         slides = slides[:max_slides]
     cols = ["slide_id","mean_R","mean_G","mean_B",
