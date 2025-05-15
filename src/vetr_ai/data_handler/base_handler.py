@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .panda_patient import Instance
+from .utils import Instance
 
 
 class BaseDataHandler(ABC):
