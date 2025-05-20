@@ -59,10 +59,19 @@ class YoloPredictor:
             while y_point + self.tile_size[0] <= self.image_size[0]:
                 coords.append((y_point, x_point, *self.tile_size))
                 y_point += self.tile_stride[0]
+            if y_point != self.image_size[0]:
+                coords.append((y_point, x_point, self.image_size[0] - y_point, self.tile_size[1]))
             x_point += self.tile_stride[1]
-        if coords:
-            return coords
-        return [(0, 0, *self.image_size)]
+        if x_point != self.image_size[1]:
+            y_point = 0
+            while y_point + self.tile_size[0] <= self.image_size[0]:
+                coords.append((y_point, x_point, self.tile_size[0], self.image_size[1] - x_point))
+                y_point += self.tile_stride[0]
+            if y_point != self.image_size[0]:
+                coords.append(
+                    (y_point, x_point, self.image_size[0] - y_point, self.image_size[1] - x_point)
+                )
+        return coords
 
     @classmethod
     def from_configuration(cls, conf: dict[str, Any]):
