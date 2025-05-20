@@ -6,8 +6,7 @@ from typing import Callable, Generator
 import pandas as pd
 
 from vetr_ai.data_handler import BaseDataHandler, Instance
-
-from .tile.base_tile import Tile
+from vetr_ai.data_handler.tile import Tile
 
 
 def _create_cache_directory(output_path: Path, dir_name: str, preview: bool = False):
