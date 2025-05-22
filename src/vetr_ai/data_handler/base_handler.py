@@ -2,9 +2,12 @@
 
 from abc import ABC, abstractmethod
 from pathlib import Path
+from typing import Type
 
 import numpy as np
 import pandas as pd
+
+from vetr_ai.data_handler.tile import Tile
 
 from .utils import Instance
 
@@ -18,6 +21,8 @@ class BaseDataHandler(ABC):
         limit: int = 8000,
         num_workers: int = 1,
         train_filename: str = "valid_train.csv",
+        output_size: tuple[int, int] = (1280, 1280),
+        tile_type: Type[Tile] = Tile,
     ):
         """
         Handler to export data from PANDA dataset to YOLO training format
@@ -40,6 +45,8 @@ class BaseDataHandler(ABC):
         self.num_workers = num_workers
         self.df = pd.read_csv(self.input_data_directory / train_filename, index_col=0).iloc[:limit]
         self.instance = instance
+        self.output_size = output_size
+        self.tile_type = tile_type
 
     def train_val_split(self, train_ratio: float = 0.8) -> None:
         self.train_size = int(np.round(len(self.df) * train_ratio))

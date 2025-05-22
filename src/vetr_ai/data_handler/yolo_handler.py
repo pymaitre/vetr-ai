@@ -1,7 +1,7 @@
 """Base class for data handling."""
 
 from pathlib import Path
-from typing import Callable, Generator
+from typing import Callable, Generator, Type
 
 import pandas as pd
 
@@ -22,15 +22,26 @@ def _create_cache_directory(output_path: Path, dir_name: str, preview: bool = Fa
 
 class YoloDataHandler(BaseDataHandler):
     def create_dataset(
-        self, preprocessor: Callable[[pd.DataFrame, Path, Instance], Generator[Tile, None, None]]
+        self,
+        preprocessor: Callable[
+            [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
+        ],
     ):
         train_dir = _create_cache_directory(self.output_path, "train_images")
         val_dir = _create_cache_directory(self.output_path, "val_images")
-        train_tiles = preprocessor(self.train_df, self.input_data_directory, self.instance)
+        train_tiles = preprocessor(
+            self.train_df,
+            self.input_data_directory,
+            self.instance,
+            self.output_size,
+            self.tile_type,
+        )
         for pat in train_tiles:
             pat.read_data()
             pat.save(train_dir)
-        val_tiles = preprocessor(self.val_df, self.input_data_directory, self.instance)
+        val_tiles = preprocessor(
+            self.val_df, self.input_data_directory, self.instance, self.output_size, self.tile_type
+        )
         for pat in val_tiles:
             pat.read_data()
             pat.save(val_dir)
