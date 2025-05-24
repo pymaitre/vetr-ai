@@ -1,21 +1,22 @@
 from pathlib import Path
 import numpy as np
 import cv2
+import openslide.lowlevel
 import pandas as pd
-from tqdm import tqdm
+from tqdm import tqdm 
 from skimage.filters import threshold_otsu
 import openslide
 import os
 import concurrent.futures  
 
 try:
-    import cupy as cp
+    import cupy as cp # type: ignore
     CUPY_AVAILABLE = True
 except ImportError:
     cp = np
     CUPY_AVAILABLE = False
 
-def generate_tissue_mask(reader, level_mask: int):
+def generate_tissue_mask(reader, level_mask: int, invert_mask_logic: bool = False):
     """
     Generates a binary mask for the tissue area in the WSI.
 
@@ -23,6 +24,8 @@ def generate_tissue_mask(reader, level_mask: int):
     :type reader: WSIReader
     :param level_mask: Level to read the WSI for the mask.
     :type level_mask: int
+    :param invert_mask_logic: If True, assumes tissue is brighter than background.
+    :type invert_mask_logic: bool
     
     :return: Tuple of binary mask and dimensions of the mask.
     :rtype: tuple
@@ -34,7 +37,11 @@ def generate_tissue_mask(reader, level_mask: int):
     if np.all(gray==gray[0,0]):
         return np.zeros_like(gray, bool), dims 
     thr = threshold_otsu(gray)
-    return (gray < thr), dims
+    
+    if invert_mask_logic:
+        return (gray > thr), dims # tissue is BRIGHTER than the background (.mrxs logic)
+    else:
+        return (gray < thr), dims # tissue is DARKER than the background (.tiff logic)
 
 def _compute_features_cupy(pixels):
     arr = cp.asarray(pixels)
@@ -46,10 +53,10 @@ def _compute_features_cupy(pixels):
             skew_val = ((arr[:, i] - m[i]) ** 3).mean() / (v[i] ** 1.5)
         else:
             skew_val = 0.0
-        skew_val = cp.asnumpy(skew_val)
+        skew_val = cp.asnumpy(skew_val) # type: ignore
         s.append(skew_val)
-    m = cp.asnumpy(m)
-    v = cp.asnumpy(v)
+    m = cp.asnumpy(m) # type: ignore
+    v = cp.asnumpy(v) # type: ignore
     s = np.array(s, dtype=np.float64)
     return m, v, s
 
@@ -61,7 +68,7 @@ def _compute_features_numpy(pixels):
     return m, v, s
 
 
-def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stride: int = 512) -> dict:
+def process_slide(wsi_path: Path, level_read: int = 0, stride: int = 512) -> dict:
     """
     Extract a single features record for each slide using sliding window and applies stats merging 
     (Welford's method) to compute global mean, variance and skewness.
@@ -83,9 +90,11 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
     else:
         _compute_features = _compute_features_numpy
 
+    reader = None 
     try:
         reader = openslide.OpenSlide(str(wsi_path))
-        tissue_mask, dims_mask = generate_tissue_mask(reader, reader.level_count - 1)
+
+        tissue_mask, dims_mask = generate_tissue_mask(reader, reader.level_count - 1, invert_mask_logic=wsi_path.suffix.lower() == ".mrxs")
         dims = reader.level_dimensions[level_read]
         sx, sy = dims_mask[0] / dims[0], dims_mask[1] / dims[1]
 
@@ -101,14 +110,17 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
                 h = min(stride, dims[1] - y)
                 if w <= 0 or h <= 0:
                     continue
-
-                tile = np.array(reader.read_region((x, y), level_read, (w, h)))[:,:,:3]
-                mx, my = int(x*sx), int(y*sy)
-                mw = max(1, int(w*sx)); mh = max(1, int(h*sy))
-                mask = cv2.resize(
-                    tissue_mask[my:my+mh, mx:mx+mw].astype('uint8'),
-                    (w, h), interpolation=cv2.INTER_NEAREST
-                ).astype(bool)
+                try:
+                    tile = np.array(reader.read_region((x, y), level_read, (w, h)))[:,:,:3]
+                    mx, my = int(x*sx), int(y*sy)
+                    mw = max(1, int(w*sx)); mh = max(1, int(h*sy))
+                    mask = cv2.resize(
+                        tissue_mask[my:my+mh, mx:mx+mw].astype('uint8'),
+                        (w, h), interpolation=cv2.INTER_NEAREST
+                    ).astype(bool)
+                except openslide.lowlevel.OpenSlideError as e:
+                    print(f"Error reading tile at ({x}, {y}) in {wsi_path}: {e}")
+                    continue #skip the tile if it cannot be read
 
                 pix = tile[mask]
                 if pix.size == 0:
@@ -139,7 +151,8 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
                     term3 = 3 * delta * (n_pixels * v2 - k * var) / tot
                     new_M3 = old_M3 + block_M3 + term2 + term3
 
-                    new_skew = new_M3 / (new_var**1.5) / tot
+                    with np.errstate(divide='ignore', invalid='ignore'):
+                        new_skew = np.divide(new_M3, (new_var**1.5 * tot), out=np.zeros_like(new_M3), where=new_var>0)
 
                     mean, var, skew = new_mean, new_var, new_skew #global updates
                     n_pixels = tot
@@ -156,7 +169,8 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
         }
 
     finally:
-        reader.close() #free memory resources
+        if reader:
+            reader.close() #free memory resources
 
     if n_pixels == 0:
         mean = var = skew = np.zeros(3, dtype=np.float64) #if no valid pixels are found, set to zero
@@ -168,7 +182,7 @@ def process_slide(wsi_path: Path, level_read: int = 0, level_mask: int = 2, stri
         "skewness_R": skew[0], "skewness_G": skew[1], "skewness_B": skew[2]
     }
 
-def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = None, max_slides: int = None):
+def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = 1):
     """
     Extract the features from every WSI in parallel and store on a CSV file.
 
@@ -176,17 +190,15 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = Non
     :type wsi_dir: Path
     :param csv_output: Path to the output CSV file
     :type csv_output: Path
-    :param max_workers: Number of parallel workers, default is None (use all available cores)
+    :param max_workers: Number of parallel workers, default is 1
     :type max_workers: int
-    :param max_slides: Maximum number of slides to process, default is None (process all)
-    :type max_slides: int
     
     :return: None
     """
 
     csv_output.parent.mkdir(exist_ok=True, parents=True)
 
-    valid_slides = []
+    candidate_slides = []
     for extension in ["*.tiff", "*.mrxs"]:
         for slide_path in wsi_dir.glob(extension):
             if slide_path.exists():
@@ -195,60 +207,79 @@ def save_features_to_csv(wsi_dir: Path, csv_output: Path, max_workers: int = Non
                     if not support_dir.exists() or not support_dir.is_dir():
                         print(f"Warning: Support directory missing for {slide_path}. Skipping.")
                         continue
-                valid_slides.append(slide_path)
-    
-    slides = sorted(valid_slides)
-    
-    if len(slides) == 0:
+                candidate_slides.append(slide_path)
+    candidate_slides = sorted(candidate_slides)
+
+    if len(candidate_slides) == 0:
         print(f"No valid slide files found in {wsi_dir}")
         return
-      
-    print(f"Found {len(slides)} valid slides")
-    if max_slides is not None:
-        slides = slides[:max_slides]
 
-    if max_slides is not None:
-        slides = slides[:max_slides]
+    print(f"Found {len(candidate_slides)} candidate slides")
+
     cols = ["slide_id","mean_R","mean_G","mean_B",
             "variance_R","variance_G","variance_B",
             "skewness_R","skewness_G","skewness_B"]
     header = True
 
-    with open(csv_output, "w", encoding="utf-8", newline="") as f:
-        header_needed = header #write header once
+    candidate_iter = iter(candidate_slides)
+    valid_count = 0  
+    processed_count = 0 
 
-        with concurrent.futures.ProcessPoolExecutor(max_workers=max_workers) as executor:
-            # submit each task
-            future_to_slide = {executor.submit(process_slide, slide): slide
-                               for slide in slides}
+    with tqdm(total=len(candidate_slides), desc="Processing slides", unit="slide") as pbar:
+        with open(csv_output, "w", encoding="utf-8", newline="") as f:
+            header_needed = header
 
-            # write the results while they are processed
-            for future in tqdm(concurrent.futures.as_completed(future_to_slide),
-                               total=len(future_to_slide), desc="Processing Slides"):
-                feat = future.result()
-                if feat is None:
-                    continue
-                df = pd.DataFrame([feat], columns=cols)
-                df.to_csv(f, header=header_needed, index=False, lineterminator="\n")
-                f.flush()
-                os.fsync(f.fileno())
-                header_needed = False
+            with concurrent.futures.ProcessPoolExecutor(max_workers=max_workers) as executor:
+                futures = {}
+  
+                for _ in range(min(max_workers or 1, len(candidate_slides))): # Non sottomettere più task di quante slide ci siano
+                    try:
+                        slide = next(candidate_iter)
+                        future = executor.submit(process_slide, slide, 0, 512)
+                        futures[future] = slide
+                    except StopIteration:
+                        break
+
+                while futures:
+                    done, _ = concurrent.futures.wait(futures, return_when=concurrent.futures.FIRST_COMPLETED)
+                    for future in done:
+                        slide = futures.pop(future) # Remove completed future
+                        feat = future.result()
+                        processed_count += 1
+                        pbar.update(1) 
+                        
+                        if feat is not None and not any(v is None for v in feat.values()):
+                            df = pd.DataFrame([feat], columns=cols)
+                            df.to_csv(f, header=header_needed, index=False, lineterminator="\n")
+                            f.flush()
+                            os.fsync(f.fileno())
+                            header_needed = False
+                            valid_count += 1
+                            pbar.set_postfix_str(f"Valid: {valid_count}/{processed_count}") 
+
+                        # Submit a new task if there are more candidates
+                        try:
+                            next_slide = next(candidate_iter)
+                            future = executor.submit(process_slide, next_slide, 0, 512)
+                            futures[future] = next_slide
+                        except StopIteration:
+                            pass # No more slides to process
+                        
+    print(f"\nTotal valid slides processed: {valid_count}/{processed_count} total slides attempted.") # Aggiungi un newline per tqdm
+    return valid_count
 
 if __name__ == "__main__":
     import argparse
 
-    #usage example: python featureExtractor.py /path/to/wsi_dir /path/to/output.csv --max_slides 10 --max_workers 4
     parser = argparse.ArgumentParser(description="Extract features from WSI files and save to CSV.")
     parser.add_argument("wsi_dir", type=str, help="Path to directory with WSI files(.tiff or .mrxs)")
     parser.add_argument("output_csv", type=str, help="Path to output CSV file")
-    parser.add_argument("--max_slides", type=int, default=None, help="Optional: max number of slides to process")
-    parser.add_argument("--max_workers", type=int, default=None, help="Optional: number of parallel workers")
+    parser.add_argument("--max_workers", type=int, default=1, help="Optional: number of parallel workers (default: 1)")
 
     args = parser.parse_args()
 
     save_features_to_csv(
         Path(args.wsi_dir),
         Path(args.output_csv),
-        max_workers=args.max_workers,
-        max_slides=args.max_slides
+        max_workers=args.max_workers
     )
