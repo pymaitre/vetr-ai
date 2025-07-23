@@ -44,7 +44,7 @@ class PandaYoloTile(Tile):
 
     @property
     def image(self) -> Image.Image:
-        return Image.fromarray(self._image_array, model="RGB")
+        return Image.fromarray(self._image_array, mode="RGB")
 
     @property
     def label(self):
