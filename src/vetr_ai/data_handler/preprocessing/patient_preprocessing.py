@@ -20,7 +20,7 @@ def process_one_tile_patient(
     region = Region(out_size=output_size)
     return [
         tile_type(
-            patient_name=patient_name,
+            name=patient_name,
             tile_number=0,
             base_dir=data_directory,
             instance=instance,
@@ -37,7 +37,7 @@ def process_full_resolution_patient(
     tile_type: Type[Tile],
 ) -> list[Tile]:
     full_tile = Tile(
-        patient_name=patient_name,
+        name=patient_name,
         tile_number=0,
         base_dir=data_directory,
         instance=instance,
@@ -51,7 +51,7 @@ def process_full_resolution_patient(
             region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
             tiles.append(
                 tile_type(
-                    patient_name=patient_name,
+                    name=patient_name,
                     tile_number=tile_number,
                     base_dir=data_directory,
                     instance=instance,
