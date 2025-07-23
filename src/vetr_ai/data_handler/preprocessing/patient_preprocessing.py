@@ -36,7 +36,7 @@ def process_full_resolution_patient(
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> list[Tile]:
-    full_tile = Tile(
+    full_tile = tile_type(
         name=patient_name,
         tile_number=0,
         base_dir=data_directory,
