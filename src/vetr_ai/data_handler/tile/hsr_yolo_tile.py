@@ -7,8 +7,8 @@ import shapely
 from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
-from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.tile import Region, Tile
+from vetr_ai.data_handler.utils import Instance
 
 from .yolo_utils import (
     flatten_contour,

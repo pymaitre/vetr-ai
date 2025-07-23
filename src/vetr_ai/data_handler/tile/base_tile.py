@@ -7,7 +7,7 @@ from typing import Optional, Union
 
 from openslide import open_slide
 
-from vetr_ai.data_handler import Instance
+from vetr_ai.data_handler.utils import Instance
 
 
 @dataclass
