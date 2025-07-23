@@ -20,13 +20,13 @@ class Region:
 class Tile(ABC):
     def __init__(
         self,
-        patient_name: str,
+        name: str,
         tile_number: Union[int, str],
         base_dir: Path,
         instance: Instance,
         region: Region,
     ):
-        self.name = patient_name
+        self.name = name
         self.tile_number = str(tile_number)
         self.base_dir = base_dir
         self._image_slide = open_slide(self.base_dir / "train_images" / f"{self.name}.tiff")
