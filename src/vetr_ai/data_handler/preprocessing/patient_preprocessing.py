@@ -1,3 +1,4 @@
+import itertools
 from pathlib import Path
 from typing import Callable, Type
 
@@ -45,20 +46,22 @@ def process_full_resolution_patient(
     )
 
     tiles = []
-    tile_number = 0
-    for x in range(0, full_tile.image_size[0] - output_size[0], output_size[0]):
-        for y in range(0, full_tile.image_size[1] - output_size[1], output_size[1]):
-            region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
-            tiles.append(
-                tile_type(
-                    name=patient_name,
-                    tile_number=tile_number,
-                    base_dir=data_directory,
-                    instance=instance,
-                    region=region,
-                )
+    for tile_number, (x, y) in enumerate(
+        itertools.product(
+            range(0, full_tile.image_size[0] - output_size[0], output_size[0]),
+            range(0, full_tile.image_size[1] - output_size[1], output_size[1]),
+        ),
+    ):
+        region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
+        tiles.append(
+            tile_type(
+                name=patient_name,
+                tile_number=tile_number,
+                base_dir=data_directory,
+                instance=instance,
+                region=region,
             )
-            tile_number += 1
+        )
     return tiles
 
 
@@ -91,22 +94,24 @@ def process_quarter_patient(
     best_quarter = np.argmax(counts)
 
     tiles = []
-    tile_number = 0
-    for x in range(0, quarter_size[0] - output_size[0], output_size[0]):
-        for y in range(0, quarter_size[1] - output_size[1], output_size[1]):
-            region = Region(
-                out_size=output_size,
-                origin=(np.asarray((x, y)) + quarters[best_quarter][:2]),
-                size=output_size,
+    for tile_number, (x, y) in enumerate(
+        itertools.product(
+            range(0, quarter_size[0] - output_size[0], output_size[0]),
+            range(0, quarter_size[1] - output_size[1], output_size[1]),
+        ),
+    ):
+        region = Region(
+            out_size=output_size,
+            origin=(np.asarray((x, y)) + quarters[best_quarter][:2]),
+            size=output_size,
+        )
+        tiles.append(
+            tile_type(
+                patient_name=patient_name,
+                tile_number=tile_number,
+                base_dir=data_directory,
+                instance=instance,
+                region=region,
             )
-            tiles.append(
-                tile_type(
-                    patient_name=patient_name,
-                    tile_number=tile_number,
-                    base_dir=data_directory,
-                    instance=instance,
-                    region=region,
-                )
-            )
-            tile_number += 1
+        )
     return tiles
