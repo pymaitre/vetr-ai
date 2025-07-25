@@ -10,7 +10,7 @@ from vetr_ai.data_handler.preprocessing.dataset_preprocessing import (
     process_one_tile_patient,
 )
 from vetr_ai.data_handler.tile import HsrYoloTile, PandaYoloTile, Tile
-from vetr_ai.data_handler.yolo_handler import YoloDataHandler
+from vetr_ai.data_handler.yolo_handler import BaseDataHandler, YoloDataHandler
 
 
 def instance_from_str(instance_name: str) -> Instance:
@@ -29,6 +29,13 @@ def tile_type_from_str(tile_type_name: str) -> Type[Tile]:
     return tile_type_map[tile_type_name]
 
 
+def model_from_str(model_name: str) -> Type[BaseDataHandler]:
+    model_map = {
+        "Yolo": YoloDataHandler,
+    }
+    return model_map[model_name]
+
+
 def preprocess(conf: Optional[dict] = None):
     if conf is None:
         parser = argparse.ArgumentParser()
@@ -43,11 +50,10 @@ def preprocess(conf: Optional[dict] = None):
         conf = yaml.safe_load(yaml_file_path.read_text())
     dataset_path = Path(conf["datasetPath"])
     instance = instance_from_str(conf.get("instance", "segmentation"))
-    tile_type = tile_type_from_str(conf.get("tile_type", PandaYoloTile))
+    tile_type = tile_type_from_str(conf.get("tile_type", "PandaYoloTile"))
+    model = model_from_str(conf.get("model", "Yolo"))
 
-    handler = YoloDataHandler(
-        dataset_path, Path(conf["outDir"]), instance=instance, tile_type=tile_type
-    )
+    handler = model(dataset_path, Path(conf["outDir"]), instance=instance, tile_type=tile_type)
     handler.train_val_split()
     handler.create_dataset(process_one_tile_patient)
 
