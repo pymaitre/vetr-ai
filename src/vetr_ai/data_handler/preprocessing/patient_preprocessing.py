@@ -1,6 +1,6 @@
 import itertools
 from pathlib import Path
-from typing import Callable, Type
+from typing import Any, Callable, Generator, Type
 
 import numpy as np
 
@@ -17,17 +17,15 @@ def process_one_tile_patient(
     instance: Instance,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
-):
+) -> Generator[Tile, Any, None]:
     region = Region(out_size=output_size)
-    return [
-        tile_type(
-            name=patient_name,
-            tile_number=0,
-            base_dir=data_directory,
-            instance=instance,
-            region=region,
-        )
-    ]
+    yield tile_type(
+        name=patient_name,
+        tile_number=0,
+        base_dir=data_directory,
+        instance=instance,
+        region=region,
+    )
 
 
 def process_full_resolution_patient(
@@ -36,7 +34,7 @@ def process_full_resolution_patient(
     instance: Instance,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
-) -> list[Tile]:
+) -> Generator[Tile, Any, None]:
     full_tile = tile_type(
         name=patient_name,
         tile_number=0,
@@ -44,8 +42,6 @@ def process_full_resolution_patient(
         instance=instance,
         region=Region(),
     )
-
-    tiles = []
     for tile_number, (x, y) in enumerate(
         itertools.product(
             range(0, full_tile.image_size[0] - output_size[0], output_size[0]),
@@ -53,16 +49,13 @@ def process_full_resolution_patient(
         ),
     ):
         region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
-        tiles.append(
-            tile_type(
-                name=patient_name,
-                tile_number=tile_number,
-                base_dir=data_directory,
-                instance=instance,
-                region=region,
-            )
+        yield tile_type(
+            name=patient_name,
+            tile_number=tile_number,
+            base_dir=data_directory,
+            instance=instance,
+            region=region,
         )
-    return tiles
 
 
 def process_quarter_patient(
@@ -71,7 +64,7 @@ def process_quarter_patient(
     instance: Instance,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
-) -> list[Tile]:
+) -> Generator[Tile, Any, None]:
     full_tile = Tile(
         patient_name=patient_name,
         tile_number=0,
@@ -93,7 +86,6 @@ def process_quarter_patient(
         counts.append(mask_array.sum())
     best_quarter = np.argmax(counts)
 
-    tiles = []
     for tile_number, (x, y) in enumerate(
         itertools.product(
             range(0, quarter_size[0] - output_size[0], output_size[0]),
@@ -105,13 +97,10 @@ def process_quarter_patient(
             origin=(np.asarray((x, y)) + quarters[best_quarter][:2]),
             size=output_size,
         )
-        tiles.append(
-            tile_type(
-                patient_name=patient_name,
-                tile_number=tile_number,
-                base_dir=data_directory,
-                instance=instance,
-                region=region,
-            )
+        yield tile_type(
+            patient_name=patient_name,
+            tile_number=tile_number,
+            base_dir=data_directory,
+            instance=instance,
+            region=region,
         )
-    return tiles
