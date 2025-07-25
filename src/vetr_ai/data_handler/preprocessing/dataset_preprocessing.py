@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any, Generator, Type
+from typing import Any, Callable, Generator, Type
 
 import pandas as pd
 
@@ -9,6 +9,10 @@ from vetr_ai.data_handler.preprocessing import (
     process_one_tile_patient,
 )
 from vetr_ai.data_handler.tile import Tile
+
+dataset_processing_signature = Callable[
+    [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
+]
 
 
 def full_res_preprocess(

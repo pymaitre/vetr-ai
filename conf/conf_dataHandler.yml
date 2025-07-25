@@ -7,3 +7,4 @@ csv_report_path: "/home/ricciardi.giuseppe@ihsr.dom/media/ric.fisicasanitaria/AA
 instance: "segmentation"
 tile_type: "PandaYoloTile"
 model: "Yolo"
+preprocessing: "low_res"

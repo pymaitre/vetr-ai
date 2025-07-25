@@ -6,8 +6,10 @@ from typing import Optional, Type
 import yaml
 
 from vetr_ai.data_handler import Instance
-from vetr_ai.data_handler.preprocessing.dataset_preprocessing import (
-    process_one_tile_patient,
+from vetr_ai.data_handler.preprocessing import (
+    dataset_processing_signature,
+    full_res_preprocess,
+    low_res_preprocess,
 )
 from vetr_ai.data_handler.tile import HsrYoloTile, PandaYoloTile, Tile
 from vetr_ai.data_handler.yolo_handler import BaseDataHandler, YoloDataHandler
@@ -36,6 +38,14 @@ def model_from_str(model_name: str) -> Type[BaseDataHandler]:
     return model_map[model_name]
 
 
+def preprocessor_from_str(preprocessor_name: str) -> dataset_processing_signature:
+    preprocessor_map = {
+        "low_res": low_res_preprocess,
+        "full_res": full_res_preprocess,
+    }
+    return preprocessor_map[preprocessor_name]
+
+
 def preprocess(conf: Optional[dict] = None):
     if conf is None:
         parser = argparse.ArgumentParser()
@@ -52,10 +62,11 @@ def preprocess(conf: Optional[dict] = None):
     instance = instance_from_str(conf.get("instance", "segmentation"))
     tile_type = tile_type_from_str(conf.get("tile_type", "PandaYoloTile"))
     model = model_from_str(conf.get("model", "Yolo"))
+    preprocessing = preprocessor_from_str(conf.get("preprocessing", "low_res"))
 
     handler = model(dataset_path, Path(conf["outDir"]), instance=instance, tile_type=tile_type)
     handler.train_val_split()
-    handler.create_dataset(process_one_tile_patient)
+    handler.create_dataset(preprocessing)
 
 
 if __name__ == "__main__":
