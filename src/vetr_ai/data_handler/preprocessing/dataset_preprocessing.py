@@ -19,15 +19,13 @@ def full_res_preprocess(
     tile_type: Type[Tile] = Tile,
 ):
     for patient_name in dataset.index:
-        patient_tiles = process_full_resolution_patient(
+        yield from process_full_resolution_patient(
             patient_name,
             data_directory=data_directory,
             instance=instance,
             output_size=output_size,
             tile_type=tile_type,
         )
-        for tile in patient_tiles:
-            yield tile
 
 
 def low_res_preprocess(
@@ -38,12 +36,10 @@ def low_res_preprocess(
     tile_type: Type[Tile] = Tile,
 ):
     for patient_name in dataset.index:
-        patient_tiles = process_one_tile_patient(
+        yield from process_one_tile_patient(
             patient_name,
             data_directory=data_directory,
             instance=instance,
             output_size=output_size,
             tile_type=tile_type,
         )
-        for tile in patient_tiles:
-            yield tile
