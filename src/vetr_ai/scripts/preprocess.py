@@ -1,7 +1,7 @@
 import argparse
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Type
 
 import yaml
 
@@ -9,7 +9,7 @@ from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.preprocessing.dataset_preprocessing import (
     process_one_tile_patient,
 )
-from vetr_ai.data_handler.tile import PandaYoloTile
+from vetr_ai.data_handler.tile import HsrYoloTile, PandaYoloTile, Tile
 from vetr_ai.data_handler.yolo_handler import YoloDataHandler
 
 
@@ -19,6 +19,14 @@ def instance_from_str(instance_name: str) -> Instance:
         "segmentation": Instance.segmentation,
     }
     return instance_map[instance_name]
+
+
+def tile_type_from_str(tile_type_name: str) -> Type[Tile]:
+    tile_type_map = {
+        "PandaYoloTile": PandaYoloTile,
+        "HsrYoloTile": HsrYoloTile,
+    }
+    return tile_type_map[tile_type_name]
 
 
 def preprocess(conf: Optional[dict] = None):
@@ -35,9 +43,10 @@ def preprocess(conf: Optional[dict] = None):
         conf = yaml.safe_load(yaml_file_path.read_text())
     dataset_path = Path(conf["datasetPath"])
     instance = instance_from_str(conf.get("instance", "segmentation"))
+    tile_type = tile_type_from_str(conf.get("tile_type", PandaYoloTile))
 
     handler = YoloDataHandler(
-        dataset_path, Path(conf["outDir"]), instance=instance, tile_type=PandaYoloTile
+        dataset_path, Path(conf["outDir"]), instance=instance, tile_type=tile_type
     )
     handler.train_val_split()
     handler.create_dataset(process_one_tile_patient)
