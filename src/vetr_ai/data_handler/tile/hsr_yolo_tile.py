@@ -77,6 +77,8 @@ class HsrYoloTile(Tile):
             if isinstance(cont, shapely.MultiPolygon):
                 for poly in cont.geoms:
                     polygons.append(poly)
+            elif isinstance(cont, shapely.LineString):
+                pass
             else:
                 polygons.append(cont)
 
