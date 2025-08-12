@@ -4,11 +4,12 @@ from typing import Any, Callable, Generator, Type
 import pandas as pd
 
 from vetr_ai.data_handler import Instance
-from vetr_ai.data_handler.preprocessing import (
+from vetr_ai.data_handler.tile import Tile
+
+from .patient_preprocessing import (
     process_full_resolution_patient,
     process_one_tile_patient,
 )
-from vetr_ai.data_handler.tile import Tile
 
 dataset_processing_signature = Callable[
     [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
