@@ -57,7 +57,8 @@ class HsrYoloTile(Tile):
         )
 
         df = gpd.read_file(self.base_dir / "train_labels" / f"{self.name}.geojson")
-        for labeled_contour in df["geometry"]:
+        for _, row in df.iterrows():
+            labeled_contour = row["geometry"]
             cont = shapely.intersection(
                 labeled_contour,
                 shapely.Polygon(
