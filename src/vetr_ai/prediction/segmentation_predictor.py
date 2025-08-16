@@ -38,5 +38,16 @@ class YoloSegmPredictor(YoloPredictor):
                 rows["geometry"].append(poly)
                 rows["name"].append("tissue")
         df = gpd.GeoDataFrame(rows)
+        result = []
+        for n in df["name"].unique():
+            result.append(
+                {
+                    "name": n,
+                    "geometry": shapely.unary_union(
+                        [shapely.make_valid(x) for x in df.loc[df["name"] == n, "geometry"]]
+                    ),
+                }
+            )
+        df = gpd.GeoDataFrame(result)
         with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
             f.write(df.to_json(na="drop"))
