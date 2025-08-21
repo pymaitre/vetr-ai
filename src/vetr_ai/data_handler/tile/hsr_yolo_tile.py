@@ -48,6 +48,10 @@ class HsrYoloTile(Tile):
     def label(self):
         return "\n".join(self._labels)
 
+    @property
+    def _has_label(self):
+        return self.label != ""
+
     def read_data(self):
         size = self.region.size
         if size is None:
@@ -96,5 +100,7 @@ class HsrYoloTile(Tile):
         )
 
     def save(self, path: Path):
+        if not self._has_label:
+            return
         self.image.save(path / "images" / f"{self.name}_{self.tile_number}.png")
         (path / "labels" / f"{self.name}_{self.tile_number}.txt").write_text(self.label)
