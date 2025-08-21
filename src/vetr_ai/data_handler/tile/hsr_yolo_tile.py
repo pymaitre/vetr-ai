@@ -95,9 +95,10 @@ class HsrYoloTile(Tile):
                 self._labels.append(
                     yolo_label(class_label, normalize_label(generated_contour, size))
                 )
-        self._image_array = get_array_from_slide_region(
-            self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
-        )
+        if self._has_label:
+            self._image_array = get_array_from_slide_region(
+                self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
+            )
 
     def save(self, path: Path):
         if not self._has_label:
