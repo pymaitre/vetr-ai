@@ -10,6 +10,7 @@ from vetr_ai import get_array_from_slide_region
 from vetr_ai.data_handler.tile import Region, Tile
 from vetr_ai.data_handler.utils import Instance
 
+from .classes import LabelClasses
 from .yolo_utils import (
     flatten_contour,
     get_bounding_box_from_contour,
@@ -48,7 +49,6 @@ class HsrYoloTile(Tile):
         return "\n".join(self._labels)
 
     def read_data(self):
-        class_label = 0
         size = self.region.size
         if size is None:
             size = np.array(self.image_size) - self.region.origin
@@ -56,6 +56,7 @@ class HsrYoloTile(Tile):
         df = gpd.read_file(self.base_dir / "train_labels" / f"{self.name}.geojson")
         for _, row in df.iterrows():
             labeled_contour = row["geometry"]
+            class_label = getattr(LabelClasses, row["name"]).value
             cont = shapely.intersection(
                 labeled_contour,
                 shapely.Polygon(
