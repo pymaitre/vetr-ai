@@ -67,6 +67,8 @@ class HsrYoloTile(Tile):
                     ]
                 ),
             )
+            if shapely.is_empty(cont):
+                continue
             polygons: list[shapely.Polygon] = []
             if isinstance(cont, shapely.GeometryCollection):
                 cont = shapely.MultiPolygon(
