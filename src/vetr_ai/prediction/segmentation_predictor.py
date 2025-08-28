@@ -1,10 +1,10 @@
+import warnings
 from pathlib import Path
 
+import geopandas as gpd
+import shapely
 from openslide import open_slide
 from tqdm import tqdm
-import warnings
-import shapely
-import geopandas as gpd
 
 from vetr_ai import get_array_from_slide_region
 
@@ -24,6 +24,7 @@ class YoloSegmPredictor(YoloPredictor):
         slide = open_slide(self.image_path)
         rows = {
             "geometry": [],
+            "name": [],
         }
         for coord in tqdm(self.tile_coordinates, initial=1):
             tile = get_array_from_slide_region(slide=slide, region=coord)
@@ -35,6 +36,18 @@ class YoloSegmPredictor(YoloPredictor):
             for cont in results[0].masks.xy:
                 poly = shapely.Polygon(cont + coord[:2])
                 rows["geometry"].append(poly)
+                rows["name"].append("tissue")
         df = gpd.GeoDataFrame(rows)
+        result = []
+        for n in df["name"].unique():
+            result.append(
+                {
+                    "name": n,
+                    "geometry": shapely.unary_union(
+                        [shapely.make_valid(x) for x in df.loc[df["name"] == n, "geometry"]]
+                    ),
+                }
+            )
+        df = gpd.GeoDataFrame(result)
         with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
             f.write(df.to_json(na="drop"))
