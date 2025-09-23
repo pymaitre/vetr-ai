@@ -49,6 +49,9 @@ class YoloSegmPredictor(YoloPredictor):
                 }
             )
         df = gpd.GeoDataFrame(result)
+
+        if destination_path.suffix == "":
+            destination_path = destination_path / f"{self.image_path.stem}.geojson"
         destination_path.parent.mkdir(parents=True, exist_ok=True)
         with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
             f.write(df.to_json(na="drop"))
