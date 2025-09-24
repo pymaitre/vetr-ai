@@ -1,7 +1,7 @@
 """Contour conversion from large masks."""
 
 from typing import Optional, Union
-
+import geopandas
 import numpy as np
 from openslide import OpenSlide
 import skimage.measure
@@ -10,7 +10,7 @@ import shapely
 
 from vetr_ai.utils import get_mask_array_from_slide_region
 
-
+#TODO: rewrite methods for multipolygon in a more atomical way: decompose the operations on a single polygon then call it iteratevely for each polygon
 def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
     """
     Obtain a list of closed contours inside the mask array.
@@ -132,7 +132,7 @@ def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) 
     :rtype: list[np.ndarray]
     """
     external_contours = []
-    for perimeter in [poly.exterior.coords.xy for poly in multipolygon.geoms]:
+    for perimeter in [poly.exterior.coords.xy for poly in multipolygon.geoms if poly.geom_type=="Polygon"]:
         external_contours.append(np.asarray(perimeter).T)
     return external_contours
 
@@ -149,8 +149,9 @@ def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> l
     """
     hole_contours = []
     for poly in multipolygon.geoms:
-        for perimeter in [hole.coords.xy for hole in poly.interiors]:
-            hole_contours.append(np.asarray(perimeter).T)
+        if poly.geom_type=="Polygon":
+            for perimeter in [hole.coords.xy for hole in poly.interiors ]:
+                hole_contours.append(np.asarray(perimeter).T)
     return hole_contours
 
 
@@ -164,6 +165,28 @@ def get_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[n
         containing xy tuples for each point.
     :rtype: list[np.ndarray]
     """
-    return get_external_contours_from_multipolygon(
-        multipolygon
-    ) + get_hole_contours_from_multipolygon(multipolygon)
+    return get_external_contours_from_multipolygon(multipolygon) + get_hole_contours_from_multipolygon(multipolygon)
+
+def get_contours_from_json(path: str) -> list[np.ndarray]:
+    df = geopandas.read_file(path)
+    contours = []
+
+    for geometry in df["geometry"]:
+        if geometry.geom_type == "Polygon":
+            pass
+        elif geometry.geom_type == "MultiPolygon":
+            contours.append(get_contours_from_multipolygon(geometry))
+        else:
+            raise ValueError("Invalid geometry type into the geojson")
+    return contours
+
+def get_contours_from_df(df: geopandas.GeoDataFrame) -> list[np.ndarray]:
+    contours = []
+    for geometry in df:
+        if geometry.geom_type == "Polygon":
+            pass
+        elif geometry.geom_type == "MultiPolygon":
+            contours.append(get_contours_from_multipolygon(geometry))
+        else:
+            raise ValueError("Invalid geometry type into the geojson")
+    return contours

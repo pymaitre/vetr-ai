@@ -18,5 +18,11 @@ dependencies = [
     "pyyaml",
     "imagecodecs",
     "requests",
-    "shapely"
+    "shapely",
+    "geopandas"
+]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
 ]
