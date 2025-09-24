@@ -1,0 +1,6 @@
+image_path: "/path/to/original/image/file"
+model_settings:
+  model_path: "/path/to/yolo5.pt"
+  tile_size: 512
+  tile_stride: 256 # optional
+output_file_path: "/path/to/prediction/to/be/saved/"
