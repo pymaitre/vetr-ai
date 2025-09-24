@@ -73,6 +73,10 @@ class PyramidalTiffWriter:
     def write(self, input_path: Path, output_path: Path):
         slide = open_slide(input_path)
         self.get_metadata_from_slide(slide)
+        self.image_size = (
+            *slide.level_dimensions[0][::-1],
+            3,
+        )
         with tifffile.TiffWriter(output_path, bigtiff=True, ome=False) as tif:
             for level in range(self.levels):
                 tif.write(
