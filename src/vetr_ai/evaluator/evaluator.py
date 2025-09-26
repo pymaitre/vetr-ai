@@ -1,7 +1,7 @@
 from pathlib import Path
 import os, gzip, json
 from vetr_ai.contours import get_multipolygon_from_mask_slide
-from shapely.geometry import shape, Polygon
+from shapely.geometry import shape, Polygon, MultiPolygon
 from shapely.ops import unary_union
 from shapely.validation import make_valid
 import pandas as pd
@@ -9,6 +9,7 @@ import openslide
 import matplotlib.pyplot as plt
 import geopandas as gpd
 from shapely.affinity import scale
+import matplotlib.patches as mpatches
 
 def _read_text_any(p: Path) -> str:
     for enc in ("utf-8", "utf-8-sig", "latin-1"):
@@ -80,7 +81,6 @@ class Evaluator():
         if isinstance(geom, Polygon):
             x, y = geom.exterior.xy
             ax.plot(x, y, **kwargs)
-            # optional: plot holes
             for interior in geom.interiors:
                 xi, yi = interior.xy
                 ax.plot(xi, yi, **kwargs)
@@ -94,7 +94,7 @@ class Evaluator():
             except Exception:
                 pass
 
-    def plot_overlay(self, wsi_path, max_w=5000, out_path=None, show_orig_mask = True, show_pred_mask = True):
+    def plot_overlay(self, wsi_path, max_w=8000, out_path=None):
         slide = openslide.OpenSlide(wsi_path)
         W, H = slide.dimensions
 
@@ -108,10 +108,26 @@ class Evaluator():
 
         fig, ax = plt.subplots()
         ax.imshow(thumb, origin="upper")
-        if show_orig_mask:
-            gpd.GeoSeries([poly_gt_s]).plot(ax=ax, facecolor=(0,1,0,0.15), edgecolor="green", linewidth=1)
-        if show_pred_mask:
-            gpd.GeoSeries([poly_pred_s]).plot(ax=ax, facecolor=(1,0,0,0.20), edgecolor="red", linewidth=1)
+        gpd.GeoSeries([poly_gt_s]).plot(ax=ax, facecolor=(0,1,0,0.15), edgecolor="green", linewidth=1)
+        gpd.GeoSeries([poly_pred_s]).plot(ax=ax, facecolor=(1,0,0,0.20), edgecolor="red", linewidth=1)
+        handles = [
+            mpatches.Patch(facecolor=(0,1,0,0.25), edgecolor="green", label="GT"),
+            mpatches.Patch(facecolor=(1,0,0,0.25), edgecolor="red",   label="Prediction"),
+        ]
+        ax.legend(
+        handles=handles,
+        loc="upper right",
+        fontsize=8,          
+        markerscale=0.8,     
+        handlelength=1.0,    
+        handleheight=0.8,    
+        handletextpad=0.4,   
+        labelspacing=0.25,   
+        borderpad=0.25,
+        columnspacing=0.6,   
+        frameon=True,
+        framealpha=0.6,
+    )
         ax.set_axis_off()
 
         if out_path != None:
