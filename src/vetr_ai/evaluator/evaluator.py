@@ -1,8 +1,7 @@
 from pathlib import Path
 import os, gzip, json
-import numpy as np
 from vetr_ai.contours import get_multipolygon_from_mask_slide
-from shapely.geometry import shape
+from shapely.geometry import shape, Polygon
 from shapely.ops import unary_union
 from shapely.validation import make_valid
 import pandas as pd
@@ -59,7 +58,7 @@ class Evaluator():
         inter = self.poly_gt.intersection(self.poly_pred).area
         uni = self.poly_gt.union(self.poly_pred).area
         if uni == 0:
-            self.IOU = 0.0  # or 1.0 if you decide "both empty" should be perfect match
+            self.IOU = 0.0
         else:
             self.IOU = inter / uni
         return self.IOU
