@@ -1,10 +1,17 @@
-image_path: "/path/to/original/image/file"
+image_path: "/media/data_disk/tiling_panda/train_images/0a0f8e20b1222b69416301444b117678.tiff"
 model_settings:
-    model_path: "/path/to/yolo5.pt"
-    tile_size: 512
-output_file_path: "/path/to/prediction/to/be/saved.tiff"
+    # model_path: "/media/Ric.FisicaSanitaria/AAAshared/code/tiling_wsi_models/best_100epochs_yolo5.pt"
+    model_path: "/home/ricciardi.giuseppe@ihsr.dom/media/Ricciardi/Anatomia Patologica/yolo_results/yolo11/weights/best.pt"
+    #model_path: "/home/palazzogabriele/Desktop/train/weights/best.pt"
+    tile_size: 8192  # 16384  # 8192
+    tile_stride: 7000
+# output_file_path: "/home/palazzogabriele/Desktop/yolo_prediction_new.tiff"
+# output_file_path: "/home/palazzogabriele/Desktop/new_tiff_prediction_old.geojson"
+output_file_path: "/home/ricciardi.giuseppe@ihsr.dom/Desktop/vetr-ai_results/panda1.geojson"
+# output_file_path: "/home/palazzogabriele/Desktop"
 output_settings:
     magnification: 4
     levels: 5
-    base_resolution: [100, 100]
-    resolutionunit: "CENTIMETER"
+    # base_resolution: [0.4862, 0.4862]
+    # base_resolution: [0.4862, 0.4862]
+    # resolutionunit: "CENTIMETER"

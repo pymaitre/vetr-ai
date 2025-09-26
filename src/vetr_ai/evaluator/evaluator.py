@@ -1,75 +1,130 @@
 from pathlib import Path
+import os, gzip, json
 import numpy as np
-import matplotlib.pyplot as plt
+from vetr_ai.contours import get_multipolygon_from_mask_slide
+from shapely.geometry import shape
+from shapely.ops import unary_union
+from shapely.validation import make_valid
 import pandas as pd
-import shapely
-import seaborn as sns
+import openslide
+import matplotlib.pyplot as plt
+import geopandas as gpd
+from shapely.affinity import scale
 
-def extract_counts(mask_gt: np.ndarray, mask_pred: np.ndarray) -> tuple[int,int,int,int]:
-    mask_gt = mask_gt.astype(bool)
-    mask_pred = mask_pred.astype(bool)
-    tp = np.logical_and(mask_gt, mask_pred).sum()
-    fp = np.logical_and(~mask_gt,mask_pred).sum()
-    fn = np.logical_and(mask_gt,~mask_pred).sum()
-    tn = np.logical_and(~mask_gt,~mask_pred).sum()
-    return tp,tn,fp,fn
+def _read_text_any(p: Path) -> str:
+    for enc in ("utf-8", "utf-8-sig", "latin-1"):
+        try: return p.read_text(encoding=enc)
+        except UnicodeDecodeError: pass
+    try:
+        with gzip.open(p, "rt", encoding="utf-8") as f:
+            return f.read()
+    except Exception:
+        pass
+    raise UnicodeDecodeError("utf-8", b"", 0, 1, f"Cannot decode {p}")
+def _ensure_dir(d: str):
+    Path(d).mkdir(parents=True, exist_ok=True)
+
+def load_geojson_geometry(geojson_path: str):
+    p = Path(geojson_path)
+    if p.suffix.lower() not in {".geojson", ".json", ".jsonl", ".gz"}:
+        raise ValueError(f"Expected GeoJSON, got {p.suffix}: {p}")
+    data = json.loads(_read_text_any(p))
+    geoms = []
+    t = data.get("type")
+    if t == "FeatureCollection":
+        for feat in data.get("features", []):
+            geoms.append(make_valid(shape(feat["geometry"])))
+    elif t == "Feature":
+        geoms.append(make_valid(shape(data["geometry"])))
+    elif t in {"Polygon", "MultiPolygon"}:
+        geoms.append(make_valid(shape(data)))
+    else:
+        raise ValueError(f"Unsupported GeoJSON type: {t}")
+    return unary_union(geoms) if geoms else None
 
 class Evaluator():
-    def __init__(self, mask_gt: shapely.Polygon, mask_pred: shapely.Polygon, CSV_path: Path = None):
-        """
-        Class used to evaluate results from Segmentation model.
-        :param mask_gt: binary mask of the ground truth data
-        :param mask_pred: binary mask of predicted data
-        """
-        self.mask_gt = mask_gt
-        self.mask_pred = mask_pred
-        self.path = CSV_path
-        self.summary = pd.DataFrame()
+    def __init__(self, mask_gt: str, mask_pred: str, CSV_path: Path = None):
+        slide_gt = openslide.open_slide(mask_gt)
+        self.W, self.H = slide_gt.dimensions
+        self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt))
+        self.poly_pred = load_geojson_geometry(mask_pred)
+        self.DICE = 0.0
+        self.IOU = 0.0
+        self._csv_path = CSV_path
 
     def __repr__(self):
-        return self.summary
-    
-    def calculate_IoU_crop(self) -> float:
-        intersection = self.mask_gt.intersection(self.mask_pred).area
-        union = self.mask_gt.union(self.mask_pred).area
-        iou = intersection/union
-        self.summary["IOU"] = iou
-        return iou
-    
-    def calculate_DICE(self, full_slice: bool = True) -> float:
+        return f"DICE: {self.DICE:.6f}\nIOU: {self.IOU:.6f}"
+
+    def calculate_IoU(self) -> float:
+        inter = self.poly_gt.intersection(self.poly_pred).area
+        uni = self.poly_gt.union(self.poly_pred).area
+        if uni == 0:
+            self.IOU = 0.0  # or 1.0 if you decide "both empty" should be perfect match
+        else:
+            self.IOU = inter / uni
+        return self.IOU
+
+    def calculate_DICE(self) -> float:
         iou = self.calculate_IoU()
-        dice = (2*iou)/(1+iou)
-        self.summary["DICE"] = dice
-        return dice
-    
-    """
-    def calculate_recall_precision_F1_crop(self) -> float:
-        tp,tn,fp,fn = extract_counts (self.mask_gt, self.mask_pred)
-        precision = tp/(tp+fp)
-        recall = tp/(tp+fn)
-        f1_score = 2 * precision * recall / (precision+recall)
-        self.summary["precision"] = precision
-        self.summary["recall"] = recall
-        self.summary["f1_score"] = f1_score
+        self.DICE = (2 * iou) / (1 + iou) if (1 + iou) != 0 else 0.0
+        return self.DICE
 
-        return precision, recall, f1_score
+    def save_metrics(self, folder_path: str):
+        os.makedirs(folder_path, exist_ok=True)
+        df = pd.DataFrame([{"DICE": self.DICE, "IOU": self.IOU}])
+        file_path = os.path.join(folder_path, "evaluator_results.csv")
+        df.to_csv(file_path, index=False)
+        return file_path
 
-    def plot_confusionMatrix_crop(self, save: bool = False):
-        tp,tn,fp,fn = extract_counts (self.mask_gt, self.mask_pred)
-        matrix = [[tn,fp],
-                  [fn,tp]]
-        labels = np.arrayù([["TN, FP"],["FN", "TP"]])
-        counts = np.array(([tn,fp],[fn,tp]))
-        text = (labels + "\n" + counts.astype(str))
-        plt.figure
-        sns.heatmap(matrix, annot = text, fmt="", cbar= False, xticklabels=["Pred 0", "Pred 1"], yticklabels=["True 0", "True 1"])
-        plt.title("Confusion Matrix")
-        plt.xlabel("Prediction")
-        plt.ylabel("Ground Truth")
-        if save:
-            save_path = self.path.parent + "/confusion_matrix.png"
-            plt.savefig(save_path,bbox_inches = "tight", dpi = 300)
-            plt.close()
+    def _plot_geom(self, ax, geom, **kwargs):
+        """Plot Polygon/MultiPolygon outlines on an axis."""
+        if isinstance(geom, Polygon):
+            x, y = geom.exterior.xy
+            ax.plot(x, y, **kwargs)
+            # optional: plot holes
+            for interior in geom.interiors:
+                xi, yi = interior.xy
+                ax.plot(xi, yi, **kwargs)
+        elif isinstance(geom, MultiPolygon):
+            for g in geom.geoms:
+                self._plot_geom(ax, g, **kwargs)
+        else:
+            try:
+                x, y = geom.xy
+                ax.plot(x, y, **kwargs)
+            except Exception:
+                pass
+
+    def plot_overlay(self, wsi_path, max_w=5000, out_path=None, show_orig_mask = True, show_pred_mask = True):
+        slide = openslide.OpenSlide(wsi_path)
+        W, H = slide.dimensions
+
+        thumb_w = min(max_w, W)
+        thumb_h = int(H * (thumb_w / W))
+        thumb = slide.get_thumbnail((thumb_w, thumb_h)).convert("RGB")
+        down = W / thumb.size[0]
+
+        poly_gt_s   = scale(self.poly_gt, xfact=1/down, yfact=1/down, origin=(0, 0))
+        poly_pred_s = scale(self.poly_pred, xfact=1/down, yfact=1/down, origin=(0, 0))
+
+        fig, ax = plt.subplots()
+        ax.imshow(thumb, origin="upper")
+        if show_orig_mask:
+            gpd.GeoSeries([poly_gt_s]).plot(ax=ax, facecolor=(0,1,0,0.15), edgecolor="green", linewidth=1)
+        if show_pred_mask:
+            gpd.GeoSeries([poly_pred_s]).plot(ax=ax, facecolor=(1,0,0,0.20), edgecolor="red", linewidth=1)
+        ax.set_axis_off()
+
+        if out_path != None:
+            if os.path.isdir(out_path) == False:
+                os.mkdir(out_path)
+            path = out_path+"/segmentation_overlay.png"
+            fig.savefig(path, dpi=200, bbox_inches="tight", pad_inches=0)
+            plt.close(fig)
         else:
             plt.show()
-    """
+
+
+            
+
+        
