@@ -48,7 +48,7 @@ class Evaluator():
         self.W, self.H = slide_gt.dimensions
         self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt))
         self.poly_pred = load_geojson_geometry(mask_pred)
-        self.DICE = 0.0
+        self.DICE = None
         self.IOU = 0.0
         self._csv_path = CSV_path
 
