@@ -21,8 +21,6 @@ def _read_text_any(p: Path) -> str:
     except Exception:
         pass
     raise UnicodeDecodeError("utf-8", b"", 0, 1, f"Cannot decode {p}")
-def _ensure_dir(d: str):
-    Path(d).mkdir(parents=True, exist_ok=True)
 
 def load_geojson_geometry(geojson_path: str):
     p = Path(geojson_path)
@@ -43,41 +41,78 @@ def load_geojson_geometry(geojson_path: str):
     return unary_union(geoms) if geoms else None
 
 class Evaluator():
+    """
+    Evaluates the similarity between ground truth and predicted masks using
+    Intersection over Union (IoU) and DICE coefficient.
+
+    Args:
+        poly_gt (shapely.geometry.BaseGeometry): Ground truth polygon/multipolygon geometry.
+        poly_pred (shapely.geometry.BaseGeometry): Predicted polygon/multipolygon geometry.
+        dice (float): DICE coefficient score.
+        iou (float): Intersection over Union score.
+        w (int): Width of the ground truth slide.
+        h (int): Height of the ground truth slide.
+        _csv_path (Path or None): Optional path to save evaluation metrics.
+    """
     def __init__(self, mask_gt: str, mask_pred: str, CSV_path: Path = None):
         slide_gt = openslide.open_slide(mask_gt)
-        self.W, self.H = slide_gt.dimensions
         self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt))
         self.poly_pred = load_geojson_geometry(mask_pred)
-        self.DICE = None
-        self.IOU = 0.0
+        self.dice = None
+        self.iou = 0.0
         self._csv_path = CSV_path
 
     def __repr__(self):
-        return f"DICE: {self.DICE:.6f}\nIOU: {self.IOU:.6f}"
+        return f"DICE: {self.dice:.6f}\nIOU: {self.iou:.6f}"
 
     def calculate_IoU(self) -> float:
+        """
+        Calculates the Intersection over Union (IoU) score between ground truth and predicted polygons.
+
+        Returns:
+            float: IoU score between 0 and 1.
+        """
         intersection = self.poly_gt.intersection(self.poly_pred).area
         union = self.poly_gt.union(self.poly_pred).area
         if union == 0:
-            self.IOU = 0.0
+            self.iou = 0.0
         else:
-            self.IOU = intersection / union
-        return self.IOU
+            self.iou = intersection / union
+        return self.iou
 
     def calculate_DICE(self) -> float:
+        """
+        Calculates the DICE score between ground truth and predicted polygons.
+
+        Returns:
+            float: IoU score between 0 and 1.
+        """
         iou = self.calculate_IoU()
-        self.DICE = (2 * iou) / (1 + iou) if (1 + iou) != 0 else 0.0
-        return self.DICE
+        self.dice = (2 * iou) / (1 + iou) if (1 + iou) != 0 else 0.0
+        return self.dice
 
     def save_metrics(self, folder_path: str):
+        """
+        Write DICE and IOU scores to a csv file named "evaluator_results.csv"
+
+        Args:
+            string: folder path where to save csv report.
+        """
         os.makedirs(folder_path, exist_ok=True)
-        df = pd.DataFrame([{"DICE": self.DICE, "IOU": self.IOU}])
+        df = pd.DataFrame([{"DICE": self.dice, "IOU": self.iou}])
         file_path = os.path.join(folder_path, "evaluator_results.csv")
         df.to_csv(file_path, index=False)
-        return file_path
+        
 
     def _plot_geom(self, ax, geom, **kwargs):
-        """Plot Polygon/MultiPolygon outlines on an axis."""
+        """
+        Internal helper method to plot Polygon or MultiPolygon outlines on a Matplotlib axis.
+
+        Args:
+            ax (matplotlib.axes.Axes): Matplotlib axis to plot on.
+            geom (shapely.geometry.Polygon or MultiPolygon): Geometry to plot.
+            **kwargs: Additional keyword arguments to pass to ax.plot (e.g., color, linewidth).
+        """
         if isinstance(geom, Polygon):
             x, y = geom.exterior.xy
             ax.plot(x, y, **kwargs)
@@ -95,13 +130,22 @@ class Evaluator():
                 pass
 
     def plot_overlay(self, wsi_path, max_w=8000, out_path=None):
-        slide = openslide.OpenSlide(wsi_path)
-        W, H = slide.dimensions
+        """
+        Plot an overlay visualization of the ground truth and predicted segmentations on the WSI thumbnail.
+        Displays or saves the plot as a PNG.
 
-        thumb_w = min(max_w, W)
-        thumb_h = int(H * (thumb_w / W))
+        Args:
+            wsi_path (str): Path to the Whole Slide Image file.
+            max_w (int, optional): Maximum width for the thumbnail to scale visualization. Default is 8000.
+            out_path (str or None, optional): Directory path to save the overlay PNG. If None, displays the plot.
+        """
+        slide = openslide.OpenSlide(wsi_path)
+        w, h = slide.dimensions
+
+        thumb_w = min(max_w, w)
+        thumb_h = int(h * (thumb_w /w))
         thumb = slide.get_thumbnail((thumb_w, thumb_h)).convert("RGB")
-        down = W / thumb.size[0]
+        down = w / thumb.size[0]
 
         poly_gt_s   = scale(self.poly_gt, xfact=1/down, yfact=1/down, origin=(0, 0))
         poly_pred_s = scale(self.poly_pred, xfact=1/down, yfact=1/down, origin=(0, 0))
