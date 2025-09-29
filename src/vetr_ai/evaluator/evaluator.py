@@ -56,12 +56,12 @@ class Evaluator():
         return f"DICE: {self.DICE:.6f}\nIOU: {self.IOU:.6f}"
 
     def calculate_IoU(self) -> float:
-        inter = self.poly_gt.intersection(self.poly_pred).area
-        uni = self.poly_gt.union(self.poly_pred).area
-        if uni == 0:
+        intersection = self.poly_gt.intersection(self.poly_pred).area
+        union = self.poly_gt.union(self.poly_pred).area
+        if union == 0:
             self.IOU = 0.0
         else:
-            self.IOU = inter / uni
+            self.IOU = intersection / union
         return self.IOU
 
     def calculate_DICE(self) -> float:
