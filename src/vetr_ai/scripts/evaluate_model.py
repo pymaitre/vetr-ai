@@ -1,10 +1,20 @@
 from vetr_ai.evaluator import Evaluator
+from vetr_ai.utils import parse_args
+import yaml
 
-path_mask_gt = "/home/ricciardi.giuseppe@ihsr.dom/Desktop/vetr-ai_results/labels/83388ee25283c6bdc0cd5ed50b5fb50d_mask.tiff"
-path_mask_pred = "/home/ricciardi.giuseppe@ihsr.dom/Desktop/vetr-ai_results/predictions/83388ee25283c6bdc0cd5ed50b5fb50d.geojson"
-path_original = "/media/data_disk/tiling_panda/train_images/83388ee25283c6bdc0cd5ed50b5fb50d.tiff"
-eval = Evaluator(path_mask_gt, path_mask_pred)
-iou = eval.calculate_IoU()
-dice = eval.calculate_DICE()
-print(eval)
-eval.plot_overlay(path_original, out_path= "/home/ricciardi.giuseppe@ihsr.dom/Desktop/code/vetr-ai/tests/try1")
+def evaluate():
+    arguments = parse_args("-y", "--yaml", "Path containing the config for evaluation")
+    yaml_path = arguments.yaml
+    conf = yaml.safe_load(yaml_path.read_text())
+    path_mask_gt = conf["path_gt"]
+    path_mask_pred = conf["path_predicted"]
+    path_original = conf["path_original"]
+    output_path = conf["path_output"]
+    eval = Evaluator(path_mask_gt, path_mask_pred)
+    iou = eval.calculate_IoU()
+    dice = eval.calculate_DICE()
+    print(eval)
+    eval.plot_overlay(path_original, out_path= output_path)
+
+if __name__ == "__main__":
+    evaluate()

@@ -139,9 +139,6 @@ dmypy.json
 # Pycharm
 .idea/
 
-#Config file
-conf
-
 #Models
 models
 
@@ -155,3 +152,4 @@ src/pyramidal_tiff_generator/_deps/
 **/cmake_install.cmake
 **/Makefile
 src/pyramidal_tiff_generator/pyramidaltiffwriter
+conf/conf_YoloTraining.yml

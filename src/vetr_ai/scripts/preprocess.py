@@ -10,18 +10,11 @@ from vetr_ai.data_handler.preprocessing.dataset_preprocessing import (
 )
 from vetr_ai.data_handler.tile import PandaYoloTile
 from vetr_ai.data_handler.yolo_handler import YoloDataHandler
-
+from vetr_ai.utils import argparse
 
 def preprocess(conf: Optional[dict] = None):
     if conf is None:
-        parser = argparse.ArgumentParser()
-        parser.add_argument(
-            "-y",
-            "--yaml",
-            help="File containing constant parameters used by the script",
-            type=Path,
-        )
-        args = parser.parse_args()
+        args = argparse("-y","--yaml","File containing constant parameters used by the script")
         yaml_file_path = args.yaml
         conf = yaml.safe_load(yaml_file_path.read_text())
     dataset_path = Path(conf["datasetPath"])
@@ -34,8 +27,8 @@ def preprocess(conf: Optional[dict] = None):
 
 
 if __name__ == "__main__":
-    import time
+    #import time
 
-    start = time.time()
+    #start = time.time()
     preprocess()
-    print(f"> {time.time() - start:.2f}s")
+    #print(f"> {time.time() - start:.2f}s")

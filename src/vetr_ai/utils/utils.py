@@ -8,6 +8,27 @@ import cv2
 import pandas as pd
 from openslide import open_slide
 from tqdm import tqdm
+import argparse
+
+
+def parse_args(flag: str, action: str,help: str, args=None):
+    """
+    Parse command line arguments.
+    :param flag: flag to pass
+    :param action: action to pass
+    :param help: help to pass
+    :param args: arguments
+    :return: None
+    """
+    arg_parser = argparse.ArgumentParser(__doc__)
+    arg_parser.add_argument(
+        flag,
+        action,
+        help=help,
+        type=Path,
+    )
+
+    return arg_parser.parse_args(args)
 
 def clean_cache(out_dir: Path):
     """
