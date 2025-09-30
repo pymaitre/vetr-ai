@@ -88,7 +88,7 @@ class Evaluator():
             float: IoU score between 0 and 1.
         """
         iou = self.calculate_IoU()
-        self.dice = (2 * iou) / (1 + iou) if (1 + iou) != 0 else 0.0
+        self.dice = (2 * iou) / (1 + iou)
         return self.dice
 
     def save_metrics(self, folder_path: str):
