@@ -29,4 +29,3 @@ def preprocess(conf: Optional[dict] = None):
 if __name__ == "__main__":
 
     preprocess()
-    #print(f"> {time.time() - start:.2f}s")
