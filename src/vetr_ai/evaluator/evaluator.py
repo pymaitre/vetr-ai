@@ -26,9 +26,7 @@ def load_geojson_geometry(geojson_path: str):
     if geo_df.empty:
         print("Warning: no geometries found in the .geojson, returning None.")
         return None
-    geometries = []
-    for _, row in geo_df.iterrows():
-        geometries.append(row["geometry"])
+    geometries = geo_df["geometry"].values.tolist()
     if len(geometries) == 0:
         return None
     return unary_union(geometries)
