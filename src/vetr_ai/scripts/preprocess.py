@@ -27,7 +27,6 @@ def preprocess(conf: Optional[dict] = None):
 
 
 if __name__ == "__main__":
-    #import time
 
     #start = time.time()
     preprocess()
