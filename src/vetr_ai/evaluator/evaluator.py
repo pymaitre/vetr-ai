@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, gzip, json
+import os, gzip
 from vetr_ai.contours import get_multipolygon_from_mask_slide
 from shapely.geometry import shape, Polygon, MultiPolygon
 from shapely.ops import unary_union
@@ -11,34 +11,27 @@ import geopandas as gpd
 from shapely.affinity import scale
 import matplotlib.patches as mpatches
 
-def _read_text_any(p: Path) -> str:
-    for enc in ("utf-8", "utf-8-sig", "latin-1"):
-        try: return p.read_text(encoding=enc)
-        except UnicodeDecodeError: pass
-    try:
-        with gzip.open(p, "rt", encoding="utf-8") as f:
-            return f.read()
-    except Exception:
-        pass
-    raise UnicodeDecodeError("utf-8", b"", 0, 1, f"Cannot decode {p}")
-
 def load_geojson_geometry(geojson_path: str):
+    """
+    Load GeoJSON with GeoPandas and return a single (Multi)Polygon union.
+    
+    Args:
+        geojson_path (str): string of .geojson file. 
+    """
     p = Path(geojson_path)
-    if p.suffix.lower() not in {".geojson", ".json", ".jsonl", ".gz"}:
+    if p.suffix.lower() != ".geojson":
         raise ValueError(f"Expected GeoJSON, got {p.suffix}: {p}")
-    data = json.loads(_read_text_any(p))
-    geoms = []
-    t = data.get("type")
-    if t == "FeatureCollection":
-        for feat in data.get("features", []):
-            geoms.append(make_valid(shape(feat["geometry"])))
-    elif t == "Feature":
-        geoms.append(make_valid(shape(data["geometry"])))
-    elif t in {"Polygon", "MultiPolygon"}:
-        geoms.append(make_valid(shape(data)))
-    else:
-        raise ValueError(f"Unsupported GeoJSON type: {t}")
-    return unary_union(geoms) if geoms else None
+    geo_df = gpd.read_file(p)
+
+    if geo_df.empty:
+        print("Warning: no geometries found in the .geojson, returning None.")
+        return None
+    geometries = []
+    for _, row in geo_df.iterrows():
+        geometries.append(row["geometry"])
+    if len(geometries) == 0:
+        return None
+    return unary_union(geometries)
 
 class Evaluator():
     """
@@ -85,7 +78,7 @@ class Evaluator():
         Calculates the DICE score between ground truth and predicted polygons.
 
         Returns:
-            float: IoU score between 0 and 1.
+            float: DICE score
         """
         iou = self.calculate_IoU()
         self.dice = (2 * iou) / (1 + iou)
