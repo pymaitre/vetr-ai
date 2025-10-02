@@ -7,7 +7,7 @@ The name is a play on words, inspired by the Italian term vetrai, meaning glassm
 - *prediction/* – functions for applying YOLO-based inference to extract tiles.
 - *tiff_writer/* – utility functions to create pyramidal TIFF images.
 
-## Requirements 
+## Requirements
 - python 3.10
 - matplotlib
 - numpy

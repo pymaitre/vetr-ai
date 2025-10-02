@@ -1,10 +1,8 @@
 """Validate panda dataset."""
 
-import argparse
-from pathlib import Path
-
 from vetr_ai.dataset import validate_dataset
 from vetr_ai.utils import parse_args
+
 
 def main():
     """

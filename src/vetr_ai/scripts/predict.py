@@ -1,10 +1,9 @@
 """Reference script for generating predicted TIFF files using YOLO."""
 
 import logging
+import tempfile
 from pathlib import Path
 from typing import Callable, Optional
-import argparse
-import tempfile
 
 import yaml
 
@@ -14,10 +13,11 @@ from vetr_ai.utils import parse_args
 
 logger = logging.getLogger(__name__)
 
+
 def predict(conf: Optional[dict] = None, prediction_function: Optional[Callable] = None):
     """Generate predicted image from a given configuration."""
     if conf is None:
-        arguments = parse_args("-y","--yaml","File containing parameters used by the script")
+        arguments = parse_args("-y", "--yaml", "File containing parameters used by the script")
         yaml_path = arguments.yaml
         conf = yaml.safe_load(yaml_path.read_text())
     yolo_predictor = YoloPredictor.from_configuration(conf)

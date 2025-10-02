@@ -1,6 +1,8 @@
+import yaml
+
 from vetr_ai.evaluator import Evaluator
 from vetr_ai.utils import parse_args
-import yaml
+
 
 def evaluate():
     arguments = parse_args("-y", "--yaml", "Path containing the config for evaluation")
@@ -14,7 +16,8 @@ def evaluate():
     iou = eval.calculate_IoU()
     dice = eval.calculate_DICE()
     print(eval)
-    eval.plot_overlay(path_original, out_path= output_path)
+    eval.plot_overlay(path_original, out_path=output_path)
+
 
 if __name__ == "__main__":
     evaluate()

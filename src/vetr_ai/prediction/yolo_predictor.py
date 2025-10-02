@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Union
 
 import numpy as np
-from openslide import open_slide
 import tifffile
+from openslide import open_slide
 from ultralytics import YOLO
 
 

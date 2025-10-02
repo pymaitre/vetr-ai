@@ -1,25 +1,27 @@
-from pathlib import Path
-import os, gzip
-from vetr_ai.contours import get_multipolygon_from_mask_slide
-from shapely.geometry import shape, Polygon, MultiPolygon
-from shapely.ops import unary_union
-from shapely.validation import make_valid
-import pandas as pd
-import openslide
-import matplotlib.pyplot as plt
-import geopandas as gpd
-from shapely.affinity import scale
-import matplotlib.patches as mpatches
 import logging
+import os
+from pathlib import Path
+
+import geopandas as gpd
+import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
+import openslide
+import pandas as pd
+from shapely.affinity import scale
+from shapely.geometry import MultiPolygon, Polygon
+from shapely.ops import unary_union
+
+from vetr_ai.contours import get_multipolygon_from_mask_slide
+
 logger = logging.getLogger(__name__)
 
 
 def load_geojson_geometry(geojson_path: str):
     """
     Load GeoJSON with GeoPandas and return a single (Multi)Polygon union.
-    
+
     Args:
-        geojson_path (str): string of .geojson file. 
+        geojson_path (str): string of .geojson file.
     """
     p = Path(geojson_path)
     if p.suffix.lower() != ".geojson":
@@ -34,7 +36,8 @@ def load_geojson_geometry(geojson_path: str):
         return None
     return unary_union(geometries)
 
-class Evaluator():
+
+class Evaluator:
     """
     Evaluates the similarity between ground truth and predicted masks using
     Intersection over Union (IoU) and DICE coefficient.
@@ -48,6 +51,7 @@ class Evaluator():
         h (int): Height of the ground truth slide.
         _csv_path (Path or None): Optional path to save evaluation metrics.
     """
+
     def __init__(self, mask_gt: str, mask_pred: str, CSV_path: Path = None):
         slide_gt = openslide.open_slide(mask_gt)
         self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt))
@@ -96,7 +100,6 @@ class Evaluator():
         df = pd.DataFrame([{"DICE": self.dice, "IOU": self.iou}])
         file_path = os.path.join(folder_path, "evaluator_results.csv")
         df.to_csv(file_path, index=False)
-        
 
     def _plot_geom(self, ax, geom, **kwargs):
         """
@@ -137,47 +140,46 @@ class Evaluator():
         w, h = slide.dimensions
 
         thumb_w = min(max_w, w)
-        thumb_h = int(h * (thumb_w /w))
+        thumb_h = int(h * (thumb_w / w))
         thumb = slide.get_thumbnail((thumb_w, thumb_h)).convert("RGB")
         down = w / thumb.size[0]
 
-        poly_gt_s   = scale(self.poly_gt, xfact=1/down, yfact=1/down, origin=(0, 0))
-        poly_pred_s = scale(self.poly_pred, xfact=1/down, yfact=1/down, origin=(0, 0))
+        poly_gt_s = scale(self.poly_gt, xfact=1 / down, yfact=1 / down, origin=(0, 0))
+        poly_pred_s = scale(self.poly_pred, xfact=1 / down, yfact=1 / down, origin=(0, 0))
 
         fig, ax = plt.subplots()
         ax.imshow(thumb, origin="upper")
-        gpd.GeoSeries([poly_gt_s]).plot(ax=ax, facecolor=(0,1,0,0.15), edgecolor="green", linewidth=1)
-        gpd.GeoSeries([poly_pred_s]).plot(ax=ax, facecolor=(1,0,0,0.20), edgecolor="red", linewidth=1)
+        gpd.GeoSeries([poly_gt_s]).plot(
+            ax=ax, facecolor=(0, 1, 0, 0.15), edgecolor="green", linewidth=1
+        )
+        gpd.GeoSeries([poly_pred_s]).plot(
+            ax=ax, facecolor=(1, 0, 0, 0.20), edgecolor="red", linewidth=1
+        )
         handles = [
-            mpatches.Patch(facecolor=(0,1,0,0.25), edgecolor="green", label="GT"),
-            mpatches.Patch(facecolor=(1,0,0,0.25), edgecolor="red",   label="Prediction"),
+            mpatches.Patch(facecolor=(0, 1, 0, 0.25), edgecolor="green", label="GT"),
+            mpatches.Patch(facecolor=(1, 0, 0, 0.25), edgecolor="red", label="Prediction"),
         ]
         ax.legend(
-        handles=handles,
-        loc="upper right",
-        fontsize=8,          
-        markerscale=0.8,     
-        handlelength=1.0,    
-        handleheight=0.8,    
-        handletextpad=0.4,   
-        labelspacing=0.25,   
-        borderpad=0.25,
-        columnspacing=0.6,   
-        frameon=True,
-        framealpha=0.6,
-    )
+            handles=handles,
+            loc="upper right",
+            fontsize=8,
+            markerscale=0.8,
+            handlelength=1.0,
+            handleheight=0.8,
+            handletextpad=0.4,
+            labelspacing=0.25,
+            borderpad=0.25,
+            columnspacing=0.6,
+            frameon=True,
+            framealpha=0.6,
+        )
         ax.set_axis_off()
 
         if out_path != None:
             if os.path.isdir(out_path) == False:
                 os.mkdir(out_path)
-            path = out_path+"/segmentation_overlay.png"
+            path = out_path + "/segmentation_overlay.png"
             fig.savefig(path, dpi=200, bbox_inches="tight", pad_inches=0)
             plt.close(fig)
         else:
             plt.show()
-
-
-            
-
-        

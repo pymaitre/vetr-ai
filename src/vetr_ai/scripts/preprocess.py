@@ -12,9 +12,10 @@ from vetr_ai.data_handler.tile import PandaYoloTile
 from vetr_ai.data_handler.yolo_handler import YoloDataHandler
 from vetr_ai.utils import argparse
 
+
 def preprocess(conf: Optional[dict] = None):
     if conf is None:
-        args = argparse("-y","--yaml","File containing constant parameters used by the script")
+        args = argparse("-y", "--yaml", "File containing constant parameters used by the script")
         yaml_file_path = args.yaml
         conf = yaml.safe_load(yaml_file_path.read_text())
     dataset_path = Path(conf["datasetPath"])

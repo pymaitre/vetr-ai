@@ -1,14 +1,14 @@
 """Class for writing pyramidal TIFF files from a regular TIFF."""
 
+import itertools
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
-import itertools
 
 import numpy as np
-from openslide import open_slide, OpenSlide
-from tqdm import tqdm
 import tifffile
+from openslide import OpenSlide, open_slide
+from tqdm import tqdm
 
 from vetr_ai import get_array_from_slide_region
 
@@ -26,7 +26,7 @@ class PyramidalTiffWriter:
     stride: list[int] = field(default_factory=lambda: [8192] * 2)
     """
     Size of the sliding window used to process very large files.
-    
+
     The value should be as large as possible in order to speed-up the process,
     however the region needs to fit into memory.
     """

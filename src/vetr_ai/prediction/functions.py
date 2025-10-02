@@ -2,10 +2,10 @@
 
 import warnings
 
-from openslide import OpenSlide
-from tqdm import tqdm
 import numpy as np
+from openslide import OpenSlide
 from skimage.draw import polygon
+from tqdm import tqdm
 
 from vetr_ai import get_array_from_slide_region
 

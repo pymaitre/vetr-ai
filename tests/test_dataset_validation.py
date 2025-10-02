@@ -1,10 +1,9 @@
 from pathlib import Path
-import tempfile
 
 import numpy as np
 import pandas as pd
 
-from vetr_ai.dataset.validation import read_train_csv, split_patients, check_slide
+from vetr_ai.dataset.validation import check_slide, read_train_csv, split_patients
 
 TEST_DATASET_PATH = Path(__file__).parent / "panda"
 
