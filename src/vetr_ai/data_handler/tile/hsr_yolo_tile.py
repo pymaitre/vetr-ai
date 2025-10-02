@@ -7,9 +7,10 @@ import shapely
 from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
-from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.tile import Region, Tile
+from vetr_ai.data_handler.utils import Instance
 
+from .classes import LabelClasses
 from .yolo_utils import (
     flatten_contour,
     get_bounding_box_from_contour,
@@ -41,23 +42,25 @@ class HsrYoloTile(Tile):
 
     @property
     def image(self) -> Image.Image:
-        return Image.fromarray(self._image_array, model="RGB")
+        return Image.fromarray(self._image_array, mode="RGB")
 
     @property
     def label(self):
         return "\n".join(self._labels)
 
+    @property
+    def _has_label(self):
+        return self.label != ""
+
     def read_data(self):
-        class_label = 0
         size = self.region.size
         if size is None:
             size = np.array(self.image_size) - self.region.origin
-        self._image_array = get_array_from_slide_region(
-            self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
-        )
 
         df = gpd.read_file(self.base_dir / "train_labels" / f"{self.name}.geojson")
-        for labeled_contour in df["geometry"]:
+        for _, row in df.iterrows():
+            labeled_contour = row["geometry"]
+            class_label = getattr(LabelClasses, row["name"]).value
             cont = shapely.intersection(
                 labeled_contour,
                 shapely.Polygon(
@@ -69,6 +72,8 @@ class HsrYoloTile(Tile):
                     ]
                 ),
             )
+            if shapely.is_empty(cont):
+                continue
             polygons: list[shapely.Polygon] = []
             if isinstance(cont, shapely.GeometryCollection):
                 cont = shapely.MultiPolygon(
@@ -77,6 +82,8 @@ class HsrYoloTile(Tile):
             if isinstance(cont, shapely.MultiPolygon):
                 for poly in cont.geoms:
                     polygons.append(poly)
+            elif isinstance(cont, shapely.LineString):
+                pass
             else:
                 polygons.append(cont)
 
@@ -88,7 +95,13 @@ class HsrYoloTile(Tile):
                 self._labels.append(
                     yolo_label(class_label, normalize_label(generated_contour, size))
                 )
+        if self._has_label:
+            self._image_array = get_array_from_slide_region(
+                self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
+            )
 
     def save(self, path: Path):
+        if not self._has_label:
+            return
         self.image.save(path / "images" / f"{self.name}_{self.tile_number}.png")
         (path / "labels" / f"{self.name}_{self.tile_number}.txt").write_text(self.label)

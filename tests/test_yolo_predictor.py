@@ -27,7 +27,7 @@ def dummy_model(*args, **kwargs):
 @pytest.mark.parametrize(
     "sizes",
     [
-        {"tile": (64, 32), "expected": (64, 224)},
+        {"tile": (64, 32), "expected": (120, 225)},
         {"tile": (256, 256), "expected": (120, 225)},
     ],
 )

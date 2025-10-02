@@ -7,8 +7,8 @@ from PIL import Image
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_contours_from_mask
-from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.tile import Region, Tile
+from vetr_ai.data_handler.utils import Instance
 
 from .yolo_utils import (
     flatten_contour,
@@ -44,7 +44,7 @@ class PandaYoloTile(Tile):
 
     @property
     def image(self) -> Image.Image:
-        return Image.fromarray(self._image_array, model="RGB")
+        return Image.fromarray(self._image_array, mode="RGB")
 
     @property
     def label(self):

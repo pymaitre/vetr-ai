@@ -4,3 +4,7 @@ limit: 100
 preview: True
 num_workers: 1
 csv_report_path: "/path/to/report/directory"
+instance: "segmentation"
+tile_type: "PandaYoloTile"
+model: "Yolo"
+preprocessing: "low_res"

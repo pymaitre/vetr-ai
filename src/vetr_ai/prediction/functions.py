@@ -33,11 +33,12 @@ def highlight_tissue(model, slide: OpenSlide, coordinates: list[tuple[int, int, 
             results = model(tile)
         if results[0].masks:
             mask = np.zeros_like(tile)
-            for cont in results[0].masks.xy:
-                filled_indices_x, filled_indices_y = polygon(
-                    cont[:, 0], cont[:, 1], shape=mask.shape[:2]
-                )
-                mask[filled_indices_y, filled_indices_x, 1] = 255
+            for r in results:
+                for cont in r.masks.xy:
+                    filled_indices_x, filled_indices_y = polygon(
+                        cont[:, 0], cont[:, 1], shape=mask.shape[:2]
+                    )
+                    mask[filled_indices_y, filled_indices_x, 1] = 255
             mask = mask / 2 + tile / 2
             yield mask.astype(np.uint8)
         else:
