@@ -37,7 +37,7 @@ def predict(conf: Optional[dict] = None, prediction_function: Optional[Callable]
 
 def segmentation_predict(conf: Optional[dict] = None):
     if conf is None:
-        arguments = parse_args()
+        arguments = parse_args("-y", "--yaml", "File containing parameters used by the script")
         yaml_path = arguments.yaml
         conf = yaml.safe_load(yaml_path.read_text())
 
