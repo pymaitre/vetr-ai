@@ -10,6 +10,9 @@ import matplotlib.pyplot as plt
 import geopandas as gpd
 from shapely.affinity import scale
 import matplotlib.patches as mpatches
+import logging
+logger = logging.getLogger(__name__)
+
 
 def load_geojson_geometry(geojson_path: str):
     """
@@ -24,7 +27,7 @@ def load_geojson_geometry(geojson_path: str):
     geo_df = gpd.read_file(p)
 
     if geo_df.empty:
-        print("Warning: no geometries found in the .geojson, returning None.")
+        logger.warning("Warning: no geometries found in the .geojson, returning None.")
         return None
     geometries = geo_df["geometry"].values.tolist()
     if len(geometries) == 0:
