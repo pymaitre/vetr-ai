@@ -1,26 +1,7 @@
 """Validate panda dataset."""
 
-import argparse
-from pathlib import Path
-
 from vetr_ai.dataset import validate_dataset
-
-
-def parse_args(args=None):
-    """
-    Parse command line arguments.
-
-    :param args: arguments
-    :return: None
-    """
-    arg_parser = argparse.ArgumentParser(__doc__)
-    arg_parser.add_argument(
-        "-p",
-        "--dataset-path",
-        help="Path containing the panda dataset",
-        type=Path,
-    )
-    return arg_parser.parse_args(args)
+from vetr_ai.utils import parse_args
 
 
 def main():
@@ -34,7 +15,7 @@ def main():
             - train_label_masks/
     Invalid patients might be missing labels.
     """
-    arguments = parse_args()
+    arguments = parse_args("-p", "--dataset-path", "Path containing the panda dataset")
     dataset_path = arguments.dataset_path
     validate_dataset(dataset_path)
 

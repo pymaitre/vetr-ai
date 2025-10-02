@@ -1,14 +1,13 @@
+import csv
 from pathlib import Path
 
-import numpy as np
-from openslide import open_slide
-import pandas as pd
-from PIL import Image
-import PIL
-from tqdm import tqdm
-import csv
-from vetr_ai.contours import *
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import PIL
+from openslide import open_slide
+from PIL import Image
+from tqdm import tqdm
 
 
 def read_train_csv(dataset_path: Path) -> pd.DataFrame:
@@ -81,6 +80,7 @@ def validate_dataset(dataset_path: Path):
     valid_dataset.to_csv(dataset_path / "valid_train.csv", index=False)
     invalid_dataset.to_csv(dataset_path / "error_train.csv", index=False)
 
+
 def check_number_tissues(labels_path: Path):
     """
     Take as input the label folder path,
@@ -103,12 +103,15 @@ def check_number_tissues(labels_path: Path):
 
     print(f"CSV saved to: {output_csv_path}")
 
+
 # Example usage
 file_path = Path("/media/data_disk/tiling_mrxs/train_images/labels/-_17-8-2023_09-17-47_48016.txt")
 
+
 def polygon_area(coords):
     x, y = zip(*coords)
-    return 0.5 * abs(sum(x[i]*y[i+1] - x[i+1]*y[i] for i in range(-1, len(coords)-1)))
+    return 0.5 * abs(sum(x[i] * y[i + 1] - x[i + 1] * y[i] for i in range(-1, len(coords) - 1)))
+
 
 def parse_line_area(line):
     try:
@@ -126,14 +129,15 @@ def parse_line_area(line):
     points = list(zip(coords[::2], coords[1::2]))
     return polygon_area(points)
 
-def analyze_tissues_in_folder(folder_path, output_csv='./tissue_stats.csv'):
+
+def analyze_tissues_in_folder(folder_path, output_csv="./tissue_stats.csv"):
     folder = Path(folder_path)
     results = []
-    counter = 0 
-    for txt_file in folder.glob('*.txt'):
-        counter +=1
-        with open(txt_file, 'r') as f:
-            lines = [line for line in f if line.strip().startswith('0')]
+    counter = 0
+    for txt_file in folder.glob("*.txt"):
+        counter += 1
+        with open(txt_file, "r") as f:
+            lines = [line for line in f if line.strip().startswith("0")]
             areas = [parse_line_area(line) for line in lines]
 
         if not areas:
@@ -141,28 +145,30 @@ def analyze_tissues_in_folder(folder_path, output_csv='./tissue_stats.csv'):
 
         patient_id = txt_file.stem
         result = {
-            'patient_id': patient_id,
-            'n_tissues': len(areas),
-            'mean_area': sum(areas) / len(areas),
-            'min_area': min(areas),
-            'max_area': max(areas)
+            "patient_id": patient_id,
+            "n_tissues": len(areas),
+            "mean_area": sum(areas) / len(areas),
+            "min_area": min(areas),
+            "max_area": max(areas),
         }
         print(counter)
         results.append(result)
 
     # Write results to CSV
-    with open(output_csv, 'w', newline='') as csvfile:
-        fieldnames = ['patient_id', 'n_tissues', 'mean_area', 'min_area', 'max_area']
+    with open(output_csv, "w", newline="") as csvfile:
+        fieldnames = ["patient_id", "n_tissues", "mean_area", "min_area", "max_area"]
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(results)
 
     print(f"Results written to {output_csv}")
 
-import matplotlib.pyplot as plt
+
 import matplotlib.patches as patches
-from PIL import Image
+import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
+
 
 def check_label(dataset_path: str, patient_id: str):
     """
@@ -189,20 +195,21 @@ def check_label(dataset_path: str, patient_id: str):
             y_coords = [coords[i] * img_height for i in range(1, len(coords), 2)]
 
             # Draw the polygon
-            polygon = patches.Polygon(xy=list(zip(x_coords, y_coords)),
-                                      closed=True,
-                                      fill=False,
-                                      edgecolor='red',
-                                      linewidth=2,
-                                      label=f"Class {class_id}")
+            polygon = patches.Polygon(
+                xy=list(zip(x_coords, y_coords)),
+                closed=True,
+                fill=False,
+                edgecolor="red",
+                linewidth=2,
+                label=f"Class {class_id}",
+            )
             ax.add_patch(polygon)
     save_path = "./test.png"
-    plt.savefig(save_path, bbox_inches='tight', pad_inches=0)
+    plt.savefig(save_path, bbox_inches="tight", pad_inches=0)
     print(f"Saved to {save_path}")
-    ax.axis('off')
+    ax.axis("off")
     plt.show()
 
- 
 
-#analyze_tissues_in_folder("/media/data_disk/tiling_mrxs/train_images/labels")
-check_label("/media/data_disk/tiling_mrxs/train_images","-_17-8-2023_09-17-47_46599")
+# analyze_tissues_in_folder("/media/data_disk/tiling_mrxs/train_images/labels")
+check_label("/media/data_disk/tiling_mrxs/train_images", "-_17-8-2023_09-17-47_46599")

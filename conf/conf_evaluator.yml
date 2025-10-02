@@ -1,0 +1,4 @@
+path_gt: "path/to/mask_gt.tiff"
+path_predicted: "path/to/mask_predicted.geojson"
+path_original: "path/to/original_image.tiff"
+path_output: "path/to/save_plots.png"

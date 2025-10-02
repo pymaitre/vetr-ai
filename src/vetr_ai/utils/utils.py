@@ -1,13 +1,33 @@
-import shutil
-import numpy as np
-from pathlib import Path
+import argparse
 import os
-from tqdm import tqdm
+import shutil
+from pathlib import Path
 from random import shuffle
+
 import cv2
-import pandas as pd
-from openslide import open_slide
+import numpy as np
 from tqdm import tqdm
+
+
+def parse_args(flag: str, action: str, help: str, args=None):
+    """
+    Parse command line arguments.
+    :param flag: flag to pass
+    :param action: action to pass
+    :param help: help to pass
+    :param args: arguments
+    :return: None
+    """
+    arg_parser = argparse.ArgumentParser(__doc__)
+    arg_parser.add_argument(
+        flag,
+        action,
+        help=help,
+        type=Path,
+    )
+
+    return arg_parser.parse_args(args)
+
 
 def clean_cache(out_dir: Path):
     """
@@ -18,18 +38,24 @@ def clean_cache(out_dir: Path):
     """
     shutil.rmtree(out_dir, ignore_errors=True)
 
+
 def create_cache_directory(output_path: Path, dir_name: str, preview: bool):
     cache_image_dir = output_path / dir_name
     cache_image_dir.mkdir(exist_ok=True, parents=True)
     (cache_image_dir / "images").mkdir(exist_ok=True)
     (cache_image_dir / "labels").mkdir(exist_ok=True)
     if preview:
-         (cache_image_dir / "bboxes").mkdir(exist_ok=True)
-         (cache_image_dir / "seg").mkdir(exist_ok=True)
+        (cache_image_dir / "bboxes").mkdir(exist_ok=True)
+        (cache_image_dir / "seg").mkdir(exist_ok=True)
     return cache_image_dir
 
 
-def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: float = 0.3, neighborhood_size: int = 1):
+def find_tissue(
+    label: np.ndarray,
+    image_size: tuple[int, int],
+    percentage: float = 0.3,
+    neighborhood_size: int = 1,
+):
     """
     Return the coordinates for a tile with enough tissue starting from the label of PANDA dataset.
     This version only checks the tile centered on the non-zero pixel and its neighboring tiles.
@@ -44,13 +70,15 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
     :type neighborhood_size: int
     """
     tile_width, tile_height = image_size
-    mask_width,mask_height  = label.shape
+    mask_width, mask_height = label.shape
     total_pixels = tile_width * tile_height
     required_non_zero_pixels = int(percentage * total_pixels)
 
     non_zero_coords = np.column_stack(np.nonzero(label))  # (y, x) coordinates of non-zero pixels
     shuffle(non_zero_coords)
-    progress_bar = tqdm(total=len(non_zero_coords), desc="Searching for tile", ncols=100, unit=" pixel")
+    progress_bar = tqdm(
+        total=len(non_zero_coords), desc="Searching for tile", ncols=100, unit=" pixel"
+    )
 
     for y, x in non_zero_coords:
         # Check the tile centered at the current non-zero pixel and its neighboring tiles
@@ -59,20 +87,20 @@ def find_tissue(label: np.ndarray, image_size: tuple[int, int], percentage: floa
                 # Calculate the coordinates of the current neighboring tile
                 ty = y + dy - tile_height // 2
                 tx = x + dx - tile_width // 2
-                
+
                 if 0 <= ty <= mask_height - tile_height and 0 <= tx <= mask_width - tile_width:
-                    tile = label[tx:tx + tile_width,ty:ty + tile_height]
+                    tile = label[tx : tx + tile_width, ty : ty + tile_height]
                     non_zero_count = np.count_nonzero(tile)
 
-                   
                     if non_zero_count >= required_non_zero_pixels:
-                        progress_bar.close()  
-                        return (tx, ty)  
+                        progress_bar.close()
+                        return (tx, ty)
 
-        progress_bar.update(1) 
+        progress_bar.update(1)
 
-    progress_bar.close() 
+    progress_bar.close()
     return None  # Return None if no tile meets the threshold
+
 
 def find_missing_files(folder1: str, folder2: str):
     """
@@ -83,8 +111,16 @@ def find_missing_files(folder1: str, folder2: str):
     :type output_path: str
 
     """
-    files1 = {os.path.splitext(f)[0] for f in os.listdir(folder1) if os.path.isfile(os.path.join(folder1, f))}
-    files2 = {os.path.splitext(f)[0] for f in os.listdir(folder2) if os.path.isfile(os.path.join(folder2, f))}
+    files1 = {
+        os.path.splitext(f)[0]
+        for f in os.listdir(folder1)
+        if os.path.isfile(os.path.join(folder1, f))
+    }
+    files2 = {
+        os.path.splitext(f)[0]
+        for f in os.listdir(folder2)
+        if os.path.isfile(os.path.join(folder2, f))
+    }
 
     missing_in_folder1 = files2 - files1
     missing_in_folder2 = files1 - files2
@@ -103,13 +139,14 @@ def find_missing_files(folder1: str, folder2: str):
     else:
         print("No files are missing in folder2.")
 
+
 def find_quarter(label: np.ndarray) -> tuple[tuple[int, int], tuple[int, int]]:
     """
     Returns the quarter of the label image with the most tissue.
-    
+
     The image is divided into four quarters, and the function returns the origin
     (top-left corner) and size (width, height) of the quarter.
-    
+
     :param label: 2D numpy array representing the labeled image.
     :type label: np.ndarray
     :return: A tuple containing:
@@ -117,39 +154,40 @@ def find_quarter(label: np.ndarray) -> tuple[tuple[int, int], tuple[int, int]]:
         - The size (width, height) of the quarter.
     :rtype: tuple[tuple[int, int], tuple[int, int]]
     """
-    
+
     label_width, label_height = label.shape
     # Handle odd dimensions by rounding the quarter sizes
-    quarter_width = (label_width + 1) // 2 
-    quarter_height = (label_height + 1) // 2  
+    quarter_width = (label_width + 1) // 2
+    quarter_height = (label_height + 1) // 2
 
     quarter_coords = [
-        (0, 0), 
-        (0, quarter_height), 
-        (quarter_width, 0),  
-        (quarter_width, quarter_height)
+        (0, 0),
+        (0, quarter_height),
+        (quarter_width, 0),
+        (quarter_width, quarter_height),
     ]
-    
+
     tissue_counts = [
-        np.count_nonzero(label[0:quarter_width, 0:quarter_height]),  
-        np.count_nonzero(label[0:quarter_width, quarter_height:]),  
-        np.count_nonzero(label[quarter_width:, 0:quarter_height]), 
-        np.count_nonzero(label[quarter_width:, quarter_height:])
+        np.count_nonzero(label[0:quarter_width, 0:quarter_height]),
+        np.count_nonzero(label[0:quarter_width, quarter_height:]),
+        np.count_nonzero(label[quarter_width:, 0:quarter_height]),
+        np.count_nonzero(label[quarter_width:, quarter_height:]),
     ]
-    
+
     # Find the index of the quarter with the most tissue
     max_tissue_index = np.argmax(tissue_counts)
-    
+
     return quarter_coords[max_tissue_index], (quarter_width, quarter_height)
+
 
 def check_bbox(image: np.ndarray, threshold=0.90) -> bool:
     """
-    Check if the image has enough tissue pixels to consider it as a valid bbox. 
-    
+    Check if the image has enough tissue pixels to consider it as a valid bbox.
+
     :param image: 2D numpy array representing the labeled image.
-    :type image: np.ndarray 
+    :type image: np.ndarray
     :param threshold: Percentage of tissue pixel to consider as threshold.
-    :type threshold: float 
+    :type threshold: float
     :return: A boolean value:
         - True if there are enough pixels (more than threshold percent of the total pixels).
         - False otherwise.

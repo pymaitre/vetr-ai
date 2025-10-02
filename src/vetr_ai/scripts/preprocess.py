@@ -1,5 +1,4 @@
 import argparse
-import time
 from pathlib import Path
 from typing import Optional, Type
 
@@ -13,6 +12,7 @@ from vetr_ai.data_handler.preprocessing import (
 )
 from vetr_ai.data_handler.tile import HsrYoloTile, PandaYoloTile, Tile
 from vetr_ai.data_handler.yolo_handler import BaseDataHandler, YoloDataHandler
+from vetr_ai.utils import argparse
 
 
 def instance_from_str(instance_name: str) -> Instance:
@@ -48,14 +48,7 @@ def preprocessor_from_str(preprocessor_name: str) -> dataset_processing_signatur
 
 def preprocess(conf: Optional[dict] = None):
     if conf is None:
-        parser = argparse.ArgumentParser()
-        parser.add_argument(
-            "-y",
-            "--yaml",
-            help="File containing constant parameters used by the script",
-            type=Path,
-        )
-        args = parser.parse_args()
+        args = argparse("-y", "--yaml", "File containing constant parameters used by the script")
         yaml_file_path = args.yaml
         conf = yaml.safe_load(yaml_file_path.read_text())
     dataset_path = Path(conf["datasetPath"])
@@ -70,6 +63,4 @@ def preprocess(conf: Optional[dict] = None):
 
 
 if __name__ == "__main__":
-    start = time.time()
     preprocess()
-    print(f"> {time.time() - start:.2f}s")
