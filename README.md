@@ -1,8 +1,9 @@
 <p align="center">
-  <!-- Update the path/filename as needed -->
-  <img src="media/logo_pink.png" alt="Vetr-AI Logo" width="320">
+  <img src="media/logo_pink.png" alt="Vetr-AI Logo" width="320"><br>
+  <align="center"><em>A python library to process Whole Slide Images </em>
 </p>
-<p align="center"><em>A python library to process Whole Slide Images </em></p>
+
+
 
 ---
 
