@@ -20,10 +20,12 @@
 ---
 
 ## Overview
-**Vetr-AI** is a Python library for **processing, analyzing, and preparing Whole Slide Images (WSIs)** in **digital pathology**.  
+**Vetr-AI** is a Python library for **processing, analyzing, and preparing Whole Slide Images (WSIs)** in **digital pathology**.
 It offers fast I/O, reliable preprocessing utilities, and **YOLO-ready** tissue segmentation, making it a solid foundation for AI workflows on histology slides.
 
 Use it as a **general-purpose WSI toolkit** or as a **modular API** inside research pipelines and applications.
+
+***Disclaimer***: this is a work in progess, changes to the whole structure can occour in any moment and documentation can still need to be updated.
 
 ---
 
@@ -40,28 +42,65 @@ Every module focuses on a specific task, from data handling to inference and eva
 - **vetr_ai.tiff_writer**: utilities for writing segmentation results back into .tiff format using OpenSlide and native C++ TIFF bindings.
 - **vetr_ai.utils**: miscellaneous helper and utility functions used across the library.
 
+Inside each folder you can find the relative readme for further documentation
+
 ---
 
 ## Requirements
+**Prerequisite (recommended):** Install [OpenSlide](https://openslide.org/).
+> - macOS: `brew install openslide`
+> - Ubuntu/Debian: `sudo apt-get install openslide-tools`
+> - Python binding: `pip install openslide-python`
+
+Python 3.10 in needed, all the required libraries used are listed in `pyproject.toml`
 
 ---
 
 ## Installation
-
+```bash
+# Clone the repository or download it
+git clone git@github.com:pymaitre/vetr-ai.git
+# Open the repository
+cd vetr-ai
+# Create and/or activate the venv
+# Install the library
+pip install -e .
+```
 ---
 
 ## Quick start
+There are two possibilities on how to use this library.
+
+1. Use the main scripts located in `/scripts`. <br>
+  This is an example on how to run prediction for a slide
+  ```bash
+  python src/vetr_ai/scripts/predict.py --yaml conf/inference.yml
+  ```
+
+2. Alternatively, if you have good programming skills, you can use this library as API for your projects.
+
 
 ---
 
 ## Contributing
+You can run the test suite with:
 
----
+```bash
+pytest tests
+```
+We welcome contributions :)
+- Open an issue for bug reports, feature requests, or discussions.
+- Submit a pull request if you’d like to propose changes or improvements.
 
-## License
+Please follow existing coding style and include tests for new features when possible.
+
 
 ---
 
 ## Acknowledgement
+
+This library has been developed by MP-DREAM GROUP, San Raffaele Hospital.
+Main contributors are [Gabriele Palazzo](https://github.com/GabrielePalazzo) and [Giuseppe Ricciardi](https://github.com/GRicciardi00).
+
 
 ---
