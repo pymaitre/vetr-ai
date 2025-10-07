@@ -1,5 +1,6 @@
 vetr\_ai.data\_handler
 ==============================
+This module defines the core dataset structures and classes used throughout the library.
 
 Subpackages
 -----------

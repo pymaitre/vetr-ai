@@ -1,5 +1,6 @@
 vetr\_ai.prediction
 ===========================
+This module includes high-level functions to run inference tile-by-tile across whole slide images efficiently.
 
 Submodules
 ----------

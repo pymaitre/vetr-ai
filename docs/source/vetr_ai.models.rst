@@ -1,5 +1,6 @@
 vetr\_ai.models
 =======================
+This modules contains model wrappers and utilities for AI-based segmentation; currently supports YOLOv11.
 
 Submodules
 ----------

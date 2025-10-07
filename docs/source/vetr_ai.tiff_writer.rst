@@ -1,5 +1,6 @@
 vetr\_ai.tiff\_writer
 =============================
+This module contains utilities for writing segmentation results back into .tiff format using OpenSlide and native C++ TIFF bindings.
 
 Submodules
 ----------

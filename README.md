@@ -69,6 +69,16 @@ cd vetr-ai
 # Install the library
 pip install -e .
 ```
+
+**Highly recommended**: to compile the documentation locally
+```bash
+# Open docs folder
+cd docs
+# Compile in html folder
+make -html
+```
+Now you can access it by opening on your browser `docs/build/html/index.html`
+
 ---
 
 ## Quick start

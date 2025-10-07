@@ -1,5 +1,6 @@
 vetr\_ai.dataHandler
 ============================
+This module implements dataset handlers that manage data loading, preprocessing, and organization for different AI models.
 
 Submodules
 ----------

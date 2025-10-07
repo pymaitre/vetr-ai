@@ -1,5 +1,6 @@
 vetr\_ai.utils
 ======================
+Miscellaneous helper and utility functions used across the library.
 
 Submodules
 ----------
