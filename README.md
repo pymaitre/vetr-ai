@@ -47,6 +47,10 @@ Inside each folder you can find the relative readme for further documentation
 ---
 
 ## Requirements
+
+This library has been developed and tested only on Linux systems. <br>
+If you are on windows use [WSL](https://learn.microsoft.com/it-it/windows/wsl/install)
+
 **Prerequisite (recommended):** Install [OpenSlide](https://openslide.org/).
 > - macOS: `brew install openslide`
 > - Ubuntu/Debian: `sudo apt-get install openslide-tools`
