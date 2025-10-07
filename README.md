@@ -97,6 +97,7 @@ We welcome contributions :)
 
 Please follow existing coding style and include tests for new features when possible.
 
+Before opening a PR be careful to don't change the already existent default config files, and useless file (e.g. `.DS_Store`)
 
 ---
 

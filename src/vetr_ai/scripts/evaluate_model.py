@@ -5,6 +5,10 @@ from vetr_ai.utils import parse_args
 
 
 def evaluate():
+    """
+    Run evaluator to calculate DICE, IOU between the segmentation prediction and ground truth mask.
+    It also save the plot of the overlay, a .yml config definition is located in "conf/conf_evaluator.yml"
+    """
     arguments = parse_args("-y", "--yaml", "Path containing the config for evaluation")
     yaml_path = arguments.yaml
     conf = yaml.safe_load(yaml_path.read_text())
