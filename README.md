@@ -100,6 +100,7 @@ Please follow existing coding style and include tests for new features when poss
 ## Acknowledgement
 
 This library has been developed by MP-DREAM GROUP, San Raffaele Hospital.
+
 Main contributors are [Gabriele Palazzo](https://github.com/GabrielePalazzo) and [Giuseppe Ricciardi](https://github.com/GRicciardi00).
 
 
