@@ -52,7 +52,7 @@ Inside each folder you can find the relative readme for further documentation
 > - Ubuntu/Debian: `sudo apt-get install openslide-tools`
 > - Python binding: `pip install openslide-python`
 
-Python 3.10 in needed, all the required libraries used are listed in `pyproject.toml`
+Python 3.10 in needed, all the required libraries are listed in `pyproject.toml`
 
 ---
 
