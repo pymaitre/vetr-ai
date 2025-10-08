@@ -72,6 +72,7 @@ pip install -e .
 
 **Highly recommended**: to compile the documentation locally
 ```bash
+# If you have installed everything on your .venv be sure to have activated it!
 # Open docs folder
 cd docs
 # Compile in html folder

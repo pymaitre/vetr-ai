@@ -11,7 +11,9 @@ Welcome to VetrAI documentation!
 **Vetr-AI** is a Python library for processing, analyzing, and preparing **Whole Slide Images** (WSIs) in digital pathology.
 It offers fast I/O, reliable preprocessing utilities, and YOLO-ready tissue segmentation, making it a solid foundation for AI workflows on histology slides.
 
-**Disclaimer**: this is a work in progess, changes to the whole structure can occour in any moment and documentation can still need to be updated.
+.. attention::
+
+This project is a work in progress: the overall structure may change at any time, and parts of the documentation may still require updates.
 
 Getting started
 ---------------
