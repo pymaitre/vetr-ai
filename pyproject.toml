@@ -1,28 +1,36 @@
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
 [project]
-name = "vetr_ai"
-version = "0.0.1"
+name = "vetr-ai"
+version = "0.1.0"
+description = "A package for WSI analysis"
+readme = "README.md"
+requires-python = ">=3.12"
 dependencies = [
-    "matplotlib",
-    "numpy",
-    "openslide-python",
-    "pillow",
-    "scikit-image",
-    "tifffile",
-    "pandas",
-    "torch",
-    "tqdm",
-    "opencv-python",
-    "pyyaml",
-    "imagecodecs",
-    "requests",
-    "shapely",
-    "geopandas"
+    "geopandas>=1.1.1",
+    "matplotlib>=3.10.7",
+    "numpy>=2.3.3",
+    "opencv-python>=4.11.0.86",
+    "openslide-python>=1.4.2",
+    "pandas>=2.3.3",
+    "pillow>=11.3.0",
+    "pyyaml>=6.0.3",
+    "scikit-image>=0.25.2",
+    "shapely>=2.1.2",
+    "tifffile>=2025.10.4",
+    "tqdm>=4.67.1",
+    "ultralytics>=8.3.208",
 ]
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "sphinx>=8.2.3",
+    "sphinx-rtd-theme>=3.0.2",
+    "pre-commit>=3.8.0"
+]
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools.package-dir]
+"" = "src"
 
-[tool.pytest.ini_options]
-testpaths = [
-    "tests",
-]
+[tool.setuptools.packages.find]
+where = ["src"]
