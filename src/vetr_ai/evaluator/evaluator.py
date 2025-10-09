@@ -63,7 +63,7 @@ class Evaluator:
             raise ValueError("Invalid ground truth mask format")
         self.poly_pred = load_geojson_geometry(mask_pred)
         self.dice = None
-        self.iou = 0.0
+        self.iou = None
         self._csv_path = CSV_path
 
     def __repr__(self):
