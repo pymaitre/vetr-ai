@@ -45,11 +45,7 @@ class Evaluator:
     Args:
         mask_gt (string): path to Ground truth mask.
         mask_pred (string): path to predicted mask.
-        dice (float): DICE coefficient score.
-        iou (float): Intersection over Union score.
-        w (int): Width of the ground truth slide.
-        h (int): Height of the ground truth slide.
-        _csv_path (Path or None): Optional path to save evaluation metrics.
+        CSV_path (Path or None): Optional path to save evaluation metrics.
     """
 
     def __init__(self, mask_gt: str, mask_pred: str, CSV_path: Path = None):
