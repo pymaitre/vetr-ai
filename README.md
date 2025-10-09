@@ -52,7 +52,7 @@ This library has been developed and tested only on Linux systems, if you are on 
 
 **Prerequisite (recommended):** Install [OpenSlide](https://openslide.org/).
 > - macOS: `brew install openslide`
-> - Ubuntu/Debian: `sudo apt-get install openslide-tools`
+> - Ubuntu/Debian: `sudo apt install openslide-tools`
 > - Python binding: `pip install openslide-python`
 
 Python 3.10 in needed, all the required libraries are listed in `pyproject.toml`
