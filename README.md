@@ -76,7 +76,7 @@ pip install -e .
 # Open docs folder
 cd docs
 # Compile in html folder
-make -html
+make html
 ```
 Now you can access it by opening on your browser `docs/build/html/index.html`
 
