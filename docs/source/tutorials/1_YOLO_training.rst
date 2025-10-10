@@ -82,6 +82,10 @@ Run ``preprocess.py``:
 
    python src/vetr_ai/scripts/preprocess.py --yaml "conf/conf_dataHandler.yml"
 
+.. attention::
+
+   To look at what each parameter defined in ``conf_dataHandler.yml`` please check the ``readme.md`` in ``src/vetr_ai/scripts/readme.md``.
+
 Run training
 ------------
 

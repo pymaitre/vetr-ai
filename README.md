@@ -55,7 +55,7 @@ This library has been developed and tested only on Linux systems, if you are on 
 > - Ubuntu/Debian: `sudo apt install openslide-tools`
 > - Python binding: `pip install openslide-python`
 
-Python 3.12 or newer is needed, all the required libraries are listed in `pyproject.toml`
+Python 3.10 or newer is needed, all the required libraries are listed in `pyproject.toml`
 
 ---
 
@@ -71,8 +71,8 @@ pip install uv
 ```
 After you have already installed uv, you can clone this repository and create the [venv](https://www.w3schools.com/python/python_virtualenv.asp)
 ```bash
-# Clone the repository or download it
-git clone git@github.com:pymaitre/vetr-ai.git
+# Clone the repository through https or SSH / download it if you don't want to contribute
+git clone https://github.com/pymaitre/vetr-ai.git
 # Open the repository
 cd vetr-ai
 uv venv
