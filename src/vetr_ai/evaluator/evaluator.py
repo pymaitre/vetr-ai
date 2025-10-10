@@ -43,21 +43,23 @@ class Evaluator:
     Intersection over Union (IoU) and DICE coefficient.
 
     Args:
-        poly_gt (shapely.geometry.BaseGeometry): Ground truth polygon/multipolygon geometry.
-        poly_pred (shapely.geometry.BaseGeometry): Predicted polygon/multipolygon geometry.
-        dice (float): DICE coefficient score.
-        iou (float): Intersection over Union score.
-        w (int): Width of the ground truth slide.
-        h (int): Height of the ground truth slide.
-        _csv_path (Path or None): Optional path to save evaluation metrics.
+        mask_gt (string): path to Ground truth mask.
+        mask_pred (string): path to predicted mask.
+        CSV_path (Path or None): Optional path to save evaluation metrics.
     """
 
     def __init__(self, mask_gt: str, mask_pred: str, CSV_path: Path = None):
-        slide_gt = openslide.open_slide(mask_gt)
-        self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt))
+        _, extension = os.path.splitext(mask_gt)
+        if extension == ".geojson":
+            self.poly_gt = load_geojson_geometry(mask_gt)
+        elif extension == ".tiff":
+            slide_gt = openslide.open_slide(mask_gt)
+            self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt))
+        else:
+            raise ValueError("Invalid ground truth mask format")
         self.poly_pred = load_geojson_geometry(mask_pred)
         self.dice = None
-        self.iou = 0.0
+        self.iou = None
         self._csv_path = CSV_path
 
     def __repr__(self):

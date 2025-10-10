@@ -1,0 +1,4 @@
+path_conf_dataset: "path/to/conf_datasetYOLO.yml"
+path_weights: "path/to/yolo_weights.pt"
+epochs: 250
+img_size: 640

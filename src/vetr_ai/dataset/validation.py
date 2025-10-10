@@ -212,4 +212,3 @@ def check_label(dataset_path: str, patient_id: str):
 
 
 # analyze_tissues_in_folder("/media/data_disk/tiling_mrxs/train_images/labels")
-check_label("/media/data_disk/tiling_mrxs/train_images", "-_17-8-2023_09-17-47_46599")

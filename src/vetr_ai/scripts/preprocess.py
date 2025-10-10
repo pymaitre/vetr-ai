@@ -47,6 +47,12 @@ def preprocessor_from_str(preprocessor_name: str) -> dataset_processing_signatur
 
 
 def preprocess(conf: Optional[dict] = None):
+    """
+    This function prepares a dataset formatted in either the **HSR** or **PANDA** style
+    to be used for model training (e.g., YOLO-based segmentation or detection models).
+    It handles dataset splitting, tiling, and preprocessing according to the configuration
+    defined in a YAML file (to be modified at /source/conf_dataHandler.yml).
+    """
     if conf is None:
         args = argparse("-y", "--yaml", "File containing constant parameters used by the script")
         yaml_file_path = args.yaml
