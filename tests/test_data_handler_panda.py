@@ -2,7 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from utils import get_random_contour
+from .utils import get_random_contour
 
 from vetr_ai.data_handler.utils import Instance
 from vetr_ai.data_handler.yolo_handler import YoloDataHandler
