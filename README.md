@@ -71,7 +71,7 @@ pip install uv
 ```
 After you have already installed uv, you can clone this repository and create the [venv](https://www.w3schools.com/python/python_virtualenv.asp)
 ```bash
-# Clone the repository through https or SSH / download it if you don't want to contribute
+# Clone the repository through https or SSH
 git clone https://github.com/pymaitre/vetr-ai.git
 # Open the repository
 cd vetr-ai
