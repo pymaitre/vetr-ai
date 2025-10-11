@@ -80,7 +80,7 @@ The config yaml file is located in `conf/conf_inference.yml`, you need to set th
 | output_file_path               |  Where to save .geojson segmentation mask                          | string |
 
 ## `evaluate_model.py`
-Evaluates segmentation performance against ground truth (currently `.tiff` masks supported), computing metrics such as **IoU** and **Dice** and summarizing results.
+Evaluates segmentation performance against ground truth (currently `.tiff` and `.geojson` masks supported), computing metrics such as **IoU** and **Dice** and summarizing results.
 To run it:
 ```bash
 python src/vetr_ai/scripts/evaluate_model.py --yaml "conf/conf_evaluator.yml"
