@@ -9,7 +9,7 @@ VetrAI relies on python 3.10 or newer, all external packages are listed into `py
 
 .. attention::
 
-   At the current state the library has been tested only on linux-based system (included MacOS).
+   At the current state the library has been tested only on linux-based system (and MacOS).
    If you are a windows user is recommended to use WSL.
 
 .. toctree::
