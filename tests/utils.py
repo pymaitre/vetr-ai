@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 from openslide import OpenSlide, open_slide
 
 TEST_IMAGES_DIR = Path(__file__).parent / "contours"

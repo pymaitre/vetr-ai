@@ -2,15 +2,16 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from .utils import get_random_contour
 
-from vetr_ai.data_handler.utils import Instance
-from vetr_ai.data_handler.yolo_handler import YoloDataHandler
-from vetr_ai.dataHandler.panda_datahandler import (
+from vetr_ai.data_handler.tile.yolo_utils import (
     get_bounding_box_from_contour,
     normalize_label,
     yolo_label,
 )
+from vetr_ai.data_handler.utils import Instance
+from vetr_ai.data_handler.yolo_handler import YoloDataHandler
+
+from .utils import get_random_contour
 
 
 def test_get_bounding_box_from_contour():
