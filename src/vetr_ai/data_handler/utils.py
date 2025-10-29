@@ -4,5 +4,9 @@ from enum import Enum, auto
 
 
 class Instance(Enum):
+    """Supported model output types."""
+
     detection = auto()
+    """Generate bounding boxes for detected objects."""
     segmentation = auto()
+    """Segment detected objects."""
