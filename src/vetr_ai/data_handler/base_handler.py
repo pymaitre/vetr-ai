@@ -13,6 +13,8 @@ from .utils import Instance
 
 
 class BaseDataHandler(ABC):
+    """Handler to export data from different datasets to YOLO training format."""
+
     def __init__(
         self,
         input_data_directory: Path,
@@ -24,41 +26,51 @@ class BaseDataHandler(ABC):
         output_size: tuple[int, int] = (1280, 1280),
         tile_type: Type[Tile] = Tile,
     ):
+        self.input_data_directory: Path = input_data_directory
+        "Path to the training folder of the Dataset."
+        self.output_path: Path = output_path
+        "Path to output folder which will be used as input for model training."
+        self.num_workers: int = num_workers
+        "Number of threads used during processing."
+        self.df: pd.DataFrame = pd.read_csv(
+            self.input_data_directory / train_filename, index_col=0
+        ).iloc[:limit]
+        """Dataset containing slides to be processed (users can set an upper limit)."""
+        self.instance: Instance = instance
+        "Model instance (detection/segmentation)."
+        self.output_size: tuple[int, int] = output_size
+        """Size of the output tiles (width, height)."""
+        self.tile_type: Type[Tile] = tile_type
         """
-        Handler to export data from PANDA dataset to YOLO training format
+        Type of tile used when generating the dataset.
 
-        :param input_data_directory: path to the training folder to the Dataset.
-        :type input_path: pathlib.Path
-        :param output_path: path to output folder which will be used as input for the model.
-        :type output_path: pathlib.Path
-        :param instance: Model instance (detection/segmentation).
-        :type instance: Instance
-        :param limit: number of patients considered for the creation of the dataset.
-        :type limit: int
-        :param num_workers: number of threads used during processing.
-        :type num_workers: int
-        :param train_filename: Name of the csv file containing valid images and labels.
-        :type train_filename: str
+        Depending on the dataset structure, different tilt types can
+        be chosen, e.g. when using geojson labels ``GeojsonYoloTile``
+        should be used.
         """
-        self.input_data_directory = input_data_directory
-        self.output_path = output_path
-        self.num_workers = num_workers
-        self.df = pd.read_csv(self.input_data_directory / train_filename, index_col=0).iloc[:limit]
-        self.instance = instance
-        self.output_size = output_size
-        self.tile_type = tile_type
 
     def train_val_split(self, train_ratio: float = 0.8) -> None:
-        self.train_size = int(np.round(len(self.df) * train_ratio))
+        """
+        Split the dataset into train and validation populations.
+
+        Args:
+            train_ratio (float): Ratio of slides to be used for the
+                training dataset.
+        """
+        self.train_size: int = int(np.round(len(self.df) * train_ratio))
+        """Number of slides in the train dataset."""
 
     @property
-    def train_df(self):
+    def train_df(self) -> pd.DataFrame:
+        """Train dataset."""
         return self.df.iloc[: self.train_size]
 
     @property
-    def val_df(self):
+    def val_df(self) -> pd.DataFrame:
+        "Validation dataset."
         return self.df.iloc[self.train_size :]
 
     @abstractmethod
     def create_dataset(self):
+        """Process images and labels and generate a valid train/validation dataset."""
         pass
