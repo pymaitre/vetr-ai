@@ -39,11 +39,9 @@ Getting started
    :caption: Modules
 
    vetr_ai.contours
-   vetr_ai.dataHandler
    vetr_ai.data_handler
    vetr_ai.dataset
    vetr_ai.evaluator
-   vetr_ai.models
    vetr_ai.prediction
    vetr_ai.tiff_writer
    vetr_ai.utils
