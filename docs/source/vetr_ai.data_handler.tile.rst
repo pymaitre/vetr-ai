@@ -20,10 +20,10 @@ vetr\_ai.data\_handler.tile.classes module
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.tile.hsr\_yolo\_tile module
---------------------------------------------------
+vetr\_ai.data\_handler.tile.geojson\_yolo\_tile module
+------------------------------------------------------
 
-.. automodule:: vetr_ai.data_handler.tile.hsr_yolo_tile
+.. automodule:: vetr_ai.data_handler.tile.geojson_yolo_tile
    :members:
    :show-inheritance:
    :undoc-members:
