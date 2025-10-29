@@ -11,10 +11,31 @@ from tqdm import tqdm
 
 
 def read_train_csv(dataset_path: Path) -> pd.DataFrame:
+    """
+    Read the original dataset csv.
+
+    Args:
+        dataset_path (Path): Path of the folder containing the dataset.
+    Returns:
+        pd.DataFrame: Original dataframe containing all patients.
+    """
     return pd.read_csv(dataset_path / "train.csv")
 
 
-def check_slide(slide_path: Path):
+def check_slide(slide_path: Path) -> tuple[bool, bool, tuple[int, int]]:
+    """
+    Check whether the slide is valid or not.
+
+    Invalid slides have missing image/label or generate
+    exceptions when trying to open them with ``openslide``.
+    Args:
+        slide_path (Path): Path of the WSI.
+    Returns:
+        tuple[bool, bool, tuple[int, int]]: A tuple showing:
+            - if the slide is valid.
+            - if the file exists.
+            - the slide size.
+    """
     is_valid = True
     exists = True
     size = np.nan
@@ -31,7 +52,21 @@ def check_slide(slide_path: Path):
     return is_valid, exists, size
 
 
-def split_patients(original_dataset: pd.DataFrame, dataset_path: Path):
+def split_patients(
+    original_dataset: pd.DataFrame, dataset_path: Path
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Split patient slides between valid and invalid.
+
+    Args:
+        original_dataset (pd.DataFrame): Original dataframe
+            containing all patients.
+        dataset_path (Path): Path of the folder containing the dataset.
+    Returns:
+        tuple[pd.DataFrame, pd.DataFrame]: A tuple with:
+            - dataframe containing valid patients with the same structure of the original dataframe.
+            - dataframe containing invalid patients with patient id and information about image/label (if they are present and their size).
+    """
     Image.MAX_IMAGE_PIXELS = None
     valid_patients = []
     invalid_patients = []
@@ -69,11 +104,18 @@ def validate_dataset(dataset_path: Path):
     Validate dataset, separating valid patients from invalid ones.
 
     The dataset has the following folder structure:
-        - dataset_path/
-            - train.csv
-            - train_images/
-            - train_label_masks/
+
+    .. code-block::
+
+        dataset_path/
+            train.csv
+            train_images/
+            train_label_masks/
+
     Invalid patients might be missing labels.
+
+    Args:
+        dataset_path (Path): Path of the folder containing the dataset.
     """
     csv_dataset = read_train_csv(dataset_path)
     valid_dataset, invalid_dataset = split_patients(csv_dataset, dataset_path)
