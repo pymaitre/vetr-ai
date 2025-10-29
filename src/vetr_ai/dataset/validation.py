@@ -1,3 +1,5 @@
+"""Validate datsets, excluding slides with corrupt/missing files."""
+
 import csv
 from pathlib import Path
 
