@@ -19,7 +19,7 @@ from .yolo_utils import (
 )
 
 
-class HsrYoloTile(Tile):
+class GeojsonYoloTile(Tile):
     def __init__(
         self,
         name: str,
