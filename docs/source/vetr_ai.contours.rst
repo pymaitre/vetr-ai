@@ -1,11 +1,10 @@
-vetr\_ai.contours
+vetr\_ai.contours package
 =========================
-This module converts segmentation masks (ground truth or predictions) into GeoJSON format using GeoPandas, enabling visualization in external software such as QuPath.
 
 Submodules
 ----------
 
-vetr\_ai.contours.conversion
+vetr\_ai.contours.conversion module
 -----------------------------------
 
 .. automodule:: vetr_ai.contours.conversion

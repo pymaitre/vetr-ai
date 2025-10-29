@@ -1,11 +1,10 @@
-vetr\_ai.prediction
+vetr\_ai.prediction package
 ===========================
-This module includes high-level functions to run inference tile-by-tile across whole slide images efficiently.
 
 Submodules
 ----------
 
-vetr\_ai.prediction.functions
+vetr\_ai.prediction.functions module
 ------------------------------------
 
 .. automodule:: vetr_ai.prediction.functions
@@ -13,7 +12,7 @@ vetr\_ai.prediction.functions
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.prediction.segmentation\_predictor
+vetr\_ai.prediction.segmentation\_predictor module
 --------------------------------------------------
 
 .. automodule:: vetr_ai.prediction.segmentation_predictor
@@ -21,7 +20,7 @@ vetr\_ai.prediction.segmentation\_predictor
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.prediction.yolo\_predictor
+vetr\_ai.prediction.yolo\_predictor module
 ------------------------------------------
 
 .. automodule:: vetr_ai.prediction.yolo_predictor

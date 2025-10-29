@@ -1,11 +1,10 @@
-vetr\_ai.tiff\_writer
+vetr\_ai.tiff\_writer package
 =============================
-This module contains utilities for writing segmentation results back into .tiff format using OpenSlide and native C++ TIFF bindings.
 
 Submodules
 ----------
 
-vetr\_ai.tiff\_writer.pyramidal\_tiff\_writer
+vetr\_ai.tiff\_writer.pyramidal\_tiff\_writer module
 ----------------------------------------------------
 
 .. automodule:: vetr_ai.tiff_writer.pyramidal_tiff_writer

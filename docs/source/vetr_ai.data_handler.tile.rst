@@ -1,10 +1,10 @@
-vetr\_ai.data\_handler.tile
+vetr\_ai.data\_handler.tile package
 ===================================
 
 Submodules
 ----------
 
-vetr\_ai.data\_handler.tile.base\_tile
+vetr\_ai.data\_handler.tile.base\_tile module
 ---------------------------------------------
 
 .. automodule:: vetr_ai.data_handler.tile.base_tile
@@ -12,7 +12,7 @@ vetr\_ai.data\_handler.tile.base\_tile
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.tile.classes
+vetr\_ai.data\_handler.tile.classes module
 ------------------------------------------
 
 .. automodule:: vetr_ai.data_handler.tile.classes
@@ -20,7 +20,7 @@ vetr\_ai.data\_handler.tile.classes
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.tile.hsr\_yolo\_tile
+vetr\_ai.data\_handler.tile.hsr\_yolo\_tile module
 --------------------------------------------------
 
 .. automodule:: vetr_ai.data_handler.tile.hsr_yolo_tile
@@ -28,7 +28,7 @@ vetr\_ai.data\_handler.tile.hsr\_yolo\_tile
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.tile.panda\_yolo\_tile
+vetr\_ai.data\_handler.tile.panda\_yolo\_tile module
 ----------------------------------------------------
 
 .. automodule:: vetr_ai.data_handler.tile.panda_yolo_tile
@@ -36,7 +36,7 @@ vetr\_ai.data\_handler.tile.panda\_yolo\_tile
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.tile.yolo\_utils
+vetr\_ai.data\_handler.tile.yolo\_utils module
 ----------------------------------------------
 
 .. automodule:: vetr_ai.data_handler.tile.yolo_utils

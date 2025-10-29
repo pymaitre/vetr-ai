@@ -1,10 +1,10 @@
-vetr\_ai.dataset
+vetr\_ai.dataset package
 ========================
 
 Submodules
 ----------
 
-vetr\_ai.dataset.validation
+vetr\_ai.dataset.validation module
 ----------------------------------
 
 .. automodule:: vetr_ai.dataset.validation
