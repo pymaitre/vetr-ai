@@ -1,4 +1,4 @@
-"""Enumeraion of possible label class types."""
+"""Enumeration of possible label class types."""
 
 from enum import Enum
 
