@@ -151,6 +151,6 @@ src/pyramidal_tiff_generator/_deps/
 **/CMakeFiles/
 **/CMakeCache.txt
 **/cmake_install.cmake
-**/Makefile
+src/**/Makefile
 src/pyramidal_tiff_generator/pyramidaltiffwriter
 conf/conf_YoloTraining.yml
