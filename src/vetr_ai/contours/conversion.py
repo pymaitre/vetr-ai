@@ -19,13 +19,14 @@ def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
 
     The mask is padded with zeros for one pixel in each direction
     to close contours at the boundaries.
-    :param mask: Mask array from which to find contours, of shape
-        (image_height, image_width).
-    :type mask: np.ndarray
-    :return: List of closed contours. Each contour is a numpy array
-        of vertices of shape (num_vertices, 2). Each vertex coordinate
-        is in the form (x, y).
-    :rtype: list[np.ndarray]
+
+    Args:
+        mask (np.ndarray): Mask array from which to find contours, of shape
+            (image_height, image_width).
+    Returns:
+        list[np.ndarray]: List of closed contours.
+            Each contour is a numpy array of vertices of shape
+            (num_vertices, 2). Each vertex coordinate is in the form (x, y).
     """
     mask_padding_size = (1, 1)
     polygons = tuple(
@@ -41,6 +42,16 @@ def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
 def get_polygons_from_contours(
     contours: list[np.ndarray],
 ) -> list[Union[shapely.Polygon, shapely.MultiPolygon]]:
+    """
+    Generate a list of polygons from contour perimeters.
+
+    Args:
+        contours (list[np.ndarray]): list of numpy arrays representing
+            each contour perimeter. Each contour is a numpy array of vertices of shape
+            (num_vertices, 2). Each vertex coordinate is in the form (x, y).
+    Returns:
+        list[shapely.Polygon|shapely.MultiPolygon]: List of polygons generated from the contour.
+    """
     contour_polygons = []
     for c in contours:
         poly = shapely.Polygon(c)
@@ -58,6 +69,16 @@ def get_polygons_from_contours(
 
 
 def get_multipolygon_from_contours(contours: list[np.ndarray]) -> shapely.MultiPolygon:
+    """
+    Generate a ``shapely.MultiPolygon`` for a contour.
+
+    Args:
+        contours (list[np.ndarray]): list of numpy arrays representing
+            each contour perimeter. Each contour is a numpy array of vertices of shape
+            (num_vertices, 2). Each vertex coordinate is in the form (x, y).
+    Returns:
+        shapely.MultiPolygon: Multipolygon representing the provided contour.
+    """
     contour_polygons = get_polygons_from_contours(contours)
     contour_union = unary_union(contour_polygons)
     if isinstance(contour_union, shapely.Polygon):
@@ -72,7 +93,21 @@ def get_multipolygon_from_mask_slide(
     origin: tuple[int, int] = (0, 0),
     size: Optional[tuple[int, int]] = None,
 ) -> shapely.MultiPolygon:
-    """Generate contours from an Openslide slide."""
+    """
+    Generate contours from an Openslide slide.
+
+    Args:
+        slide (OpenSlide): Slide representing the segmentation mask.
+        tile_size (int): Size of the sliding tile.
+        threshold (int): Threshold value when selecting the contour.
+            As an example, if 0 segments the background, 1 segments tissue,
+            2 segments tumor, 3 segments high-grade, then ``threshold``
+            should be set to 2 to include both tumor and high-grade tumor.
+        origin (tuple[int, int]): Origin of the region selected (x,y).
+        size (tuple[int, int]): Size of the region selected (width,height).
+    Returns:
+        shapely.MultiPolygon: Multipolygon representing all segmented contours in the tile.
+    """
     contours = []
     if size is None:
         image_size = slide.level_dimensions[0]
@@ -100,7 +135,26 @@ def get_multipolygon_from_mask_array(
     origin: tuple[int, int] = (0, 0),
     size: Optional[tuple[int, int]] = None,
 ) -> shapely.MultiPolygon:
-    """Generate contours from a numpy array."""
+    """
+    Generate contours from a numpy array mask.
+
+    Contours are generating moving a sliding tile across the
+    selected image region.
+
+    Args:
+        mask (np.ndarray): Array mask.
+            It can be a multiclass mask with different
+            integer values for each class.
+        tile_size (int): Size of the sliding tile.
+        threshold (int): Threshold value when selecting the contour.
+            As an example, if 0 segments the background, 1 segments tissue,
+            2 segments tumor, 3 segments high-grade, then ``threshold``
+            should be set to 2 to include both tumor and high-grade tumor.
+        origin (tuple[int, int]): Origin of the region selected (x,y).
+        size (tuple[int, int]): Size of the region selected (width,height).
+    Returns:
+        shapely.MultiPolygon: Multipolygon representing all segmented contours in the tile.
+    """
     contours = []
     if size is None:
         image_size = mask.shape[::-1]
@@ -127,11 +181,12 @@ def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) 
     """
     Generate a list of contours for external perimeters of the multipolygon.
 
-    :param multipolygon:
-    :type multipolygon: shapely.MultiPolygon
-    :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
-        containing xy tuples for each point.
-    :rtype: list[np.ndarray]
+    Args:
+        multipolygon (shapely.MultiPolygon):
+    Returns:
+        list[np.ndarray]: List of contour arrays (one for each polygon).
+            Each array has a shape (number_of_points, 2),
+            containing xy tuples for each point.
     """
     external_contours = []
     for perimeter in [
@@ -145,11 +200,12 @@ def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> l
     """
     Generate a list of contours for hole perimeters of the multipolygon.
 
-    :param multipolygon:
-    :type multipolygon: shapely.MultiPolygon
-    :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
-        containing xy tuples for each point.
-    :rtype: list[np.ndarray]
+    Args:
+        multipolygon (shapely.MultiPolygon):
+    Returns:
+        list[np.ndarray]: List of contour arrays (one for each polygon).
+            Each array has a shape (number_of_points, 2),
+            containing xy tuples for each point.
     """
     hole_contours = []
     for poly in multipolygon.geoms:
@@ -163,11 +219,12 @@ def get_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[n
     """
     Generate a list of contours for external perimeters and holes of the multipolygon.
 
-    :param multipolygon:
-    :type multipolygon: shapely.MultiPolygon
-    :return: List of contour arrays (one for each polygon). Each array has a shape (number_of_points, 2),
-        containing xy tuples for each point.
-    :rtype: list[np.ndarray]
+    Args:
+        multipolygon (shapely.MultiPolygon):
+    Returns:
+        list[np.ndarray]: List of contour arrays (one for each polygon).
+            Each array has a shape (number_of_points, 2),
+            containing xy tuples for each point.
     """
     return get_external_contours_from_multipolygon(
         multipolygon
