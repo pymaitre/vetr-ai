@@ -1,8 +1,16 @@
+"""
+Dataset tiles for the PANDA dataset.
+
+Each image (saved as a single .tiff file) has a corresponding
+label in RGB .tiff format, where the label is annotated on the
+red channel.
+"""
+
 from pathlib import Path
-from typing import Union
+from typing import Callable, Union
 
 import numpy as np
-from openslide import open_slide
+from openslide import OpenSlide, open_slide
 from PIL import Image
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
@@ -19,6 +27,8 @@ from .yolo_utils import (
 
 
 class PandaYoloTile(Tile):
+    """WSI tile for the PANDA dataset."""
+
     def __init__(
         self,
         name: str,
@@ -30,12 +40,14 @@ class PandaYoloTile(Tile):
         super().__init__(
             name=name, tile_number=tile_number, base_dir=base_dir, instance=instance, region=region
         )
-        self._mask_slide = open_slide(
+        self._mask_slide: OpenSlide = open_slide(
             self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
         )
+        """Slide corresponding to the label mask."""
 
     @property
-    def label_generator(self):
+    def label_generator(self) -> Callable[[np.ndarray], np.ndarray]:
+        """Return function for generating labels for the corresponding task."""
         generators = {
             Instance.detection: get_bounding_box_from_contour,
             Instance.segmentation: flatten_contour,
@@ -44,10 +56,12 @@ class PandaYoloTile(Tile):
 
     @property
     def image(self) -> Image.Image:
+        """Obtain ``PIL.image`` from the image array."""
         return Image.fromarray(self._image_array, mode="RGB")
 
     @property
-    def label(self):
+    def label(self) -> str:
+        """Tile label."""
         return "\n".join(self._labels)
 
     def read_data(self):
