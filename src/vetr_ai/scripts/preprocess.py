@@ -12,7 +12,6 @@ from vetr_ai.data_handler.preprocessing import (
 )
 from vetr_ai.data_handler.tile import GeojsonYoloTile, PandaYoloTile, Tile
 from vetr_ai.data_handler.yolo_handler import BaseDataHandler, YoloDataHandler
-from vetr_ai.utils import argparse
 
 
 def instance_from_str(instance_name: str) -> Instance:
