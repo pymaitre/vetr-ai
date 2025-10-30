@@ -13,24 +13,24 @@ Subpackages
 Submodules
 ----------
 
-vetr\_ai.data\_handler.base\_handler module
--------------------------------------------
+vetr\_ai.data\_handler.base\_handler
+------------------------------------
 
 .. automodule:: vetr_ai.data_handler.base_handler
    :members:
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.utils module
------------------------------------
+vetr\_ai.data\_handler.utils
+----------------------------
 
 .. automodule:: vetr_ai.data_handler.utils
    :members:
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.yolo\_handler module
--------------------------------------------
+vetr\_ai.data\_handler.yolo\_handler
+------------------------------------
 
 .. automodule:: vetr_ai.data_handler.yolo_handler
    :members:

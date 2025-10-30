@@ -4,8 +4,8 @@ vetr\_ai.contours
 Submodules
 ----------
 
-vetr\_ai.contours.conversion module
------------------------------------
+vetr\_ai.contours.conversion
+----------------------------
 
 .. automodule:: vetr_ai.contours.conversion
    :members:

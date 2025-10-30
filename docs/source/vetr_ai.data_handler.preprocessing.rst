@@ -4,16 +4,16 @@ vetr\_ai.data\_handler.preprocessing
 Submodules
 ----------
 
-vetr\_ai.data\_handler.preprocessing.dataset\_preprocessing module
-------------------------------------------------------------------
+vetr\_ai.data\_handler.preprocessing.dataset\_preprocessing
+-----------------------------------------------------------
 
 .. automodule:: vetr_ai.data_handler.preprocessing.dataset_preprocessing
    :members:
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.preprocessing.patient\_preprocessing module
-------------------------------------------------------------------
+vetr\_ai.data\_handler.preprocessing.patient\_preprocessing
+-----------------------------------------------------------
 
 .. automodule:: vetr_ai.data_handler.preprocessing.patient_preprocessing
    :members:
