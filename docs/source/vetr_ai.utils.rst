@@ -1,12 +1,11 @@
 vetr\_ai.utils
-======================
-Miscellaneous helper and utility functions used across the library.
+==============
 
 Submodules
 ----------
 
 vetr\_ai.utils.featureExtractor
---------------------------------------
+-------------------------------
 
 .. automodule:: vetr_ai.utils.featureExtractor
    :members:
@@ -14,7 +13,7 @@ vetr\_ai.utils.featureExtractor
    :undoc-members:
 
 vetr\_ai.utils.preprocessing
------------------------------------
+----------------------------
 
 .. automodule:: vetr_ai.utils.preprocessing
    :members:
@@ -22,7 +21,7 @@ vetr\_ai.utils.preprocessing
    :undoc-members:
 
 vetr\_ai.utils.slide
----------------------------
+--------------------
 
 .. automodule:: vetr_ai.utils.slide
    :members:
@@ -30,7 +29,7 @@ vetr\_ai.utils.slide
    :undoc-members:
 
 vetr\_ai.utils.utils
----------------------------
+--------------------
 
 .. automodule:: vetr_ai.utils.utils
    :members:

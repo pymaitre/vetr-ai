@@ -9,10 +9,14 @@ def main():
     Validate dataset, separating valid patients from invalid ones.
 
     The dataset has the following folder structure:
-        - dataset_path/
-            - train.csv
-            - train_images/
-            - train_label_masks/
+
+    .. code-block::
+
+        dataset_path/
+            train.csv
+            train_images/
+            train_label_masks/
+
     Invalid patients might be missing labels.
     """
     arguments = parse_args("-p", "--dataset-path", "Path containing the panda dataset")

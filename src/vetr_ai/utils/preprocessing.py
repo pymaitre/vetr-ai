@@ -10,16 +10,17 @@ def pad(image: np.ndarray, fill_value: int) -> np.ndarray:
     The array is expanded along the shortest axis.
     Images are three dimensional and are filled with white pixels.
     Labels are two dimensional and are filled with zero pixels.
-    :param image: Image to be padded, with two possible shapes:
-        - (height, width, color_channels)
-        - (height, width)
-    :type image: np.ndarray
-    :param fill_value: Fill value for the padding.
-    :type fill_value: int
-    :returns: Padded array, with two possible shapes (with height==width):
-        - (height, width, color_channels)
-        - (height, width)
-    :rtype: np.ndarray
+
+    Args:
+        image (np.ndarray): Image to be padded, with two possible shapes:
+            - (height, width, color_channels)
+            - (height, width)
+        fill_value (int): Fill value for the padding.
+
+    Returns:
+        np.ndarray: Padded array, with two possible shapes (with ``height==width``):
+            - (height, width, color_channels)
+            - (height, width)
     """
     shortest_dim = min(image.shape[:2])
     longest_dim = max(image.shape[:2])

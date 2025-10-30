@@ -1,5 +1,7 @@
+"""Dataset tiles for the datasets with labels saved as .geojson files."""
+
 from pathlib import Path
-from typing import Union
+from typing import Callable, Union
 
 import geopandas as gpd
 import numpy as np
@@ -19,7 +21,9 @@ from .yolo_utils import (
 )
 
 
-class HsrYoloTile(Tile):
+class GeojsonYoloTile(Tile):
+    """WSI tile for datasets with geojson annotations."""
+
     def __init__(
         self,
         name: str,
@@ -33,7 +37,8 @@ class HsrYoloTile(Tile):
         )
 
     @property
-    def label_generator(self):
+    def label_generator(self) -> Callable[[np.ndarray], np.ndarray]:
+        """Return function for generating labels for the corresponding task."""
         generators = {
             Instance.detection: get_bounding_box_from_contour,
             Instance.segmentation: flatten_contour,
@@ -42,6 +47,7 @@ class HsrYoloTile(Tile):
 
     @property
     def image(self) -> Image.Image:
+        """Obtain ``PIL.image`` from the image array."""
         return Image.fromarray(self._image_array, mode="RGB")
 
     @property

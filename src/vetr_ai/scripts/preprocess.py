@@ -10,9 +10,8 @@ from vetr_ai.data_handler.preprocessing import (
     full_res_preprocess,
     low_res_preprocess,
 )
-from vetr_ai.data_handler.tile import HsrYoloTile, PandaYoloTile, Tile
+from vetr_ai.data_handler.tile import GeojsonYoloTile, PandaYoloTile, Tile
 from vetr_ai.data_handler.yolo_handler import BaseDataHandler, YoloDataHandler
-from vetr_ai.utils import argparse
 
 
 def instance_from_str(instance_name: str) -> Instance:
@@ -26,7 +25,7 @@ def instance_from_str(instance_name: str) -> Instance:
 def tile_type_from_str(tile_type_name: str) -> Type[Tile]:
     tile_type_map = {
         "PandaYoloTile": PandaYoloTile,
-        "HsrYoloTile": HsrYoloTile,
+        "GeojsonYoloTile": GeojsonYoloTile,
     }
     return tile_type_map[tile_type_name]
 
@@ -48,7 +47,7 @@ def preprocessor_from_str(preprocessor_name: str) -> dataset_processing_signatur
 
 def preprocess(conf: Optional[dict] = None):
     """
-    This function prepares a dataset formatted in either the **HSR** or **PANDA** style
+    This function prepares a dataset formatted in either the **Geojson** or **PANDA** style
     to be used for model training (e.g., YOLO-based segmentation or detection models).
     It handles dataset splitting, tiling, and preprocessing according to the configuration
     defined in a YAML file (to be modified at /source/conf_dataHandler.yml).

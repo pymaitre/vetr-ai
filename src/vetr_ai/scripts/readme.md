@@ -4,7 +4,7 @@ This folder contains the main scripts to run the complete **Vetr-AI** pipeline f
 Each script corresponds to a specific stage in the workflow: from dataset validation and preprocessing to training, inference, and evaluation.
 
 ## `validate_dataset.py`
-Validates your dataset listing and folder structure (supports **HsrDataset** with `.geojson` labels and **PandaDataset** with `.tiff` masks). It checks that each case listed in the CSV exists and is readable, separating valid from invalid samples.
+Validates your dataset listing and folder structure (supports **GeojsonDataset** with `.geojson` labels and **PandaDataset** with `.tiff` masks). It checks that each case listed in the CSV exists and is readable, separating valid from invalid samples.
 
 To run it:
 ```bash
@@ -24,14 +24,14 @@ The config yaml file structure is located in `conf/conf_dataHandler.yml`, you ne
 
 | Parameter              | Description | Values |
 | :---------------- | :------ | ----: |
-| datasetPath       |   Path to the dataset directory (HSR or Panda format)   | string |
+| datasetPath       |   Path to the dataset directory (Geojson or Panda format)   | string |
 | outDir            |   Path where the preprocessed dataset should be saved   | String |
 | limit             |  limit of patients to process   | >0 |
 | preview           |  If true, save an overlay of the gt mask on the original image   | True/False |
 | num_workers       |  Dataloader/tiling workers (`0` = no multiprocessing).         | >=0 |
 | csv_report_path   |  Path where to save a csv with general info on the dataset   | string |
 | instance          |  Which YOLO model should be used   | "segmentation" / "detection" |
-| tile_type         |  Which dataset type you're using   | "PandaYoloTile" / "HsrYoloTile" |
+| tile_type         |  Which dataset type you're using   | "PandaYoloTile" / "GeojsonYoloTile" |
 | model             |  which model the dataset should preprocess   | currently only "Yolo" |
 | preprocessing     |  Quality of preprocessing   | "low_res" / "full_res" |
 

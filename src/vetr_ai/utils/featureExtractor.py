@@ -3,7 +3,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from openslide import open_slide
-from slide import get_array_from_slide_region
+
+from vetr_ai import get_array_from_slide_region
 
 
 def update_row(mean: np.ndarray, variance: np.ndarray) -> dict:

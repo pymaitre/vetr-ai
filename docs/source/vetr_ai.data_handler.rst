@@ -1,6 +1,5 @@
 vetr\_ai.data\_handler
-==============================
-This module defines the core dataset structures and classes used throughout the library.
+======================
 
 Subpackages
 -----------
@@ -15,7 +14,7 @@ Submodules
 ----------
 
 vetr\_ai.data\_handler.base\_handler
--------------------------------------------
+------------------------------------
 
 .. automodule:: vetr_ai.data_handler.base_handler
    :members:
@@ -23,7 +22,7 @@ vetr\_ai.data\_handler.base\_handler
    :undoc-members:
 
 vetr\_ai.data\_handler.utils
------------------------------------
+----------------------------
 
 .. automodule:: vetr_ai.data_handler.utils
    :members:
@@ -31,7 +30,7 @@ vetr\_ai.data\_handler.utils
    :undoc-members:
 
 vetr\_ai.data\_handler.yolo\_handler
--------------------------------------------
+------------------------------------
 
 .. automodule:: vetr_ai.data_handler.yolo_handler
    :members:
