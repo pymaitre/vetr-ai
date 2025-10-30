@@ -1,5 +1,5 @@
-vetr\_ai.utils package
-======================
+vetr\_ai.utils
+==============
 
 Submodules
 ----------

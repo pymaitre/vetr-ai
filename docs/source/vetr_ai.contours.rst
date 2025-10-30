@@ -1,5 +1,5 @@
-vetr\_ai.contours package
-=========================
+vetr\_ai.contours
+=================
 
 Submodules
 ----------

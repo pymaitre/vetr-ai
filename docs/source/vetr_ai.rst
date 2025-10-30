@@ -1,5 +1,5 @@
-vetr\_ai package
-================
+vetr\_ai
+========
 
 Subpackages
 -----------

@@ -1,5 +1,5 @@
-vetr\_ai.prediction package
-===========================
+vetr\_ai.prediction
+===================
 
 Submodules
 ----------

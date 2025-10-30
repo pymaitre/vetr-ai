@@ -1,5 +1,5 @@
-vetr\_ai.scripts package
-========================
+vetr\_ai.scripts
+================
 
 Submodules
 ----------

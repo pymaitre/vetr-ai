@@ -1,5 +1,5 @@
-vetr\_ai.data\_handler package
-==============================
+vetr\_ai.data\_handler
+======================
 
 Subpackages
 -----------

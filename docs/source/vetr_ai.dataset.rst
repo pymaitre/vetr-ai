@@ -1,5 +1,5 @@
-vetr\_ai.dataset package
-========================
+vetr\_ai.dataset
+================
 
 Submodules
 ----------

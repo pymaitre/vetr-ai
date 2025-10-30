@@ -1,5 +1,5 @@
-vetr\_ai.tiff\_writer package
-=============================
+vetr\_ai.tiff\_writer
+=====================
 
 Submodules
 ----------

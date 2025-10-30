@@ -1,5 +1,5 @@
-vetr\_ai.evaluator package
-==========================
+vetr\_ai.evaluator
+==================
 
 Submodules
 ----------

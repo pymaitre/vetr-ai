@@ -1,5 +1,5 @@
-vetr\_ai.data\_handler.preprocessing package
-============================================
+vetr\_ai.data\_handler.preprocessing
+====================================
 
 Submodules
 ----------

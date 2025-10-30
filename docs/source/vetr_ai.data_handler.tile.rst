@@ -1,5 +1,5 @@
-vetr\_ai.data\_handler.tile package
-===================================
+vetr\_ai.data\_handler.tile
+===========================
 
 Submodules
 ----------
