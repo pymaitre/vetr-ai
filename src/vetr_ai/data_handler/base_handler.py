@@ -44,7 +44,7 @@ class BaseDataHandler(ABC):
         """
         Type of tile used when generating the dataset.
 
-        Depending on the dataset structure, different tilt types can
+        Depending on the dataset structure, different tile types can
         be chosen, e.g. when using geojson labels ``GeojsonYoloTile``
         should be used.
         """
