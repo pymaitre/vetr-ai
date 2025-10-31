@@ -57,7 +57,7 @@ class PandaYoloTile(Tile):
     @property
     def image(self) -> Image.Image:
         """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array, mode="RGB")
+        return Image.fromarray(self._image_array)
 
     @property
     def label(self) -> str:
