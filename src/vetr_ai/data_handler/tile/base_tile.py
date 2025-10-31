@@ -68,7 +68,6 @@ class Tile(ABC):
     @abstractmethod
     def read_data(self):
         """Read image and label."""
-        pass
 
     @property
     def image_size(self) -> tuple[int, int]:
