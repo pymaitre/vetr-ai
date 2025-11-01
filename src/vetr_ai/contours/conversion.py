@@ -9,6 +9,7 @@ import skimage.measure
 from openslide import OpenSlide
 from shapely.ops import unary_union
 
+from vetr_ai.contours import Segmentation
 from vetr_ai.utils import get_mask_array_from_slide_region
 
 
@@ -28,15 +29,40 @@ def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
             Each contour is a numpy array of vertices of shape
             (num_vertices, 2). Each vertex coordinate is in the form (x, y).
     """
-    mask_padding_size = (1, 1)
-    polygons = tuple(
-        np.flip(np.concatenate((poly, [poly[0]])), axis=1) - mask_padding_size
-        for poly in skimage.measure.find_contours(np.pad(mask, mask_padding_size))
-    )
+    polygons = [p.array for p in get_segmentations_from_mask(mask)]
     polygons = [np.concatenate((poly, [polygons[0][0]]), axis=0) for poly in polygons]
     if polygons:
         polygons = [np.concatenate(polygons, axis=0)]
     return polygons
+
+
+def get_segmentations_from_mask(
+    mask: np.ndarray, top_left_padding: int = 1, bottom_right_padding: int = 1
+) -> list[Segmentation]:
+    """
+    Obtain a list of `Segmentation` objects inside the mask array.
+
+    The mask is padded with zeros for one pixel in each direction
+    to close contours at the boundaries.
+
+    Args:
+        mask (np.ndarray): Mask array from which to find contours, of shape
+            (image_height, image_width).
+        top_left_padding (int): Number of pixel added as padding
+            on the top and left of the mask to close segmentations
+            on the edges. A value of at least 1 should be used.
+        bottom_right_padding (int): Number of pixel added as padding
+            on the bottom and right of the mask to close segmentations
+            on the edges. A value of at least 1 should be used.
+    Returns:
+        list[Segmentation]: List of segmentation contours.
+    """
+    return [
+        Segmentation.from_array(np.flip(poly, axis=1) - top_left_padding)
+        for poly in skimage.measure.find_contours(
+            np.pad(mask, (top_left_padding, bottom_right_padding))
+        )
+    ]
 
 
 def get_polygons_from_contours(
