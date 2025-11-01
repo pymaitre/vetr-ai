@@ -1,0 +1,44 @@
+"""Test module for annotation abstractions."""
+
+import numpy as np
+import pytest
+
+from vetr_ai.contours import Segmentation
+
+
+@pytest.mark.parametrize("ndim", [1, 3])
+def test_segmentation_from_wrong_dimensional_array(ndim):
+    """One/Three-dimensional arrays are not supported."""
+    np.random.seed(0)
+    array_shape = [10] * ndim
+    segmentation_array = np.random.random(array_shape)
+    with pytest.raises(ValueError):
+        _ = Segmentation.from_array(segmentation_array)
+
+
+@pytest.mark.parametrize("size", [1, 3])
+def test_segmentation_from_x_array(size):
+    """The second dimension must me equal to 2."""
+    np.random.seed(0)
+    segmentation_array = np.random.random((10, size))
+    with pytest.raises(ValueError):
+        _ = Segmentation.from_array(segmentation_array)
+
+
+def test_segmentation_array():
+    """Valid array of shape (num_vertices, 2) converted into a `np.array`."""
+    np.random.seed(0)
+    segmentation_array = np.random.random((10, 2))
+    segmentation = Segmentation.from_array(segmentation_array)
+    np.allclose(segmentation.array[:, 0], segmentation.array[:, -1])
+    np.allclose(segmentation.array[:-1], segmentation_array)
+
+
+def test_segmentation_polygon():
+    """Valid array of shape (num_vertices, 2) converted into a `shapely.Polygon`."""
+    np.random.seed(0)
+    segmentation_array = np.random.random((10, 2))
+    segmentation = Segmentation.from_array(segmentation_array)
+    for i in range(2):
+        np.allclose(segmentation.polygon.exterior.xy[i][0], segmentation.polygon.exterior.xy[i][-1])
+        np.allclose(segmentation.polygon.exterior.xy[i][:-1], segmentation_array[:, i])
