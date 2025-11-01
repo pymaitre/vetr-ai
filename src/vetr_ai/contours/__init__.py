@@ -1,3 +1,4 @@
+from .annotation import Segmentation
 from .conversion import (
     get_contours_from_mask,
     get_contours_from_multipolygon,
