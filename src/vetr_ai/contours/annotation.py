@@ -4,6 +4,8 @@ Abstraction for annotation objects.
 They can be used either for segmentation (`Segmentation`) or detection (`BoundingBox`).
 """
 
+from __future__ import annotations
+
 import numpy as np
 import shapely
 
@@ -37,12 +39,15 @@ class Segmentation:
         """
         Generate segmentation from a `np.array`.
 
+        The resulting polygon can be automatically re-oriented in
+        counter-clockwise orientation.
+
         Args:
             array (np.ndarray): Contour array of shape (num_vertices, 2).
                 Each vertex coordinate is in the form (x, y).
         """
         cls._check_array_shape(array)
-        return cls(shapely.Polygon(array))
+        return cls(shapely.orient_polygons(shapely.Polygon(array)))
 
     @property
     def array(self) -> np.ndarray:
@@ -52,3 +57,20 @@ class Segmentation:
         Each vertex coordinate is in the form (x, y).
         """
         return np.asarray(self.polygon.exterior.xy).T
+
+    def concatenate(self, segmentation: Segmentation) -> Segmentation:
+        """
+        Concatenate two segmentations.
+
+        Args:
+            segmentation (Segmentation): Other valid segmentation to be
+                added to the current one.
+
+        Returns:
+            Segmentation: Single polygon consisting of the second polygon
+                connected to the first one with two segments connecting
+                the first points of each polygon.
+        """
+        other_polygon_coordinates = np.concatenate((segmentation.array, [self.array[0]]), axis=0)
+        concatenated_coordinates = np.concatenate((self.array, other_polygon_coordinates), axis=0)
+        return Segmentation.from_array(concatenated_coordinates)

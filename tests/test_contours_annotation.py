@@ -42,3 +42,21 @@ def test_segmentation_polygon():
     for i in range(2):
         np.allclose(segmentation.polygon.exterior.xy[i][0], segmentation.polygon.exterior.xy[i][-1])
         np.allclose(segmentation.polygon.exterior.xy[i][:-1], segmentation_array[:, i])
+
+
+def test_segmentation_concatenate():
+    """Concatenate two segmentations."""
+    np.random.seed(0)
+    first_segmentation_array = np.random.random((10, 2))
+    second_segmentation_array = np.random.random((10, 2)) + 5
+    first_segmentation = Segmentation.from_array(first_segmentation_array)
+    second_segmentation = Segmentation.from_array(second_segmentation_array)
+    concatenated_segmentation = first_segmentation.concatenate(second_segmentation)
+    for point in concatenated_segmentation.array:
+        assert bool(point in first_segmentation_array) != bool(
+            point in second_segmentation_array
+        ), "Each point the the concatenated contour must belong to (only) one of the two original contours."
+    np.testing.assert_allclose(
+        first_segmentation.polygon.area + second_segmentation.polygon.area,
+        concatenated_segmentation.polygon.area,
+    )
