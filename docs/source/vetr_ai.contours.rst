@@ -4,6 +4,14 @@ vetr\_ai.contours
 Submodules
 ----------
 
+vetr\_ai.contours.annotation
+----------------------------
+
+.. automodule:: vetr_ai.contours.annotation
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 vetr\_ai.contours.conversion
 ----------------------------
 
