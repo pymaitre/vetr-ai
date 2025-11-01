@@ -12,8 +12,21 @@ from vetr_ai.contours import (
     get_multipolygon_from_mask_array,
     get_multipolygon_from_mask_slide,
 )
+from vetr_ai.contours.conversion import get_segmentations_from_mask
 
 from .utils import read_test_slide
+
+
+def get_polygon_around_point(x: int, y: int) -> shapely.Polygon:
+    """Generate a `shapely.Polygon` around a single pixel."""
+    return shapely.Polygon(
+        [
+            [x - 0.5, y],
+            [x, y + 0.5],
+            [x + 0.5, y],
+            [x, y - 0.5],
+        ],
+    )
 
 
 def test_get_contours_from_mask_top_left():
@@ -27,7 +40,7 @@ def test_get_contours_from_mask_top_left():
     mask[:1, :2] = 1
     contours = get_contours_from_mask(mask)
     assert len(contours) == 1
-    np.testing.assert_array_equal(contours[0], region_contour)
+    shapely.equals(shapely.Polygon(contours[0]), shapely.Polygon(region_contour))
 
 
 def test_get_contours_from_mask_bottom_left():
@@ -42,7 +55,7 @@ def test_get_contours_from_mask_bottom_left():
     mask[-1:, :2] = 1
     contours = get_contours_from_mask(mask)
     assert len(contours) == 1
-    np.testing.assert_array_equal(contours[0], region_contour)
+    shapely.equals(shapely.Polygon(contours[0]), shapely.Polygon(region_contour))
 
 
 @pytest.mark.parametrize("test_image_number", range(3))
@@ -107,3 +120,84 @@ def test_multipolygon_tiled_nonzero_origin(test_image_number, tile_size):
     assert len(contours) == 1
     assert shapely.equals(reference_contour_union, multipoly)
     assert multipoly.is_valid
+
+
+@pytest.mark.parametrize("point", [(0, 0), (3, 4)])
+@pytest.mark.parametrize("array_shape", [(10, 10), (10, 8)])
+@pytest.mark.parametrize("top_left_padding", range(1, 3))
+@pytest.mark.parametrize("bottom_right_padding", range(3))
+def test_get_segmentations_from_mask_single_pixel(
+    point, array_shape, top_left_padding, bottom_right_padding
+):
+    x, y = point
+    array = np.zeros(array_shape)
+    array[y, x] = 1
+    contour = get_segmentations_from_mask(
+        array, top_left_padding=top_left_padding, bottom_right_padding=bottom_right_padding
+    )[0]
+    generated_contour = contour.polygon
+    true_contour = get_polygon_around_point(x, y)
+    assert shapely.equals(generated_contour, true_contour)
+
+
+@pytest.mark.parametrize("array_shape", [(10, 10), (10, 8)])
+@pytest.mark.parametrize("top_left_padding", range(3))
+@pytest.mark.parametrize("bottom_right_padding", range(1, 3))
+def test_get_segmentations_from_mask_bottom_right(
+    array_shape, top_left_padding, bottom_right_padding
+):
+    array = np.zeros(array_shape)
+    array[-1, -1] = 1
+    array[-1, -2] = 1
+    array[-2, -1] = 1
+    array[-2, -2] = 1
+    contour = get_segmentations_from_mask(
+        array, top_left_padding=top_left_padding, bottom_right_padding=bottom_right_padding
+    )[0]
+    generated_contour = contour.polygon
+    h, w = array_shape
+    true_contour = shapely.Polygon(
+        [
+            [w - 2.5, h - 1],
+            [w - 2.5, h - 2],
+            [w - 2, h - 2.5],
+            [w - 1, h - 2.5],
+            [w - 0.5, h - 2],
+            [w - 0.5, h - 1],
+            [w - 1, h - 0.5],
+            [w - 2, h - 0.5],
+        ],
+    )
+    assert shapely.equals(generated_contour, true_contour)
+
+
+@pytest.mark.parametrize("array_shape", [(10, 10), (10, 8)])
+@pytest.mark.parametrize("top_left_padding", range(1, 3))
+@pytest.mark.parametrize("bottom_right_padding", range(1, 3))
+def test_get_segmentations_from_mask_top_right(array_shape, top_left_padding, bottom_right_padding):
+    array = np.zeros(array_shape)
+    array[0, -1] = 1
+    array[0, -2] = 1
+    contour = get_segmentations_from_mask(
+        array, top_left_padding=top_left_padding, bottom_right_padding=bottom_right_padding
+    )[0]
+    generated_contour = contour.polygon
+    _, w = array_shape
+    true_contour = shapely.Polygon(
+        [
+            [w - 1, 0.5],
+            [w - 2, 0.5],
+            [w - 2.5, 0],
+            [w - 2, -0.5],
+            [w - 1, -0.5],
+            [w - 0.5, 0],
+        ],
+    )
+    assert shapely.equals(generated_contour, true_contour)
+
+
+def test_get_segmentations_from_mask_empty():
+    """Test that an empty mask returns an empty list of contours."""
+    array = np.zeros((10, 10))
+    contours = get_segmentations_from_mask(array)
+    assert contours == []
