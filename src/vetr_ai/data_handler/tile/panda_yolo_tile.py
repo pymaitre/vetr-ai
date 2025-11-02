@@ -77,7 +77,9 @@ class PandaYoloTile(Tile):
             self._mask_slide, (*self.region.origin, *size), out_size=self.region.out_size
         )
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
-        mask_contours = [get_connected_segmentation_from_mask(thresholded_mask).array]
+        mask_contours = [
+            get_connected_segmentation_from_mask(thresholded_mask).translate(0.5, 0.5).array
+        ]
         for contour in mask_contours:
             generated_contour = self.label_generator(contour)
             self._labels.append(yolo_label(class_label, normalize_label(generated_contour, size)))
