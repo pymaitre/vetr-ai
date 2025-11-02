@@ -99,3 +99,16 @@ def test_segmentation_concatenate_two_empty():
         concatenated_segmentation.polygon.area,
     )
     assert concatenated_segmentation.polygon.is_empty
+
+
+@pytest.mark.parametrize("xoff", np.linspace(-10, 10, 5))
+@pytest.mark.parametrize("yoff", np.linspace(-10, 10, 5))
+def test_segmentation_translate(xoff, yoff):
+    """Translate a segmentation."""
+    np.random.seed(0)
+    segmentation_array = np.random.random((10, 2))
+    original_segmentation = Segmentation.from_array(segmentation_array)
+    translated_segmentation = original_segmentation.translate(xoff=xoff, yoff=yoff)
+    np.testing.assert_allclose(
+        translated_segmentation.array, original_segmentation.array + (xoff, yoff)
+    )

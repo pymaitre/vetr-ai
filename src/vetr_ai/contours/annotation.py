@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 import shapely
+from shapely.affinity import translate
 
 
 class Segmentation:
@@ -79,3 +80,16 @@ class Segmentation:
             )
         concatenated_coordinates = np.concatenate((self.array, other_polygon_coordinates), axis=0)
         return Segmentation.from_array(concatenated_coordinates)
+
+    def translate(self, xoff: float = 0.0, yoff: float = 0.0) -> Segmentation:
+        """
+        Translate the segmentation.
+
+        Args:
+            xoff (float): Translation offset along the x axis.
+            yoff (float): Translation offset along the y axis.
+
+        Returns:
+            Segmentation: Translated segmentation.
+        """
+        return Segmentation(translate(self.polygon, xoff=xoff, yoff=yoff))
