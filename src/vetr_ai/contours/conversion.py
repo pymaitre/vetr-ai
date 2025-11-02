@@ -147,8 +147,11 @@ def get_multipolygon_from_mask_slide(
                 slide, (*tile_origin, tile_size + 1, tile_size + 1)
             )
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
-            polygons = [get_connected_segmentation_from_mask(tile_mask).array]
-            contours.extend([p + tile_origin - origin for p in polygons])
+            tile_offset = np.array(tile_origin) - np.array(origin)
+            tile_segmentation = get_connected_segmentation_from_mask(tile_mask).translate(
+                *tile_offset
+            )
+            contours.append(tile_segmentation.array)
     return get_multipolygon_from_contours(contours)
 
 
@@ -196,8 +199,11 @@ def get_multipolygon_from_mask_array(
                 tile_origin[1] : tile_origin[1] + tile_size + 1,
                 tile_origin[0] : tile_origin[0] + tile_size + 1,
             ]
-            polygons = [get_connected_segmentation_from_mask(tile_mask).array]
-            contours.extend([p + tile_origin - origin for p in polygons])
+            tile_offset = np.array(tile_origin) - np.array(origin)
+            tile_segmentation = get_connected_segmentation_from_mask(tile_mask).translate(
+                *tile_offset
+            )
+            contours.append(tile_segmentation.array)
     return get_multipolygon_from_contours(contours)
 
 
