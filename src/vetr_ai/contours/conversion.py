@@ -29,11 +29,11 @@ def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
             Each contour is a numpy array of vertices of shape
             (num_vertices, 2). Each vertex coordinate is in the form (x, y).
     """
-    polygons = [p.array for p in get_segmentations_from_mask(mask)]
-    polygons = [np.concatenate((poly, [polygons[0][0]]), axis=0) for poly in polygons]
-    if polygons:
-        polygons = [np.concatenate(polygons, axis=0)]
-    return polygons
+    segmentations = get_segmentations_from_mask(mask)
+    concatenated_segmentation = Segmentation(shapely.Polygon())
+    for seg in segmentations:
+        concatenated_segmentation = concatenated_segmentation.concatenate(seg)
+    return [concatenated_segmentation.array]
 
 
 def get_segmentations_from_mask(
