@@ -71,6 +71,11 @@ class Segmentation:
                 connected to the first one with two segments connecting
                 the first points of each polygon.
         """
-        other_polygon_coordinates = np.concatenate((segmentation.array, [self.array[0]]), axis=0)
+        if self.polygon.is_empty:
+            other_polygon_coordinates = segmentation.array
+        else:
+            other_polygon_coordinates = np.concatenate(
+                (segmentation.array, [self.array[0]]), axis=0
+            )
         concatenated_coordinates = np.concatenate((self.array, other_polygon_coordinates), axis=0)
         return Segmentation.from_array(concatenated_coordinates)

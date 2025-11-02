@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+import shapely
 
 from vetr_ai.contours import Segmentation
 
@@ -60,3 +61,41 @@ def test_segmentation_concatenate():
         first_segmentation.polygon.area + second_segmentation.polygon.area,
         concatenated_segmentation.polygon.area,
     )
+
+
+def test_segmentation_concatenate_empty():
+    """Concatenate an empty segmentation with one segmentation."""
+    np.random.seed(0)
+    second_segmentation_array = np.random.random((10, 2))
+    first_segmentation = Segmentation(shapely.Polygon())
+    second_segmentation = Segmentation.from_array(second_segmentation_array)
+    concatenated_segmentation = first_segmentation.concatenate(second_segmentation)
+    for point in concatenated_segmentation.array:
+        assert bool(
+            point in second_segmentation_array
+        ), "Each point the the concatenated contour must belong to (only) one of the two original contours."
+    np.testing.assert_allclose(
+        first_segmentation.polygon.area + second_segmentation.polygon.area,
+        concatenated_segmentation.polygon.area,
+    )
+    concatenated_segmentation = second_segmentation.concatenate(first_segmentation)
+    for point in concatenated_segmentation.array:
+        assert bool(
+            point in second_segmentation_array
+        ), "Each point the the concatenated contour must belong to (only) one of the two original contours."
+    np.testing.assert_allclose(
+        first_segmentation.polygon.area + second_segmentation.polygon.area,
+        concatenated_segmentation.polygon.area,
+    )
+
+
+def test_segmentation_concatenate_two_empty():
+    """Concatenate two empty segmentations."""
+    first_segmentation = Segmentation(shapely.Polygon())
+    second_segmentation = Segmentation(shapely.Polygon())
+    concatenated_segmentation = first_segmentation.concatenate(second_segmentation)
+    np.testing.assert_allclose(
+        first_segmentation.polygon.area + second_segmentation.polygon.area,
+        concatenated_segmentation.polygon.area,
+    )
+    assert concatenated_segmentation.polygon.is_empty
