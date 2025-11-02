@@ -7,6 +7,14 @@ import shapely
 from vetr_ai.contours import Segmentation
 
 
+@pytest.fixture
+def original_segmentation() -> Segmentation:
+    """Random segmentation used in tests."""
+    np.random.seed(0)
+    segmentation_array = np.random.random((10, 2))
+    return Segmentation.from_array(segmentation_array)
+
+
 @pytest.mark.parametrize("ndim", [1, 3])
 def test_segmentation_from_wrong_dimensional_array(ndim):
     """One/Three-dimensional arrays are not supported."""
@@ -45,46 +53,43 @@ def test_segmentation_polygon():
         np.allclose(segmentation.polygon.exterior.xy[i][:-1], segmentation_array[:, i])
 
 
-def test_segmentation_concatenate():
+def test_segmentation_concatenate(original_segmentation: Segmentation):
     """Concatenate two segmentations."""
     np.random.seed(0)
-    first_segmentation_array = np.random.random((10, 2))
     second_segmentation_array = np.random.random((10, 2)) + 5
-    first_segmentation = Segmentation.from_array(first_segmentation_array)
     second_segmentation = Segmentation.from_array(second_segmentation_array)
-    concatenated_segmentation = first_segmentation.concatenate(second_segmentation)
+    concatenated_segmentation = original_segmentation.concatenate(second_segmentation)
     for point in concatenated_segmentation.array:
-        assert bool(point in first_segmentation_array) != bool(
+        assert bool(point in original_segmentation.array) != bool(
             point in second_segmentation_array
         ), "Each point the the concatenated contour must belong to (only) one of the two original contours."
     np.testing.assert_allclose(
-        first_segmentation.polygon.area + second_segmentation.polygon.area,
+        original_segmentation.polygon.area + second_segmentation.polygon.area,
         concatenated_segmentation.polygon.area,
     )
 
 
-def test_segmentation_concatenate_empty():
+def test_segmentation_concatenate_empty(original_segmentation: Segmentation):
     """Concatenate an empty segmentation with one segmentation."""
     np.random.seed(0)
     second_segmentation_array = np.random.random((10, 2))
     first_segmentation = Segmentation(shapely.Polygon())
-    second_segmentation = Segmentation.from_array(second_segmentation_array)
-    concatenated_segmentation = first_segmentation.concatenate(second_segmentation)
+    concatenated_segmentation = first_segmentation.concatenate(original_segmentation)
     for point in concatenated_segmentation.array:
         assert bool(
             point in second_segmentation_array
         ), "Each point the the concatenated contour must belong to (only) one of the two original contours."
     np.testing.assert_allclose(
-        first_segmentation.polygon.area + second_segmentation.polygon.area,
+        first_segmentation.polygon.area + original_segmentation.polygon.area,
         concatenated_segmentation.polygon.area,
     )
-    concatenated_segmentation = second_segmentation.concatenate(first_segmentation)
+    concatenated_segmentation = original_segmentation.concatenate(first_segmentation)
     for point in concatenated_segmentation.array:
         assert bool(
             point in second_segmentation_array
         ), "Each point the the concatenated contour must belong to (only) one of the two original contours."
     np.testing.assert_allclose(
-        first_segmentation.polygon.area + second_segmentation.polygon.area,
+        first_segmentation.polygon.area + original_segmentation.polygon.area,
         concatenated_segmentation.polygon.area,
     )
 
@@ -103,11 +108,8 @@ def test_segmentation_concatenate_two_empty():
 
 @pytest.mark.parametrize("xoff", np.linspace(-10, 10, 5))
 @pytest.mark.parametrize("yoff", np.linspace(-10, 10, 5))
-def test_segmentation_translate(xoff, yoff):
+def test_segmentation_translate(original_segmentation: Segmentation, xoff, yoff):
     """Translate a segmentation."""
-    np.random.seed(0)
-    segmentation_array = np.random.random((10, 2))
-    original_segmentation = Segmentation.from_array(segmentation_array)
     translated_segmentation = original_segmentation.translate(xoff=xoff, yoff=yoff)
     np.testing.assert_allclose(
         translated_segmentation.array, original_segmentation.array + (xoff, yoff)
