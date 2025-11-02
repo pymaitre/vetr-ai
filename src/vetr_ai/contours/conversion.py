@@ -14,9 +14,9 @@ from vetr_ai.utils import get_mask_array_from_slide_region
 
 
 # TODO: rewrite methods for multipolygon in a more atomical way: decompose the operations on a single polygon then call it iteratevely for each polygon
-def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
+def get_connected_segmentation_from_mask(mask: np.ndarray) -> Segmentation:
     """
-    Obtain a list of closed contours inside the mask array.
+    Obtain a connected segmentation contour inside the mask array.
 
     The mask is padded with zeros for one pixel in each direction
     to close contours at the boundaries.
@@ -25,15 +25,13 @@ def get_contours_from_mask(mask: np.ndarray) -> list[np.ndarray]:
         mask (np.ndarray): Mask array from which to find contours, of shape
             (image_height, image_width).
     Returns:
-        list[np.ndarray]: List of closed contours.
-            Each contour is a numpy array of vertices of shape
-            (num_vertices, 2). Each vertex coordinate is in the form (x, y).
+        Segmentation: Single segmentation connecting all closed contours.
     """
     segmentations = get_segmentations_from_mask(mask)
     concatenated_segmentation = Segmentation(shapely.Polygon())
     for seg in segmentations:
         concatenated_segmentation = concatenated_segmentation.concatenate(seg)
-    return [concatenated_segmentation.array]
+    return concatenated_segmentation
 
 
 def get_segmentations_from_mask(
@@ -149,7 +147,7 @@ def get_multipolygon_from_mask_slide(
                 slide, (*tile_origin, tile_size + 1, tile_size + 1)
             )
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
-            polygons = get_contours_from_mask(tile_mask)
+            polygons = [get_connected_segmentation_from_mask(tile_mask).array]
             contours.extend([p + tile_origin - origin for p in polygons])
     return get_multipolygon_from_contours(contours)
 
@@ -198,7 +196,7 @@ def get_multipolygon_from_mask_array(
                 tile_origin[1] : tile_origin[1] + tile_size + 1,
                 tile_origin[0] : tile_origin[0] + tile_size + 1,
             ]
-            polygons = get_contours_from_mask(tile_mask)
+            polygons = [get_connected_segmentation_from_mask(tile_mask).array]
             contours.extend([p + tile_origin - origin for p in polygons])
     return get_multipolygon_from_contours(contours)
 
