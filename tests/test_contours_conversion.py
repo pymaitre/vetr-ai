@@ -199,3 +199,19 @@ def test_get_segmentations_from_mask_empty():
     array = np.zeros((10, 10))
     contours = get_segmentations_from_mask(array)
     assert contours == []
+
+
+def test_get_segmentations_from_mask_with_hole():
+    """Test that the area of a region with a hole is correct."""
+    array = np.zeros((10, 10))
+    width = 3
+    height = 3
+    left_x = 2
+    top_y = 1
+    array[left_x : left_x + width, top_y : top_y + height] = 1
+    array[3, 2] = 0
+    exterior, interior = get_segmentations_from_mask(array)
+    concatenated_contour = exterior.concatenate(interior)
+    assert exterior.polygon.area == width * height - 0.5
+    assert interior.polygon.area == 0.5
+    assert concatenated_contour.polygon.area == exterior.polygon.area - interior.polygon.area

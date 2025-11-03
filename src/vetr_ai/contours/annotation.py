@@ -72,13 +72,17 @@ class Segmentation:
                 connected to the first one with two segments connecting
                 the first points of each polygon.
         """
+        self_order = -1 if self.within(segmentation) else 1
+        segmentation_order = -1 if segmentation.within(self) else 1
         if self.polygon.is_empty:
-            other_polygon_coordinates = segmentation.array
+            other_polygon_coordinates = segmentation.array[::segmentation_order]
         else:
             other_polygon_coordinates = np.concatenate(
-                (segmentation.array, [self.array[0]]), axis=0
+                (segmentation.array[::segmentation_order], [self.array[0]]), axis=0
             )
-        concatenated_coordinates = np.concatenate((self.array, other_polygon_coordinates), axis=0)
+        concatenated_coordinates = np.concatenate(
+            (self.array[::self_order], other_polygon_coordinates), axis=0
+        )
         return Segmentation.from_array(concatenated_coordinates)
 
     def translate(self, xoff: float = 0.0, yoff: float = 0.0) -> Segmentation:
@@ -93,3 +97,17 @@ class Segmentation:
             Segmentation: Translated segmentation.
         """
         return Segmentation(translate(self.polygon, xoff=xoff, yoff=yoff))
+
+    def within(self, other: Segmentation) -> bool:
+        """
+        Return `True` if the segmentation is fully within the other.
+
+        Args:
+            other (Segmentation): Segmentation used as comparison.
+
+        Returns:
+            bool: Return True if the segmentation is completely inside the other.
+                A is within B if no points of A lie in the exterior of B and
+                at least one point of the interior of A lies in the interior of B.
+        """
+        return self.polygon.within(other=other.polygon)
