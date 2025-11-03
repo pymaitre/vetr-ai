@@ -69,8 +69,8 @@ class Segmentation:
 
         Returns:
             Segmentation: Single polygon consisting of the second polygon
-                connected to the first one with two segments connecting
-                the first points of each polygon.
+            connected to the first one with two segments connecting
+            the first points of each polygon.
         """
         self_order = -1 if self.within(segmentation) else 1
         segmentation_order = -1 if segmentation.within(self) else 1
@@ -107,7 +107,8 @@ class Segmentation:
 
         Returns:
             bool: Return True if the segmentation is completely inside the other.
-                A is within B if no points of A lie in the exterior of B and
-                at least one point of the interior of A lies in the interior of B.
+
+            A is within B if no points of A lie in the exterior of B and
+            at least one point of the interior of A lies in the interior of B.
         """
         return self.polygon.within(other=other.polygon)

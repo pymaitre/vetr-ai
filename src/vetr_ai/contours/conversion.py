@@ -24,6 +24,7 @@ def get_connected_segmentation_from_mask(mask: np.ndarray) -> Segmentation:
     Args:
         mask (np.ndarray): Mask array from which to find contours, of shape
             (image_height, image_width).
+
     Returns:
         Segmentation: Single segmentation connecting all closed contours.
     """
@@ -52,6 +53,7 @@ def get_segmentations_from_mask(
         bottom_right_padding (int): Number of pixel added as padding
             on the bottom and right of the mask to close segmentations
             on the edges. A value of at least 1 should be used.
+
     Returns:
         list[Segmentation]: List of segmentation contours.
     """
@@ -73,6 +75,7 @@ def get_polygons_from_contours(
         contours (list[np.ndarray]): list of numpy arrays representing
             each contour perimeter. Each contour is a numpy array of vertices of shape
             (num_vertices, 2). Each vertex coordinate is in the form (x, y).
+
     Returns:
         list[shapely.Polygon|shapely.MultiPolygon]: List of polygons generated from the contour.
     """
@@ -100,6 +103,7 @@ def get_multipolygon_from_contours(contours: list[np.ndarray]) -> shapely.MultiP
         contours (list[np.ndarray]): list of numpy arrays representing
             each contour perimeter. Each contour is a numpy array of vertices of shape
             (num_vertices, 2). Each vertex coordinate is in the form (x, y).
+
     Returns:
         shapely.MultiPolygon: Multipolygon representing the provided contour.
     """
@@ -129,6 +133,7 @@ def get_multipolygon_from_mask_slide(
             should be set to 2 to include both tumor and high-grade tumor.
         origin (tuple[int, int]): Origin of the region selected (x,y).
         size (tuple[int, int]): Size of the region selected (width,height).
+
     Returns:
         shapely.MultiPolygon: Multipolygon representing all segmented contours in the tile.
     """
@@ -179,6 +184,7 @@ def get_multipolygon_from_mask_array(
             should be set to 2 to include both tumor and high-grade tumor.
         origin (tuple[int, int]): Origin of the region selected (x,y).
         size (tuple[int, int]): Size of the region selected (width,height).
+
     Returns:
         shapely.MultiPolygon: Multipolygon representing all segmented contours in the tile.
     """
@@ -213,10 +219,11 @@ def get_external_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) 
 
     Args:
         multipolygon (shapely.MultiPolygon):
+
     Returns:
         list[np.ndarray]: List of contour arrays (one for each polygon).
-            Each array has a shape (number_of_points, 2),
-            containing xy tuples for each point.
+        Each array has a shape (number_of_points, 2),
+        containing xy tuples for each point.
     """
     external_contours = []
     for perimeter in [
@@ -232,10 +239,11 @@ def get_hole_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> l
 
     Args:
         multipolygon (shapely.MultiPolygon):
+
     Returns:
         list[np.ndarray]: List of contour arrays (one for each polygon).
-            Each array has a shape (number_of_points, 2),
-            containing xy tuples for each point.
+        Each array has a shape (number_of_points, 2),
+        containing xy tuples for each point.
     """
     hole_contours = []
     for poly in multipolygon.geoms:
@@ -251,10 +259,11 @@ def get_contours_from_multipolygon(multipolygon: shapely.MultiPolygon) -> list[n
 
     Args:
         multipolygon (shapely.MultiPolygon):
+
     Returns:
         list[np.ndarray]: List of contour arrays (one for each polygon).
-            Each array has a shape (number_of_points, 2),
-            containing xy tuples for each point.
+        Each array has a shape (number_of_points, 2),
+        containing xy tuples for each point.
     """
     return get_external_contours_from_multipolygon(
         multipolygon
