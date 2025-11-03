@@ -206,12 +206,55 @@ def test_get_segmentations_from_mask_with_hole():
     array = np.zeros((10, 10))
     width = 3
     height = 3
-    left_x = 2
-    top_y = 1
+    left_x = 1
+    top_y = 2
     array[left_x : left_x + width, top_y : top_y + height] = 1
-    array[3, 2] = 0
+    array[2, 3] = 0
     exterior, interior = get_segmentations_from_mask(array)
     concatenated_contour = exterior.concatenate(interior)
     assert exterior.polygon.area == width * height - 0.5
     assert interior.polygon.area == 0.5
     assert concatenated_contour.polygon.area == exterior.polygon.area - interior.polygon.area
+
+
+def test_get_segmentations_from_mask_with_two_holes():
+    """Test that the area of a region with two holes is correct."""
+    array = np.zeros((10, 10))
+    width = 5
+    height = 5
+    left_x = 1
+    top_y = 2
+    array[left_x : left_x + width, top_y : top_y + height] = 1
+    array[2, 3] = 0
+    array[4, 5] = 0
+    segms = get_segmentations_from_mask(array)
+    exterior = segms[0]
+    interiors = segms[1:]
+    concatenated_contour = exterior
+    for hole in interiors:
+        concatenated_contour = concatenated_contour.concatenate(hole)
+    assert exterior.polygon.area == width * height - 0.5
+    for hole in interiors:
+        assert hole.polygon.area == 0.5
+    assert concatenated_contour.polygon.area == exterior.polygon.area - 1
+
+
+def test_get_segmentations_from_mask_with_peak_in_hole():
+    """Test that the area of a region with an peak inside a hole is correct."""
+    array = np.zeros((10, 10))
+    width = 5
+    height = 5
+    left_x = 1
+    top_y = 2
+    array[left_x : left_x + width, top_y : top_y + height] = 1
+    array[left_x + 1 : left_x + width - 1, top_y + 1 : top_y + height - 1] = 0
+    array[3, 4] = 1
+    exterior, hole, inner_segm = get_segmentations_from_mask(array)
+    concatenated_contour = exterior.concatenate(hole).concatenate(inner_segm)
+    assert exterior.polygon.area == width * height - 0.5
+    assert hole.polygon.area == (width - 2) * (height - 2) - 0.5
+    assert inner_segm.polygon.area == 0.5
+    assert (
+        concatenated_contour.polygon.area
+        == exterior.polygon.area - hole.polygon.area + inner_segm.polygon.area
+    )
