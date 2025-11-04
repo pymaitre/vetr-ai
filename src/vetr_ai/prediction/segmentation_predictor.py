@@ -40,14 +40,17 @@ class YoloSegmPredictor(YoloPredictor):
         df = gpd.GeoDataFrame(rows)
         result = []
         for n in df["name"].unique():
-            result.append(
-                {
-                    "name": n,
-                    "geometry": shapely.unary_union(
-                        [shapely.make_valid(x) for x in df.loc[df["name"] == n, "geometry"]]
-                    ),
-                }
+            polygon_union = shapely.unary_union(
+                [shapely.make_valid(x) for x in df.loc[df["name"] == n, "geometry"]]
             )
+            for poly in polygon_union.geoms:
+                if isinstance(poly, shapely.Polygon):
+                    result.append(
+                        {
+                            "name": n,
+                            "geometry": poly,
+                        }
+                    )
         df = gpd.GeoDataFrame(result)
 
         if destination_path.suffix == "":
