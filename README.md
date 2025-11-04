@@ -108,7 +108,7 @@ There are two possibilities on how to use this library.
 You can run the test suite with:
 
 ```bash
-pytest tests
+pytest
 ```
 We welcome contributions :)
 - Open an issue for bug reports, feature requests, or discussions.
