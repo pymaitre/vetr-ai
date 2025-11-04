@@ -10,17 +10,18 @@ from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.tile import PandaYoloTile, Region
 
 
+@pytest.fixture
 def image_path() -> Path:
     """Path of the image used by this test module."""
     return Path(__file__).parent / "panda" / "train_images" / "0001a.tiff"
 
 
-def test_tile_image():
+def test_tile_image(image_path: Path):
     tile_size = (5, 5)
     tile = PandaYoloTile(
-        name=image_path().stem,
+        name=image_path.stem,
         tile_number=0,
-        base_dir=image_path().parents[1],
+        base_dir=image_path.parents[1],
         instance=Instance.segmentation,
         region=Region(origin=(0, 0), size=tile_size),
     )
@@ -30,11 +31,11 @@ def test_tile_image():
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
-def test_tile_label_detection(tile_size):
+def test_tile_label_detection(image_path: Path, tile_size):
     tile = PandaYoloTile(
-        name=image_path().stem,
+        name=image_path.stem,
         tile_number=0,
-        base_dir=image_path().parents[1],
+        base_dir=image_path.parents[1],
         instance=Instance.detection,
         region=Region(origin=(0, 0), size=tile_size),
     )
@@ -56,11 +57,11 @@ def test_tile_label_detection(tile_size):
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
-def test_tile_label_segmentation(tile_size):
+def test_tile_label_segmentation(image_path: Path, tile_size):
     tile = PandaYoloTile(
-        name=image_path().stem,
+        name=image_path.stem,
         tile_number=0,
-        base_dir=image_path().parents[1],
+        base_dir=image_path.parents[1],
         instance=Instance.segmentation,
         region=Region(origin=(0, 0), size=tile_size),
     )
