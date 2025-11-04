@@ -44,8 +44,8 @@ def process_full_resolution_patient(
     )
     for tile_number, (x, y) in enumerate(
         itertools.product(
-            range(0, full_tile.image_size[0] - output_size[0], output_size[0]),
-            range(0, full_tile.image_size[1] - output_size[1], output_size[1]),
+            range(0, full_tile.image_size[0] - output_size[0] + 1, output_size[0]),
+            range(0, full_tile.image_size[1] - output_size[1] + 1, output_size[1]),
         ),
     ):
         region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
