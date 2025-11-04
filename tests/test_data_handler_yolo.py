@@ -1,0 +1,57 @@
+"""Test module for the data_handler used for YOLO models."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from vetr_ai.data_handler import Instance, YoloDataHandler
+from vetr_ai.data_handler.preprocessing import full_res_preprocess
+from vetr_ai.data_handler.tile import PandaYoloTile
+
+
+@pytest.fixture
+def panda_dataset_path() -> Path:
+    """Path of the dummy panda-like dataset used in this module."""
+    return Path(__file__).parent / "panda"
+
+
+@pytest.mark.parametrize(
+    "instance",
+    [
+        Instance.detection,
+        Instance.segmentation,
+    ],
+)
+def test_base_handler_split(panda_dataset_path: Path, instance: Instance, tmp_path: Path):
+    train_size = 0.8
+    handler = YoloDataHandler(
+        input_data_directory=panda_dataset_path,
+        output_path=tmp_path,
+        instance=instance,
+        train_filename="valid_train.csv",
+        tile_type=PandaYoloTile,
+        output_size=(5, 5),
+    )
+    handler.train_val_split(train_ratio=train_size)
+    handler.create_dataset(full_res_preprocess)
+    train_val_tiles = [20, 0]
+    for train_val, tiles_number in zip(["train", "val"], train_val_tiles):
+        trainval_dataset_directory = tmp_path / f"{train_val}_images"
+        assert (
+            len(list(trainval_dataset_directory.glob("images/*.png"))) == tiles_number
+        )  # 5x5 tiles, image_size=25x20 => 20 tiles for the only (train) image
+        assert (
+            len(list(trainval_dataset_directory.glob("labels/*.txt"))) == tiles_number
+        )  # 5x5 tiles, image_size=25x20 => 20 tiles for the only (train) image
+        # check that each image has a corresponding label
+        for image_path in list(trainval_dataset_directory.glob("images/*.png")):
+            slide_id, _ = image_path.stem.split("_")
+            assert slide_id == "0001a"
+            label = (trainval_dataset_directory / "labels" / f"{image_path.stem}.txt").read_text()
+            class_id, contour_string = label.split(" ", 1)
+            assert int(class_id) == 0
+            contour = np.array(contour_string.split(" "), dtype=float)
+            assert contour.shape[0] % 2 == 0
+            assert np.all(contour <= 1)
+            assert np.all(contour >= 0)
