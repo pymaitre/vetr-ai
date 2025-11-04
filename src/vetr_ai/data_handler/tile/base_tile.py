@@ -68,7 +68,6 @@ class Tile(ABC):
     @abstractmethod
     def read_data(self):
         """Read image and label."""
-        pass
 
     @property
     def image_size(self) -> tuple[int, int]:
@@ -79,8 +78,3 @@ class Tile(ABC):
     def label(self) -> str:
         """Tile-level annotation."""
         raise NotImplementedError
-
-    @abstractmethod
-    def save(self, path: Path):
-        """Save image tile and its corresponding label."""
-        pass
