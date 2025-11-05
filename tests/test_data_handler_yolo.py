@@ -19,7 +19,7 @@ def panda_dataset_path() -> Path:
 @pytest.mark.parametrize(
     "instance",
     [
-        # Instance.detection,
+        Instance.detection,
         Instance.segmentation,
     ],
 )
