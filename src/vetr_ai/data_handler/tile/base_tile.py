@@ -7,6 +7,7 @@ from typing import Optional, Union
 
 from openslide import OpenSlide, open_slide
 
+from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler.utils import Instance
 
 
@@ -65,6 +66,9 @@ class Tile(ABC):
         self.region: Region = region
         """Region of the WSI to be considered."""
 
+        self._segmentations: list[Segmentation] = []
+        """Segmentations of objects in the tile."""
+
     @abstractmethod
     def read_data(self):
         """Read image and label."""
@@ -78,3 +82,8 @@ class Tile(ABC):
     def label(self) -> str:
         """Tile-level annotation."""
         raise NotImplementedError
+
+    @property
+    def segmentations(self) -> list[Segmentation]:
+        """Segmentations of objects in the tile."""
+        return self._segmentations

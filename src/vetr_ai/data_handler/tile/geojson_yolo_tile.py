@@ -36,7 +36,6 @@ class GeojsonYoloTile(Tile):
         super().__init__(
             name=name, tile_number=tile_number, base_dir=base_dir, instance=instance, region=region
         )
-        self._segmentations: list[Segmentation] = []
 
     @property
     def label_generator(self) -> Callable[[np.ndarray], np.ndarray]:
@@ -59,11 +58,6 @@ class GeojsonYoloTile(Tile):
     @property
     def _has_label(self):
         return self.label != ""
-
-    @property
-    def segmentations(self) -> list[Segmentation]:
-        """Segmentation of objects in the tile."""
-        return self._segmentations
 
     def read_data(self):
         size = self.region.size

@@ -14,7 +14,7 @@ from openslide import OpenSlide, open_slide
 from PIL import Image
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
-from vetr_ai.contours import Segmentation, get_connected_segmentation_from_mask
+from vetr_ai.contours import get_connected_segmentation_from_mask
 from vetr_ai.data_handler.tile import Region, Tile
 from vetr_ai.data_handler.utils import Instance
 
@@ -68,16 +68,6 @@ class PandaYoloTile(Tile):
     def _has_label(self):
         return self.label != ""
 
-    @property
-    def segmentation(self) -> Segmentation:
-        """Segmentation of objects in the tile."""
-        return self._segmentation
-
-    @property
-    def segmentations(self) -> list[Segmentation]:
-        """Segmentation of objects in the tile."""
-        return [self._segmentation]
-
     def read_data(self):
         threshold = 1
         class_label = 0
@@ -91,9 +81,9 @@ class PandaYoloTile(Tile):
             self._mask_slide, (*self.region.origin, *size), out_size=self.region.out_size
         )
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
-        self._segmentation = get_connected_segmentation_from_mask(thresholded_mask)
-        mask_contours = [self._segmentation.translate(0.5, 0.5).array]
-        if self.segmentation.polygon.is_empty:
+        self.segmentations.append(get_connected_segmentation_from_mask(thresholded_mask))
+        mask_contours = [self.segmentations[0].translate(0.5, 0.5).array]
+        if self.segmentations[0].polygon.is_empty:
             return
         for contour in mask_contours:
             generated_contour = self.label_generator(contour)
