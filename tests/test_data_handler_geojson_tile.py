@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import shapely
 
+from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.tile import GeojsonYoloTile, Region
 
@@ -95,18 +96,24 @@ def test_full_tile_label_segmentation(hole_image_path: Path, tile_size=(25, 20))
     )
     tile.read_data()
     labels = tile.label.split("\n")
-    assert len(labels) == 3
+    assert len(labels) == 2
     class_identifier, contour = labels[0].split(" ", 1)
     assert int(class_identifier) == 0
     contour = np.array([float(x) for x in contour.split(" ")]).reshape(-1, 2)
-    assert tile.segmentation.polygon.area == (10**2 - 0.5) - (6**2 - 0.5) + (2**2 - 0.5)
+    expected_area = (10**2 - 0.5) - (6**2 - 0.5) + (2**2 - 0.5)
+    assert sum([x.polygon.area for x in tile.segmentations]) == expected_area
     seg = draw_segmentation_around_square(4, 5, 10)
     seg = seg.concatenate(draw_segmentation_around_square(5, 7, 6))
     seg = seg.concatenate(draw_segmentation_around_square(8, 9, 2))
-    assert tile.segmentation.polygon.area == seg.polygon.area
-    unique_points_generated_segmentation = np.unique(tile.segmentation.array, axis=1)
+    assert sum([x.polygon.area for x in tile.segmentations]) == seg.polygon.area
+    generated_segmentation = Segmentation(shapely.Polygon())
+    for s in tile.segmentations:
+        generated_segmentation = generated_segmentation.concatenate(
+            Segmentation.from_array(s.array)
+        )
+    unique_points_generated_segmentation = np.unique(generated_segmentation.array, axis=1)
     unique_points_true_segmentation = np.unique(seg.array, axis=1)
     for point in unique_points_true_segmentation:
-        assert point in unique_points_generated_segmentation
+        assert point in unique_points_generated_segmentation, point
     for point in unique_points_generated_segmentation:
         assert point in unique_points_true_segmentation

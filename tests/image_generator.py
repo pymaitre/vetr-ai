@@ -133,8 +133,8 @@ def generate_test_panda_set():
         draw_segmentation_around_square(8, 9, small_area).array,
     )
     data = {
-        "name": ["tissue", "tissue", "tissue"],
-        "geometry": [external_poly, internal_poly, isolated_poly],
+        "name": ["tissue", "tissue"],
+        "geometry": [external_poly, internal_poly],
     }
     gpd.GeoDataFrame(data).to_file(panda_dir / "train_labels" / f"{patient_id}.geojson")
 
