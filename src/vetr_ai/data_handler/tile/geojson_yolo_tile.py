@@ -9,6 +9,7 @@ import shapely
 from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
+from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler.tile import Region, Tile
 from vetr_ai.data_handler.utils import Instance
 
@@ -35,6 +36,7 @@ class GeojsonYoloTile(Tile):
         super().__init__(
             name=name, tile_number=tile_number, base_dir=base_dir, instance=instance, region=region
         )
+        self._segmentations: list[Segmentation] = []
 
     @property
     def label_generator(self) -> Callable[[np.ndarray], np.ndarray]:
@@ -48,7 +50,7 @@ class GeojsonYoloTile(Tile):
     @property
     def image(self) -> Image.Image:
         """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array, mode="RGB")
+        return Image.fromarray(self._image_array)
 
     @property
     def label(self):
@@ -57,6 +59,11 @@ class GeojsonYoloTile(Tile):
     @property
     def _has_label(self):
         return self.label != ""
+
+    @property
+    def segmentations(self) -> list[Segmentation]:
+        """Segmentation of objects in the tile."""
+        return self._segmentations
 
     def read_data(self):
         size = self.region.size
@@ -97,13 +104,15 @@ class GeojsonYoloTile(Tile):
                 polygons.append(cont)
 
             for pol in polygons:
-                contour = np.asarray(pol.exterior.coords) - self.region.origin + (0.5, 0.5)
+                contour_offset = -np.array(self.region.origin) + (0.5, 0.5)
+                contour = Segmentation(pol).translate(*contour_offset).array
                 if len(contour) == 0:
                     continue
                 generated_contour = self.label_generator(contour)
                 self._labels.append(
                     yolo_label(class_label, normalize_label(generated_contour, size))
                 )
+                self._segmentations.append(Segmentation.from_array(contour).translate(-0.5, -0.5))
         if self._has_label:
             self._image_array = get_array_from_slide_region(
                 self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
