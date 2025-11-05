@@ -9,7 +9,7 @@ import shapely
 from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.tile import PandaYoloTile, Region
 
-from .utils import draw_segmentation_around_square
+from .image_generator import draw_segmentation_around_square
 
 
 @pytest.fixture

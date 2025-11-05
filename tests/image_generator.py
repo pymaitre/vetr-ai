@@ -2,10 +2,25 @@
 
 from pathlib import Path
 
+import geopandas as gpd
 import numpy as np
+import shapely
 from PIL import Image
 
+from vetr_ai.contours import Segmentation
+
 SAVE_PATH = Path(__file__).parent / "contours"
+
+
+def draw_segmentation_around_square(left_x: int, top_y: int, size: int) -> Segmentation:
+    """Generate a Segmentation around a square mask."""
+    right_x = left_x + size - 1
+    bottom_y = top_y + size - 1
+    contour = [(x, top_y - 0.5) for x in range(left_x, right_x + 1)]
+    contour.extend([(right_x + 0.5, y) for y in range(top_y, bottom_y + 1)])
+    contour.extend([(x, bottom_y + 0.5) for x in range(right_x, left_x - 1, -1)])
+    contour.extend([(left_x - 0.5, y) for y in range(bottom_y, top_y - 1, -1)])
+    return Segmentation.from_array(np.asarray(contour))
 
 
 def generate_top_left_mask():
@@ -63,6 +78,24 @@ def generate_test_panda_set():
     mask[9 : 9 + small_area, 8 : 8 + small_area, 0] = 1
     mask[2, 3, 0] = 1
     Image.fromarray(mask).save(panda_dir / "train_label_masks" / f"{patient_id}_mask.tiff")
+    # geojson contour of the mask
+    external_poly = shapely.Polygon(
+        draw_segmentation_around_square(4, 5, large_area).array,
+        holes=[
+            draw_segmentation_around_square(5, 7, medium_area).array,
+        ],
+    )
+    internal_poly = shapely.Polygon(
+        draw_segmentation_around_square(8, 9, small_area).array,
+    )
+    isolated_poly = shapely.Polygon(
+        draw_segmentation_around_square(3, 2, 1).array,
+    )
+    data = {
+        "name": ["tissue", "tissue", "tissue"],
+        "geometry": [external_poly, internal_poly, isolated_poly],
+    }
+    gpd.GeoDataFrame(data).to_file(panda_dir / "train_labels" / f"{patient_id}.geojson")
 
     # patient 2: label_mask has a different shape
     patient_id = "0002b"
@@ -89,6 +122,21 @@ def generate_test_panda_set():
     mask[7 : 7 + medium_area, 5 : 5 + medium_area, 0] = 0
     mask[9 : 9 + small_area, 8 : 8 + small_area, 0] = 1
     Image.fromarray(mask).save(panda_dir / "train_label_masks" / f"{patient_id}_mask.tiff")
+    # geojson contour of the mask
+    external_poly = shapely.Polygon(
+        draw_segmentation_around_square(4, 5, large_area).array,
+        holes=[
+            draw_segmentation_around_square(5, 7, medium_area).array,
+        ],
+    )
+    internal_poly = shapely.Polygon(
+        draw_segmentation_around_square(8, 9, small_area).array,
+    )
+    data = {
+        "name": ["tissue", "tissue", "tissue"],
+        "geometry": [external_poly, internal_poly, isolated_poly],
+    }
+    gpd.GeoDataFrame(data).to_file(panda_dir / "train_labels" / f"{patient_id}.geojson")
 
 
 def generate_colormap_image_for_prediction():
