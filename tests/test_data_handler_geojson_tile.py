@@ -34,30 +34,30 @@ def test_tile_image(image_path: Path):
     assert tile.image.size == tile_size
 
 
-# @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
-# def test_tile_label_detection(image_path: Path, tile_size):
-#     tile = PandaYoloTile(
-#         name=image_path.stem,
-#         tile_number=0,
-#         base_dir=image_path.parents[1],
-#         instance=Instance.detection,
-#         region=Region(origin=(0, 0), size=tile_size),
-#     )
-#     tile.read_data()
-#     labels = tile.label.split("\n")
-#     assert len(labels) == 1
-#     label = labels[0]
-#     class_identifier, contour = label.split(" ", 1)
-#     assert int(class_identifier) == 0
-#     contour = [float(x) for x in contour.split(" ")]
-#     bounding_box_centre_x = contour[0] * tile_size[0]
-#     bounding_box_centre_y = contour[1] * tile_size[1]
-#     bounding_box_width = contour[2] * tile_size[0]
-#     bounding_box_height = contour[3] * tile_size[1]
-#     assert bounding_box_centre_x == 3.5
-#     assert bounding_box_centre_y == 2.5
-#     assert bounding_box_width == 1
-#     assert bounding_box_height == 1
+@pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
+def test_tile_label_detection(image_path: Path, tile_size):
+    tile = GeojsonYoloTile(
+        name=image_path.stem,
+        tile_number=0,
+        base_dir=image_path.parents[1],
+        instance=Instance.detection,
+        region=Region(origin=(0, 0), size=tile_size),
+    )
+    tile.read_data()
+    labels = tile.label.split("\n")
+    assert len(labels) == 1
+    label = labels[0]
+    class_identifier, contour = label.split(" ", 1)
+    assert int(class_identifier) == 0
+    contour = [float(x) for x in contour.split(" ")]
+    bounding_box_centre_x = contour[0] * tile_size[0]
+    bounding_box_centre_y = contour[1] * tile_size[1]
+    bounding_box_width = contour[2] * tile_size[0]
+    bounding_box_height = contour[3] * tile_size[1]
+    assert bounding_box_centre_x == 3.5
+    assert bounding_box_centre_y == 2.5
+    assert bounding_box_width == 1
+    assert bounding_box_height == 1
 
 
 # @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])

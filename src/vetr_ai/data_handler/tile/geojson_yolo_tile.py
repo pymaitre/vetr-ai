@@ -71,10 +71,13 @@ class GeojsonYoloTile(Tile):
                 labeled_contour,
                 shapely.Polygon(
                     [
-                        (self.region.origin[0], self.region.origin[1]),
-                        (self.region.origin[0] + size[0], self.region.origin[1]),
-                        (self.region.origin[0] + size[0], self.region.origin[1] + size[1]),
-                        (self.region.origin[0], self.region.origin[1] + size[1]),
+                        (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
+                        (self.region.origin[0] + size[0] - 0.5, self.region.origin[1] - 0.5),
+                        (
+                            self.region.origin[0] + size[0] - 0.5,
+                            self.region.origin[1] + size[1] - 0.5,
+                        ),
+                        (self.region.origin[0] - 0.5, self.region.origin[1] + size[1] - 0.5),
                     ]
                 ),
             )
