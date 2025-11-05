@@ -56,8 +56,14 @@ class Segmentation:
         Contour array of shape (num_vertices, 2).
 
         Each vertex coordinate is in the form (x, y).
+        Polygon holes are concatenated to the exterior perimeter (clockwise).
         """
-        return np.asarray(self.polygon.exterior.xy).T
+        return np.concatenate(
+            [
+                np.asarray(self.polygon.exterior.xy).T,
+                *[np.asarray(hole.coords) for hole in self.polygon.interiors],
+            ],
+        )
 
     def concatenate(self, segmentation: Segmentation) -> Segmentation:
         """
