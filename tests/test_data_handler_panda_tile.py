@@ -9,6 +9,8 @@ import shapely
 from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.tile import PandaYoloTile, Region
 
+from .utils import draw_segmentation_around_square
+
 
 @pytest.fixture
 def image_path() -> Path:
@@ -81,18 +83,6 @@ def test_tile_label_segmentation(image_path: Path, tile_size):
     generated_contour = shapely.Polygon(np.array(contour).reshape(-1, 2) * tile_size)
     true_contour = shapely.Polygon([[3, 2.5], [3.5, 2], [4, 2.5], [3.5, 3]])
     assert shapely.equals(generated_contour, true_contour)
-
-
-def draw_segmentation_around_square(left_x, top_y, size):
-    from vetr_ai.contours import Segmentation
-
-    right_x = left_x + size - 1
-    bottom_y = top_y + size - 1
-    contour = [(x, top_y - 0.5) for x in range(left_x, right_x + 1)]
-    contour.extend([(right_x + 0.5, y) for y in range(top_y, bottom_y + 1)])
-    contour.extend([(x, bottom_y + 0.5) for x in range(right_x, left_x - 1, -1)])
-    contour.extend([(left_x - 0.5, y) for y in range(bottom_y, top_y - 1, -1)])
-    return Segmentation.from_array(np.asarray(contour))
 
 
 def test_full_tile_label_segmentation(hole_image_path: Path, tile_size=(25, 20)):
