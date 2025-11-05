@@ -20,7 +20,7 @@ def test_read_train_csv(dataset_path: Path):
     Ensure that no other rows/columns are added.
     """
     csv_dataset = read_train_csv(dataset_path)
-    assert csv_dataset.shape == (4, 4)
+    assert csv_dataset.shape == (5, 4)
 
 
 def test_check_slide_correct(dataset_path: Path):
@@ -49,8 +49,8 @@ def test_check_slide_nontiff(tmp_path: Path):
 def test_split_patients(dataset_path: Path):
     csv_dataset = read_train_csv(dataset_path)
     valid_df, invalid_df = split_patients(csv_dataset, dataset_path)
-    pd.testing.assert_frame_equal(valid_df, csv_dataset.loc[[0]])  # only one valid patient
+    pd.testing.assert_frame_equal(valid_df, csv_dataset.loc[[0, 4]])  # only two valid patients
     assert invalid_df.shape == (3, 8)  # three invalid patients
     pd.testing.assert_frame_equal(
-        invalid_df.iloc[:, :4], csv_dataset.iloc[1:].reset_index(drop=True)
+        invalid_df.iloc[:, :4], csv_dataset.iloc[1:4].reset_index(drop=True)
     )

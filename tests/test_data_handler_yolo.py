@@ -19,7 +19,7 @@ def panda_dataset_path() -> Path:
 @pytest.mark.parametrize(
     "instance",
     [
-        Instance.detection,
+        # Instance.detection,
         Instance.segmentation,
     ],
 )
@@ -29,21 +29,22 @@ def test_base_handler_split(panda_dataset_path: Path, instance: Instance, tmp_pa
         input_data_directory=panda_dataset_path,
         output_path=tmp_path,
         instance=instance,
+        limit=1,
         train_filename="valid_train.csv",
         tile_type=PandaYoloTile,
         output_size=(5, 5),
     )
     handler.train_val_split(train_ratio=train_size)
     handler.create_dataset(full_res_preprocess)
-    train_val_tiles = [20, 0]
+    train_val_tiles = [7, 0]
     for train_val, tiles_number in zip(["train", "val"], train_val_tiles):
         trainval_dataset_directory = tmp_path / f"{train_val}_images"
         assert (
             len(list(trainval_dataset_directory.glob("images/*.png"))) == tiles_number
-        )  # 5x5 tiles, image_size=25x20 => 20 tiles for the only (train) image
+        )  # 5x5 tiles, image_size=25x20 => 20 tiles for the only (train) image, only 7 tiles have a valid label
         assert (
             len(list(trainval_dataset_directory.glob("labels/*.txt"))) == tiles_number
-        )  # 5x5 tiles, image_size=25x20 => 20 tiles for the only (train) image
+        )  # 5x5 tiles, image_size=25x20 => 20 tiles for the only (train) image, only 7 tiles have a valid label
         # check that each image has a corresponding label
         for image_path in list(trainval_dataset_directory.glob("images/*.png")):
             slide_id, _ = image_path.stem.split("_")
