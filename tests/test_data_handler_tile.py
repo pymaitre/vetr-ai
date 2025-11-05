@@ -1,13 +1,15 @@
-"""Test module for the panda_tile."""
+"""Test module for the panda and geojson tiles."""
 
 from pathlib import Path
+from typing import Type
 
 import numpy as np
 import pytest
 import shapely
 
+from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler import Instance
-from vetr_ai.data_handler.tile import PandaYoloTile, Region
+from vetr_ai.data_handler.tile import GeojsonYoloTile, PandaYoloTile, Region, Tile
 
 from .image_generator import draw_segmentation_around_square
 
@@ -24,9 +26,10 @@ def hole_image_path() -> Path:
     return Path(__file__).parent / "panda" / "train_images" / "0005a.tiff"
 
 
-def test_tile_image(image_path: Path):
+@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+def test_tile_image(image_path: Path, tile_type: Type[Tile]):
     tile_size = (5, 5)
-    tile = PandaYoloTile(
+    tile = tile_type(
         name=image_path.stem,
         tile_number=0,
         base_dir=image_path.parents[1],
@@ -39,8 +42,9 @@ def test_tile_image(image_path: Path):
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
-def test_tile_label_detection(image_path: Path, tile_size):
-    tile = PandaYoloTile(
+@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]):
+    tile = tile_type(
         name=image_path.stem,
         tile_number=0,
         base_dir=image_path.parents[1],
@@ -65,8 +69,9 @@ def test_tile_label_detection(image_path: Path, tile_size):
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
-def test_tile_label_segmentation(image_path: Path, tile_size):
-    tile = PandaYoloTile(
+@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+def test_tile_label_segmentation(image_path: Path, tile_size, tile_type: Type[Tile]):
+    tile = tile_type(
         name=image_path.stem,
         tile_number=0,
         base_dir=image_path.parents[1],
@@ -85,8 +90,11 @@ def test_tile_label_segmentation(image_path: Path, tile_size):
     assert shapely.equals(generated_contour, true_contour)
 
 
-def test_full_tile_label_segmentation(hole_image_path: Path, tile_size=(25, 20)):
-    tile = PandaYoloTile(
+@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+def test_full_tile_label_segmentation(
+    hole_image_path: Path, tile_type: Type[Tile], tile_size=(25, 20)
+):
+    tile = tile_type(
         name=hole_image_path.stem,
         tile_number=0,
         base_dir=hole_image_path.parents[1],
@@ -95,17 +103,33 @@ def test_full_tile_label_segmentation(hole_image_path: Path, tile_size=(25, 20))
     )
     tile.read_data()
     labels = tile.label.split("\n")
-    assert len(labels) == 1
-    class_identifier, contour = labels[0].split(" ", 1)
-    assert int(class_identifier) == 0
-    contour = np.array([float(x) for x in contour.split(" ")]).reshape(-1, 2)
-    assert tile.segmentation.polygon.area == (10**2 - 0.5) - (6**2 - 0.5) + (2**2 - 0.5)
-    seg = draw_segmentation_around_square(4, 5, 10)
-    seg = seg.concatenate(draw_segmentation_around_square(5, 7, 6))
-    seg = seg.concatenate(draw_segmentation_around_square(8, 9, 2))
-    assert tile.segmentation.polygon.area == seg.polygon.area
-    unique_points_generated_segmentation = np.unique(tile.segmentation.array, axis=1)
-    unique_points_true_segmentation = np.unique(seg.array, axis=1)
+    if isinstance(tile, PandaYoloTile):
+        assert len(labels) == 1
+    elif isinstance(tile, GeojsonYoloTile):
+        assert len(labels) == 2
+    else:
+        raise NotImplementedError
+
+    for label in labels:
+        class_identifier, contour = label.split(" ", 1)
+        assert int(class_identifier) == 0
+        assert len([float(x) for x in contour.split(" ")]) % 2 == 0
+
+    expected_area = (10**2 - 0.5) - (6**2 - 0.5) + (2**2 - 0.5)
+    assert sum([x.polygon.area for x in tile.segmentations]) == expected_area
+
+    true_segmentation = draw_segmentation_around_square(4, 5, 10)
+    true_segmentation = true_segmentation.concatenate(draw_segmentation_around_square(5, 7, 6))
+    true_segmentation = true_segmentation.concatenate(draw_segmentation_around_square(8, 9, 2))
+    assert sum([x.polygon.area for x in tile.segmentations]) == true_segmentation.polygon.area
+
+    generated_segmentation = Segmentation(shapely.Polygon())
+    for s in tile.segmentations:
+        generated_segmentation = generated_segmentation.concatenate(
+            Segmentation.from_array(s.array)
+        )
+    unique_points_generated_segmentation = np.unique(generated_segmentation.array, axis=1)
+    unique_points_true_segmentation = np.unique(true_segmentation.array, axis=1)
     for point in unique_points_true_segmentation:
         assert point in unique_points_generated_segmentation
     for point in unique_points_generated_segmentation:

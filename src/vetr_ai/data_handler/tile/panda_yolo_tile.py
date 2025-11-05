@@ -73,6 +73,11 @@ class PandaYoloTile(Tile):
         """Segmentation of objects in the tile."""
         return self._segmentation
 
+    @property
+    def segmentations(self) -> list[Segmentation]:
+        """Segmentation of objects in the tile."""
+        return [self._segmentation]
+
     def read_data(self):
         threshold = 1
         class_label = 0
