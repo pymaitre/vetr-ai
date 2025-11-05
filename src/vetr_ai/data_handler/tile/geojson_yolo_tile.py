@@ -97,7 +97,7 @@ class GeojsonYoloTile(Tile):
                 polygons.append(cont)
 
             for pol in polygons:
-                contour = np.asarray(pol.exterior.coords) - self.region.origin
+                contour = np.asarray(pol.exterior.coords) - self.region.origin + (0.5, 0.5)
                 if len(contour) == 0:
                     continue
                 generated_contour = self.label_generator(contour)
