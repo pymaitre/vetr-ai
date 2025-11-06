@@ -6,6 +6,8 @@ They can be used either for segmentation (`Segmentation`) or detection (`Boundin
 
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 import shapely
 from shapely.affinity import translate
@@ -78,14 +80,15 @@ class Segmentation:
             connected to the first one with two segments connecting
             the first points of each polygon.
         """
+        if self.is_empty:
+            return segmentation.copy()
+        if segmentation.is_empty:
+            return self.copy()
         self_order = -1 if self.within(segmentation) else 1
         segmentation_order = -1 if segmentation.within(self) else 1
-        if self.polygon.is_empty:
-            other_polygon_coordinates = segmentation.array[::segmentation_order]
-        else:
-            other_polygon_coordinates = np.concatenate(
-                (segmentation.array[::segmentation_order], [self.array[0]]), axis=0
-            )
+        other_polygon_coordinates = np.concatenate(
+            (segmentation.array[::segmentation_order], [self.array[0]]), axis=0
+        )
         concatenated_coordinates = np.concatenate(
             (self.array[::self_order], other_polygon_coordinates), axis=0
         )
@@ -128,3 +131,7 @@ class Segmentation:
         `shapely.Polygon.is_empty`.
         """
         return self.polygon.is_empty
+
+    def copy(self) -> Segmentation:
+        """Return a (shallow) copy of the object."""
+        return copy.copy(self)

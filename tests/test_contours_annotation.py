@@ -145,3 +145,17 @@ def test_segmentation_is_copied_from_concatenate(original_segmentation: Segmenta
     new_segmentation.polygon = shapely.Polygon()
     assert not original_segmentation.is_empty
     assert new_segmentation.is_empty
+
+    new_segmentation = original_segmentation.concatenate(Segmentation(shapely.Polygon()))
+    assert not original_segmentation.is_empty
+    assert not new_segmentation.is_empty
+    new_segmentation.polygon = shapely.Polygon()
+    assert not original_segmentation.is_empty
+    assert new_segmentation.is_empty
+
+    new_segmentation = original_segmentation.concatenate(original_segmentation)
+    assert not original_segmentation.is_empty
+    assert not new_segmentation.is_empty
+    new_segmentation.polygon = shapely.Polygon()
+    assert not original_segmentation.is_empty
+    assert new_segmentation.is_empty
