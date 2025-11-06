@@ -115,3 +115,33 @@ def test_segmentation_translate(original_segmentation: Segmentation, xoff, yoff)
     np.testing.assert_allclose(
         translated_segmentation.array, original_segmentation.array + (xoff, yoff)
     )
+
+
+def test_segmentation_is_copied_from_polygon(original_segmentation: Segmentation):
+    """A new segmentation should be a copy."""
+    new_segmentation = Segmentation(original_segmentation.polygon)
+    assert not original_segmentation.is_empty
+    assert not new_segmentation.is_empty
+    new_segmentation.polygon = shapely.Polygon()
+    assert not original_segmentation.is_empty
+    assert new_segmentation.is_empty
+
+
+def test_segmentation_is_copied_from_array(original_segmentation: Segmentation):
+    """A new segmentation should be a copy."""
+    new_segmentation = Segmentation.from_array(original_segmentation.array)
+    assert not original_segmentation.is_empty
+    assert not new_segmentation.is_empty
+    new_segmentation.polygon = shapely.Polygon()
+    assert not original_segmentation.is_empty
+    assert new_segmentation.is_empty
+
+
+def test_segmentation_is_copied_from_concatenate(original_segmentation: Segmentation):
+    """A new segmentation should be a copy."""
+    new_segmentation = Segmentation(shapely.Polygon()).concatenate(original_segmentation)
+    assert not original_segmentation.is_empty
+    assert not new_segmentation.is_empty
+    new_segmentation.polygon = shapely.Polygon()
+    assert not original_segmentation.is_empty
+    assert new_segmentation.is_empty
