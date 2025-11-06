@@ -23,9 +23,11 @@ class Segmentation:
     go from -0.5 to 0.5.
     """
 
-    def __init__(self, polygon: shapely.Polygon):
+    def __init__(self, polygon: shapely.Polygon, class_id: int):
         self.polygon: shapely.Polygon = polygon
         """Two-dimensional contour polygon."""
+        self.class_id: int = class_id
+        """Identifier for the annotated class."""
 
     @staticmethod
     def _check_array_shape(array: np.ndarray):
@@ -38,7 +40,7 @@ class Segmentation:
             raise ValueError("Only arrays of shape (num_vertices, 2) are supported.")
 
     @classmethod
-    def from_array(cls, array: np.ndarray):
+    def from_array(cls, array: np.ndarray, class_id: int):
         """
         Generate segmentation from a `np.array`.
 
@@ -50,7 +52,7 @@ class Segmentation:
                 Each vertex coordinate is in the form (x, y).
         """
         cls._check_array_shape(array)
-        return cls(shapely.orient_polygons(shapely.Polygon(array)))
+        return cls(shapely.orient_polygons(shapely.Polygon(array)), class_id=class_id)
 
     @property
     def array(self) -> np.ndarray:
@@ -80,6 +82,8 @@ class Segmentation:
             connected to the first one with two segments connecting
             the first points of each polygon.
         """
+        if self.class_id != segmentation.class_id:
+            raise ValueError("Cannot concatenate segmentation of two different classes.")
         if self.is_empty:
             return segmentation.copy()
         if segmentation.is_empty:
@@ -92,7 +96,7 @@ class Segmentation:
         concatenated_coordinates = np.concatenate(
             (self.array[::self_order], other_polygon_coordinates), axis=0
         )
-        return Segmentation.from_array(concatenated_coordinates)
+        return Segmentation.from_array(concatenated_coordinates, class_id=self.class_id)
 
     def translate(self, xoff: float = 0.0, yoff: float = 0.0) -> Segmentation:
         """
@@ -105,7 +109,7 @@ class Segmentation:
         Returns:
             Segmentation: Translated segmentation.
         """
-        return Segmentation(translate(self.polygon, xoff=xoff, yoff=yoff))
+        return Segmentation(translate(self.polygon, xoff=xoff, yoff=yoff), class_id=self.class_id)
 
     def within(self, other: Segmentation) -> bool:
         """

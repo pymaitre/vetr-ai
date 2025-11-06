@@ -54,7 +54,7 @@ class Evaluator:
             self.poly_gt = load_geojson_geometry(mask_gt)
         elif extension == ".tiff":
             slide_gt = openslide.open_slide(mask_gt)
-            self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt))
+            self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt, class_id=0))
         else:
             raise ValueError("Invalid ground truth mask format")
         self.poly_pred = load_geojson_geometry(mask_pred)

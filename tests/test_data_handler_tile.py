@@ -123,10 +123,10 @@ def test_full_tile_label_segmentation(
     true_segmentation = true_segmentation.concatenate(draw_segmentation_around_square(8, 9, 2))
     assert sum([x.polygon.area for x in tile.segmentations]) == true_segmentation.polygon.area
 
-    generated_segmentation = Segmentation(shapely.Polygon())
+    generated_segmentation = Segmentation(shapely.Polygon(), class_id=0)
     for s in tile.segmentations:
         generated_segmentation = generated_segmentation.concatenate(
-            Segmentation.from_array(s.array)
+            Segmentation.from_array(s.array, class_id=0)
         )
     unique_points_generated_segmentation = np.unique(generated_segmentation.array, axis=1)
     unique_points_true_segmentation = np.unique(true_segmentation.array, axis=1)

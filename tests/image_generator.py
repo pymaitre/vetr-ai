@@ -20,7 +20,7 @@ def draw_segmentation_around_square(left_x: int, top_y: int, size: int) -> Segme
     contour.extend([(right_x + 0.5, y) for y in range(top_y, bottom_y + 1)])
     contour.extend([(x, bottom_y + 0.5) for x in range(right_x, left_x - 1, -1)])
     contour.extend([(left_x - 0.5, y) for y in range(bottom_y, top_y - 1, -1)])
-    return Segmentation.from_array(np.asarray(contour))
+    return Segmentation.from_array(np.asarray(contour), class_id=0)
 
 
 def generate_top_left_mask():

@@ -56,6 +56,8 @@ class PandaTile(Tile):
             self._mask_slide, (*self.region.origin, *size), out_size=self.region.out_size
         )
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
-        connected_segmentation = get_connected_segmentation_from_mask(thresholded_mask)
+        connected_segmentation = get_connected_segmentation_from_mask(
+            thresholded_mask, class_id=class_label
+        )
         if not connected_segmentation.is_empty:
             self.segmentations.append(connected_segmentation)
