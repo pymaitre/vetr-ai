@@ -98,15 +98,15 @@ class GeojsonYoloTile(Tile):
                 polygons.append(cont)
 
             for pol in polygons:
-                contour_offset = -np.array(self.region.origin) + (0.5, 0.5)
-                contour = Segmentation(pol).translate(*contour_offset).array
-                if len(contour) == 0:
+                contour_offset = -np.array(self.region.origin)
+                segmentation = Segmentation(pol).translate(*contour_offset)
+                if segmentation.polygon.is_empty:
                     continue
-                generated_contour = self.label_generator(contour)
+                generated_contour = self.label_generator(segmentation.translate(0.5, 0.5).array)
                 self._labels.append(
                     yolo_label(class_label, normalize_label(generated_contour, size))
                 )
-                self._segmentations.append(Segmentation.from_array(contour).translate(-0.5, -0.5))
+                self._segmentations.append(segmentation)
         if self._has_label:
             self._image_array = get_array_from_slide_region(
                 self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
