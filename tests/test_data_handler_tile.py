@@ -9,7 +9,7 @@ import shapely
 
 from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler import Instance
-from vetr_ai.data_handler.tile import GeojsonYoloTile, PandaYoloTile, Region, Tile
+from vetr_ai.dataset import GeojsonYoloTile, PandaYoloTile, Region, Tile
 
 from .image_generator import draw_segmentation_around_square
 

@@ -15,15 +15,14 @@ from PIL import Image
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_connected_segmentation_from_mask
-from vetr_ai.data_handler.tile import Region, Tile
-from vetr_ai.data_handler.utils import Instance
-
-from .yolo_utils import (
+from vetr_ai.data_handler.tile.yolo_utils import (
     flatten_contour,
     get_bounding_box_from_contour,
     normalize_label,
     yolo_label,
 )
+from vetr_ai.data_handler.utils import Instance
+from vetr_ai.dataset import Region, Tile
 
 
 class PandaYoloTile(Tile):

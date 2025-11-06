@@ -6,7 +6,7 @@ import numpy as np
 
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.data_handler import Instance
-from vetr_ai.data_handler.tile import Region, Tile
+from vetr_ai.dataset import Region, Tile
 
 patient_processing_signature = Callable[[str, Path, Instance, tuple[int, int]], list[Tile]]
 

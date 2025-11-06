@@ -7,7 +7,7 @@ from typing import Type
 import numpy as np
 import pandas as pd
 
-from vetr_ai.data_handler.tile import Tile
+from vetr_ai.dataset import Tile
 
 from .utils import Instance
 

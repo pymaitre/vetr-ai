@@ -7,7 +7,7 @@ import pytest
 
 from vetr_ai.data_handler import Instance, YoloDataHandler
 from vetr_ai.data_handler.preprocessing import full_res_preprocess
-from vetr_ai.data_handler.tile import PandaYoloTile
+from vetr_ai.dataset import PandaYoloTile
 
 
 @pytest.fixture
