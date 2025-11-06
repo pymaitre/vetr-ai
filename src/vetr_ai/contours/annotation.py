@@ -118,3 +118,13 @@ class Segmentation:
             at least one point of the interior of A lies in the interior of B.
         """
         return self.polygon.within(other=other.polygon)
+
+    @property
+    def is_empty(self) -> bool:
+        """
+        `True` if the polygon is empty, otherwise `False`.
+
+        For more information refer to the documentation of
+        `shapely.Polygon.is_empty`.
+        """
+        return self.polygon.is_empty

@@ -83,7 +83,7 @@ class PandaYoloTile(Tile):
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
         self.segmentations.append(get_connected_segmentation_from_mask(thresholded_mask))
         for segmentation in self.segmentations:
-            if segmentation.polygon.is_empty:
+            if segmentation.is_empty:
                 continue
             generated_contour = self.label_generator(segmentation.translate(0.5, 0.5).array)
             self._labels.append(yolo_label(class_label, normalize_label(generated_contour, size)))

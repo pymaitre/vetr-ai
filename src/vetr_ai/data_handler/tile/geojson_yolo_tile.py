@@ -100,7 +100,7 @@ class GeojsonYoloTile(Tile):
             for pol in polygons:
                 contour_offset = -np.array(self.region.origin)
                 segmentation = Segmentation(pol).translate(*contour_offset)
-                if segmentation.polygon.is_empty:
+                if segmentation.is_empty:
                     continue
                 generated_contour = self.label_generator(segmentation.translate(0.5, 0.5).array)
                 self._labels.append(

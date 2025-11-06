@@ -103,6 +103,7 @@ def test_segmentation_concatenate_two_empty():
         first_segmentation.polygon.area + second_segmentation.polygon.area,
         concatenated_segmentation.polygon.area,
     )
+    assert concatenated_segmentation.is_empty
     assert concatenated_segmentation.polygon.is_empty
 
 
