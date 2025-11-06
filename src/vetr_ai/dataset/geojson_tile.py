@@ -1,7 +1,7 @@
 """Dataset tiles for the datasets with labels saved as .geojson files."""
 
 from pathlib import Path
-from typing import Callable, Union
+from typing import Union
 
 import geopandas as gpd
 import numpy as np
@@ -10,12 +10,6 @@ from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
 from vetr_ai.contours import Segmentation
-from vetr_ai.data_handler.tile.yolo_utils import (
-    flatten_contour,
-    get_bounding_box_from_contour,
-    normalize_label,
-    yolo_label,
-)
 from vetr_ai.data_handler.utils import Instance
 from vetr_ai.dataset import Region, Tile
 
@@ -38,22 +32,9 @@ class GeojsonTile(Tile):
         )
 
     @property
-    def label_generator(self) -> Callable[[np.ndarray], np.ndarray]:
-        """Return function for generating labels for the corresponding task."""
-        generators = {
-            Instance.detection: get_bounding_box_from_contour,
-            Instance.segmentation: flatten_contour,
-        }
-        return generators[self.instance]
-
-    @property
     def image(self) -> Image.Image:
         """Obtain ``PIL.image`` from the image array."""
         return Image.fromarray(self._image_array)
-
-    @property
-    def label(self):
-        return "\n".join(self._labels)
 
     def read_data(self):
         size = self.region.size
@@ -98,10 +79,6 @@ class GeojsonTile(Tile):
                 segmentation = Segmentation(pol).translate(*contour_offset)
                 if segmentation.is_empty:
                     continue
-                generated_contour = self.label_generator(segmentation.translate(0.5, 0.5).array)
-                self._labels.append(
-                    yolo_label(class_label, normalize_label(generated_contour, size))
-                )
                 self._segmentations.append(segmentation)
         if self.has_segmentations:
             self._image_array = get_array_from_slide_region(

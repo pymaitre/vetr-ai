@@ -8,6 +8,13 @@ import pandas as pd
 from vetr_ai.data_handler import BaseDataHandler, Instance
 from vetr_ai.dataset import Tile
 
+from .utils import (
+    get_bounding_box_from_contour,
+    normalize_label,
+    translate_segmentation,
+    yolo_label,
+)
+
 
 def _create_cache_directory(output_path: Path, dir_name: str, preview: bool = False) -> Path:
     """Create dataset directories for Yolo."""
@@ -70,7 +77,37 @@ class YoloDataHandler(BaseDataHandler):
             self.save_tile(pat, val_dir)
 
     @staticmethod
-    def save_tile(tile: Tile, dataset_directory: Path):
+    def generate_label(tile: Tile, instance: Instance) -> str:
+        """
+        Generate a valid label for YOLO training.
+
+        For more information about the
+        label format, please refer to the documentation:
+            - detection: https://docs.ultralytics.com/datasets/detect/
+            - segmentation: https://docs.ultralytics.com/datasets/segment/
+
+        Args:
+            tile (Tile): Tile to be saved.
+
+        Returns:
+            str: labels for YOLO.
+        """
+        segmentation_labels = [translate_segmentation(seg) for seg in tile.segmentations]
+        if instance == Instance.segmentation:
+            labels = [
+                yolo_label(0, normalize_label(seg.array.ravel(), tile.region.size))
+                for seg in segmentation_labels
+            ]
+        elif instance == Instance.detection:
+            labels = [
+                yolo_label(
+                    0, normalize_label(get_bounding_box_from_contour(seg.array), tile.region.size)
+                )
+                for seg in segmentation_labels
+            ]
+        return "\n".join(labels)
+
+    def save_tile(self, tile: Tile, dataset_directory: Path):
         """
         Save tile to file for YOLO training.
 
@@ -78,6 +115,7 @@ class YoloDataHandler(BaseDataHandler):
         label format, please refer to the documentation:
             - detection: https://docs.ultralytics.com/datasets/detect/
             - segmentation: https://docs.ultralytics.com/datasets/segment/
+
         Args:
             tile (Tile): Tile to be saved.
             dataset_directory (Path): Dataset directory.
@@ -86,5 +124,5 @@ class YoloDataHandler(BaseDataHandler):
             return
         tile.image.save(dataset_directory / "images" / f"{tile.name}_{tile.tile_number}.png")
         (dataset_directory / "labels" / f"{tile.name}_{tile.tile_number}.txt").write_text(
-            tile.label
+            self.generate_label(tile, self.instance)
         )

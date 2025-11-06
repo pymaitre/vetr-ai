@@ -8,7 +8,7 @@ import pytest
 import shapely
 
 from vetr_ai.contours import Segmentation
-from vetr_ai.data_handler import Instance
+from vetr_ai.data_handler import Instance, YoloDataHandler
 from vetr_ai.dataset import GeojsonTile, PandaTile, Region, Tile
 
 from .image_generator import draw_segmentation_around_square
@@ -52,7 +52,7 @@ def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]
         region=Region(origin=(0, 0), size=tile_size),
     )
     tile.read_data()
-    labels = tile.label.split("\n")
+    labels = YoloDataHandler.generate_label(tile, Instance.detection).split("\n")
     assert len(labels) == 1
     label = labels[0]
     class_identifier, contour = label.split(" ", 1)
@@ -79,7 +79,7 @@ def test_tile_label_segmentation(image_path: Path, tile_size, tile_type: Type[Ti
         region=Region(origin=(0, 0), size=tile_size),
     )
     tile.read_data()
-    labels = tile.label.split("\n")
+    labels = YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
     assert len(labels) == 1
     label = labels[0]
     class_identifier, contour = label.split(" ", 1)
@@ -102,7 +102,7 @@ def test_full_tile_label_segmentation(
         region=Region(origin=(0, 0), size=tile_size),
     )
     tile.read_data()
-    labels = tile.label.split("\n")
+    labels = YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
     if isinstance(tile, PandaTile):
         assert len(labels) == 1
     elif isinstance(tile, GeojsonTile):

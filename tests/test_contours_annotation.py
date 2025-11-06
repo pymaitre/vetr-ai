@@ -159,3 +159,13 @@ def test_segmentation_is_copied_from_concatenate(original_segmentation: Segmenta
     new_segmentation.polygon = shapely.Polygon()
     assert not original_segmentation.is_empty
     assert new_segmentation.is_empty
+
+
+def test_segmentation_is_copied_from_translate(original_segmentation: Segmentation):
+    """A new segmentation should be a copy."""
+    new_segmentation = original_segmentation.translate(1.5, 2)
+    assert not original_segmentation.is_empty
+    assert not new_segmentation.is_empty
+    new_segmentation.polygon = shapely.Polygon()
+    assert not original_segmentation.is_empty
+    assert new_segmentation.is_empty

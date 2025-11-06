@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from vetr_ai.contours import Segmentation
+
 
 def yolo_label(class_label: int, label: np.ndarray) -> str:
     """
@@ -49,3 +51,20 @@ def get_bounding_box_from_contour(contour: np.ndarray) -> np.ndarray:
 def flatten_contour(contour: np.ndarray) -> np.ndarray:
     """Flatten contour perimeter for saving it in txt format."""
     return contour.ravel()
+
+
+def translate_segmentation(segmentation: Segmentation) -> Segmentation:
+    """
+    YOLO label coordinates require to start for the top-left of the pixel.
+
+    For example: the segmentation of the top left pixel is between
+    (-0.5, -0.5) and (0.5, 0.5). YOLO requires it to be between
+    (0, 0) and (1, 1).
+
+    Args:
+        segmentation (Segmentation): Segmentation to be converted.
+
+    Returns:
+        Segmentation: Regmentation shifted by 0.5 to the bottom-right.
+    """
+    return segmentation.translate(0.5, 0.5)

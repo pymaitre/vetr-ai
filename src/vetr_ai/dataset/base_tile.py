@@ -85,11 +85,6 @@ class Tile(ABC):
         """Obtain ``PIL.image`` from the image array."""
 
     @property
-    def label(self) -> str:
-        """Tile-level annotation."""
-        raise NotImplementedError
-
-    @property
     def segmentations(self) -> list[Segmentation]:
         """Segmentations of objects in the tile."""
         return self._segmentations
