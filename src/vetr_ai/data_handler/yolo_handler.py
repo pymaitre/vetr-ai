@@ -33,7 +33,7 @@ class YoloDataHandler(BaseDataHandler):
         """
         Process images and labels and generate a valid train/validation dataset.
 
-        Tiles ad annotations are organized in the following sctructure
+        Tiles ad annotations are organized in the following structure:
 
         .. code-block::
 
@@ -61,10 +61,30 @@ class YoloDataHandler(BaseDataHandler):
         )
         for pat in train_tiles:
             pat.read_data()
-            pat.save(train_dir)
+            self.save_tile(pat, train_dir)
         val_tiles = preprocessor(
             self.val_df, self.input_data_directory, self.instance, self.output_size, self.tile_type
         )
         for pat in val_tiles:
             pat.read_data()
-            pat.save(val_dir)
+            self.save_tile(pat, val_dir)
+
+    @staticmethod
+    def save_tile(tile: Tile, dataset_directory: Path):
+        """
+        Save tile to file for YOLO training.
+
+        For more information about the dataset structure and
+        label format, please refer to the documentation:
+            - detection: https://docs.ultralytics.com/datasets/detect/
+            - segmentation: https://docs.ultralytics.com/datasets/segment/
+        Args:
+            tile (Tile): Tile to be saved.
+            dataset_directory (Path): Dataset directory.
+        """
+        if not tile.has_segmentations:
+            return
+        tile.image.save(dataset_directory / "images" / f"{tile.name}_{tile.tile_number}.png")
+        (dataset_directory / "labels" / f"{tile.name}_{tile.tile_number}.txt").write_text(
+            tile.label
+        )

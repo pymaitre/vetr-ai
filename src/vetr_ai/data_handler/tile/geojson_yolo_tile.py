@@ -55,10 +55,6 @@ class GeojsonYoloTile(Tile):
     def label(self):
         return "\n".join(self._labels)
 
-    @property
-    def _has_label(self):
-        return self.label != ""
-
     def read_data(self):
         size = self.region.size
         if size is None:
@@ -107,13 +103,7 @@ class GeojsonYoloTile(Tile):
                     yolo_label(class_label, normalize_label(generated_contour, size))
                 )
                 self._segmentations.append(segmentation)
-        if self._has_label:
+        if self.has_segmentations:
             self._image_array = get_array_from_slide_region(
                 self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
             )
-
-    def save(self, path: Path):
-        if not self._has_label:
-            return
-        self.image.save(path / "images" / f"{self.name}_{self.tile_number}.png")
-        (path / "labels" / f"{self.name}_{self.tile_number}.txt").write_text(self.label)

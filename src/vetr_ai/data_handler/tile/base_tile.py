@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Optional, Union
 
 from openslide import OpenSlide, open_slide
+from PIL import Image
 
 from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler.utils import Instance
@@ -79,6 +80,11 @@ class Tile(ABC):
         return self._image_slide.level_dimensions[0]
 
     @property
+    @abstractmethod
+    def image(self) -> Image.Image:
+        """Obtain ``PIL.image`` from the image array."""
+
+    @property
     def label(self) -> str:
         """Tile-level annotation."""
         raise NotImplementedError
@@ -87,3 +93,8 @@ class Tile(ABC):
     def segmentations(self) -> list[Segmentation]:
         """Segmentations of objects in the tile."""
         return self._segmentations
+
+    @property
+    def has_segmentations(self) -> bool:
+        """Return `True` if the tile contains at least one segmentation."""
+        return len(self.segmentations) > 0

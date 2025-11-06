@@ -64,10 +64,6 @@ class PandaYoloTile(Tile):
         """Tile label."""
         return "\n".join(self._labels)
 
-    @property
-    def _has_label(self):
-        return self.label != ""
-
     def read_data(self):
         threshold = 1
         class_label = 0
@@ -81,15 +77,11 @@ class PandaYoloTile(Tile):
             self._mask_slide, (*self.region.origin, *size), out_size=self.region.out_size
         )
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
-        self.segmentations.append(get_connected_segmentation_from_mask(thresholded_mask))
+        connected_segmentation = get_connected_segmentation_from_mask(thresholded_mask)
+        if not connected_segmentation.is_empty:
+            self.segmentations.append(connected_segmentation)
         for segmentation in self.segmentations:
             if segmentation.is_empty:
                 continue
             generated_contour = self.label_generator(segmentation.translate(0.5, 0.5).array)
             self._labels.append(yolo_label(class_label, normalize_label(generated_contour, size)))
-
-    def save(self, path: Path):
-        if not self._has_label:
-            return
-        self.image.save(path / "images" / f"{self.name}_{self.tile_number}.png")
-        (path / "labels" / f"{self.name}_{self.tile_number}.txt").write_text(self.label)
