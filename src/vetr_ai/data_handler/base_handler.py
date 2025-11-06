@@ -45,7 +45,7 @@ class BaseDataHandler(ABC):
         Type of tile used when generating the dataset.
 
         Depending on the dataset structure, different tile types can
-        be chosen, e.g. when using geojson labels ``GeojsonYoloTile``
+        be chosen, e.g. when using geojson labels ``GeojsonTile``
         should be used.
         """
 

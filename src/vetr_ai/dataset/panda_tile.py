@@ -25,7 +25,7 @@ from vetr_ai.data_handler.utils import Instance
 from vetr_ai.dataset import Region, Tile
 
 
-class PandaYoloTile(Tile):
+class PandaTile(Tile):
     """WSI tile for the PANDA dataset."""
 
     def __init__(

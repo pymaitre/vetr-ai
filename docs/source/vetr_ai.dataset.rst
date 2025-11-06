@@ -20,18 +20,18 @@ vetr\_ai.dataset.classes
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.dataset.geojson\_yolo\_tile
-------------------------------------
+vetr\_ai.dataset.geojson\_tile
+------------------------------
 
-.. automodule:: vetr_ai.dataset.geojson_yolo_tile
+.. automodule:: vetr_ai.dataset.geojson_tile
    :members:
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.dataset.panda\_yolo\_tile
-----------------------------------
+vetr\_ai.dataset.panda\_tile
+----------------------------
 
-.. automodule:: vetr_ai.dataset.panda_yolo_tile
+.. automodule:: vetr_ai.dataset.panda_tile
    :members:
    :show-inheritance:
    :undoc-members:

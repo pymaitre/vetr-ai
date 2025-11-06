@@ -22,7 +22,7 @@ from vetr_ai.dataset import Region, Tile
 from .classes import LabelClasses
 
 
-class GeojsonYoloTile(Tile):
+class GeojsonTile(Tile):
     """WSI tile for datasets with geojson annotations."""
 
     def __init__(

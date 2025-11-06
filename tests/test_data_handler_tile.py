@@ -9,7 +9,7 @@ import shapely
 
 from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler import Instance
-from vetr_ai.dataset import GeojsonYoloTile, PandaYoloTile, Region, Tile
+from vetr_ai.dataset import GeojsonTile, PandaTile, Region, Tile
 
 from .image_generator import draw_segmentation_around_square
 
@@ -26,7 +26,7 @@ def hole_image_path() -> Path:
     return Path(__file__).parent / "panda" / "train_images" / "0005a.tiff"
 
 
-@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+@pytest.mark.parametrize("tile_type", [GeojsonTile, PandaTile])
 def test_tile_image(image_path: Path, tile_type: Type[Tile]):
     tile_size = (5, 5)
     tile = tile_type(
@@ -42,7 +42,7 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
-@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+@pytest.mark.parametrize("tile_type", [GeojsonTile, PandaTile])
 def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]):
     tile = tile_type(
         name=image_path.stem,
@@ -69,7 +69,7 @@ def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
-@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+@pytest.mark.parametrize("tile_type", [GeojsonTile, PandaTile])
 def test_tile_label_segmentation(image_path: Path, tile_size, tile_type: Type[Tile]):
     tile = tile_type(
         name=image_path.stem,
@@ -90,7 +90,7 @@ def test_tile_label_segmentation(image_path: Path, tile_size, tile_type: Type[Ti
     assert shapely.equals(generated_contour, true_contour)
 
 
-@pytest.mark.parametrize("tile_type", [GeojsonYoloTile, PandaYoloTile])
+@pytest.mark.parametrize("tile_type", [GeojsonTile, PandaTile])
 def test_full_tile_label_segmentation(
     hole_image_path: Path, tile_type: Type[Tile], tile_size=(25, 20)
 ):
@@ -103,9 +103,9 @@ def test_full_tile_label_segmentation(
     )
     tile.read_data()
     labels = tile.label.split("\n")
-    if isinstance(tile, PandaYoloTile):
+    if isinstance(tile, PandaTile):
         assert len(labels) == 1
-    elif isinstance(tile, GeojsonYoloTile):
+    elif isinstance(tile, GeojsonTile):
         assert len(labels) == 2
     else:
         raise NotImplementedError
