@@ -20,6 +20,24 @@ def process_one_tile_patient(
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
+    """
+    Preprocess images at low resolution.
+
+    One tile per slide is generated.
+
+    Args:
+        patient_name (str): Identifier of the slide.
+        data_directory (Path): Dataset directory, containing
+            images and labels.
+        instance (Instance): Either detection or segmentation.
+        output_size (tuple[int, int]): Size of the generated
+            tiles (width, height).
+        tile_type (Type[Tile]): Type of tile to use (depending)
+            on the dataset structure.
+
+    Returns:
+        Generator[Tile]: Iterator containing the tile.
+    """
     region = Region(out_size=output_size)
     yield tile_type(
         name=patient_name,
@@ -41,7 +59,7 @@ def process_full_resolution_patient(
     Preprocess images at the highest possible resolution.
 
     Args:
-        patient_name (str): Dataset to be preprocessed.
+        patient_name (str): Identifier of the slide.
         data_directory (Path): Dataset directory, containing
             images and labels.
         instance (Instance): Either detection or segmentation.
@@ -51,7 +69,7 @@ def process_full_resolution_patient(
             on the dataset structure.
 
     Returns:
-        Generator[Tile]: Iterator containing all tiles.
+        Generator[Tile]: Iterator containing all non-empty tiles.
     """
     full_tile = tile_type(
         name=patient_name,
