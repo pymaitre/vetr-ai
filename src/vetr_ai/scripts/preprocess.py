@@ -5,13 +5,13 @@ from typing import Optional, Type
 import yaml
 
 from vetr_ai.data_handler import Instance
-from vetr_ai.data_handler.preprocessing import (
+from vetr_ai.data_handler.yolo.handler import BaseDataHandler, YoloDataHandler
+from vetr_ai.dataset import GeojsonTile, PandaTile, Tile
+from vetr_ai.preprocessing import (
     dataset_processing_signature,
     full_res_preprocess,
     low_res_preprocess,
 )
-from vetr_ai.data_handler.yolo.handler import BaseDataHandler, YoloDataHandler
-from vetr_ai.dataset import GeojsonTile, PandaTile, Tile
 
 
 def instance_from_str(instance_name: str) -> Instance:

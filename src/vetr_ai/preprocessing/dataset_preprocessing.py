@@ -1,3 +1,5 @@
+"""Preprocessing done at the dataset level."""
+
 from pathlib import Path
 from typing import Any, Callable, Generator, Type
 
@@ -23,6 +25,22 @@ def full_res_preprocess(
     output_size: tuple[int, int] = (1280, 1280),
     tile_type: Type[Tile] = Tile,
 ) -> Generator[Tile, Any, None]:
+    """
+    Preprocess images at the highest possible resolution.
+
+    Args:
+        dataset (pd.DataFrame): Dataset to be preprocessed.
+        data_directory (Path): Dataset directory, containing
+            images and labels.
+        instance (Instance): Either detection or segmentation.
+        output_size (tuple[int, int]): Size of the generated
+            tiles (width, height).
+        tile_type (Type[Tile]): Type of tile to use (depending)
+            on the dataset structure.
+
+    Returns:
+        Generator[Tile]: Iterator containing all tiles.
+    """
     for patient_name in dataset.index:
         yield from process_full_resolution_patient(
             patient_name,
@@ -40,6 +58,24 @@ def low_res_preprocess(
     output_size: tuple[int, int] = (1280, 1280),
     tile_type: Type[Tile] = Tile,
 ) -> Generator[Tile, Any, None]:
+    """
+    Preprocess images at low resolution.
+
+    One tile per slide is generated.
+
+    Args:
+        dataset (pd.DataFrame): Dataset to be preprocessed.
+        data_directory (Path): Dataset directory, containing
+            images and labels.
+        instance (Instance): Either detection or segmentation.
+        output_size (tuple[int, int]): Size of the generated
+            tiles (width, height).
+        tile_type (Type[Tile]): Type of tile to use (depending)
+            on the dataset structure.
+
+    Returns:
+        Generator[Tile]: Iterator containing all tiles.
+    """
     for patient_name in dataset.index:
         yield from process_one_tile_patient(
             patient_name,

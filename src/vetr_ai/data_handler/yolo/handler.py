@@ -83,8 +83,9 @@ class YoloDataHandler(BaseDataHandler):
 
         For more information about the
         label format, please refer to the documentation:
-            - detection: https://docs.ultralytics.com/datasets/detect/
-            - segmentation: https://docs.ultralytics.com/datasets/segment/
+
+        - detection: https://docs.ultralytics.com/datasets/detect/
+        - segmentation: https://docs.ultralytics.com/datasets/segment/
 
         Args:
             tile (Tile): Tile to be saved.
@@ -113,8 +114,9 @@ class YoloDataHandler(BaseDataHandler):
 
         For more information about the dataset structure and
         label format, please refer to the documentation:
-            - detection: https://docs.ultralytics.com/datasets/detect/
-            - segmentation: https://docs.ultralytics.com/datasets/segment/
+
+        - detection: https://docs.ultralytics.com/datasets/detect/
+        - segmentation: https://docs.ultralytics.com/datasets/segment/
 
         Args:
             tile (Tile): Tile to be saved.

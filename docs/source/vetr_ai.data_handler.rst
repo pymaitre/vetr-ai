@@ -7,7 +7,6 @@ Subpackages
 .. toctree::
    :maxdepth: 4
 
-   vetr_ai.data_handler.preprocessing
    vetr_ai.data_handler.yolo
 
 Submodules

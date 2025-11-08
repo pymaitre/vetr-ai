@@ -43,6 +43,7 @@ Getting started
    vetr_ai.dataset
    vetr_ai.evaluator
    vetr_ai.prediction
+   vetr_ai.preprocessing
    vetr_ai.tiff_writer
    vetr_ai.utils
 
