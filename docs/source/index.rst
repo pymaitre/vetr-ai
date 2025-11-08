@@ -38,6 +38,7 @@ Getting started
    :maxdepth: 4
    :caption: Modules
 
+   modules
    vetr_ai.contours
    vetr_ai.data_handler
    vetr_ai.dataset
