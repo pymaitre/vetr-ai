@@ -13,7 +13,7 @@ It offers fast I/O, reliable preprocessing utilities, and YOLO-ready tissue segm
 
 .. attention::
 
-This project is a work in progress: the overall structure may change at any time, and parts of the documentation may still require updates.
+   This project is a work in progress: the overall structure may change at any time, and parts of the documentation may still require updates.
 
 Getting started
 ---------------
