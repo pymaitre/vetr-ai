@@ -8,9 +8,9 @@ import pandas as pd
 from vetr_ai.data_handler import Instance
 from vetr_ai.dataset import Tile
 
-from .patient_preprocessing import (
-    process_full_resolution_patient,
-    process_one_tile_patient,
+from .slide_preprocessing import (
+    process_full_resolution_slide,
+    process_one_tile_slide,
 )
 
 dataset_processing_signature = Callable[
@@ -42,7 +42,7 @@ def full_res_preprocess(
         Generator[Tile]: Iterator containing all tiles.
     """
     for patient_name in dataset.index:
-        yield from process_full_resolution_patient(
+        yield from process_full_resolution_slide(
             patient_name,
             data_directory=data_directory,
             instance=instance,
@@ -77,7 +77,7 @@ def low_res_preprocess(
         Generator[Tile]: Iterator containing all tiles.
     """
     for patient_name in dataset.index:
-        yield from process_one_tile_patient(
+        yield from process_one_tile_slide(
             patient_name,
             data_directory=data_directory,
             instance=instance,

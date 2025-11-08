@@ -3,9 +3,9 @@ from .dataset_preprocessing import (
     full_res_preprocess,
     low_res_preprocess,
 )
-from .patient_preprocessing import (
+from .slide_preprocessing import (
     patient_processing_signature,
-    process_full_resolution_patient,
-    process_one_tile_patient,
-    process_quarter_patient,
+    process_full_resolution_slide,
+    process_one_tile_slide,
+    process_quarter_slide,
 )

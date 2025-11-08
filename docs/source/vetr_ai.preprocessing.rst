@@ -12,10 +12,10 @@ vetr\_ai.preprocessing.dataset\_preprocessing
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.preprocessing.patient\_preprocessing
----------------------------------------------
+vetr\_ai.preprocessing.slide\_preprocessing
+-------------------------------------------
 
-.. automodule:: vetr_ai.preprocessing.patient_preprocessing
+.. automodule:: vetr_ai.preprocessing.slide_preprocessing
    :members:
    :show-inheritance:
    :undoc-members:

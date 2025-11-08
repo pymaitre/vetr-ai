@@ -13,7 +13,7 @@ from vetr_ai.dataset import Region, Tile
 patient_processing_signature = Callable[[str, Path, Instance, tuple[int, int]], list[Tile]]
 
 
-def process_one_tile_patient(
+def process_one_tile_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
@@ -48,7 +48,7 @@ def process_one_tile_patient(
     )
 
 
-def process_full_resolution_patient(
+def process_full_resolution_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
@@ -94,7 +94,7 @@ def process_full_resolution_patient(
         )
 
 
-def process_quarter_patient(
+def process_quarter_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
