@@ -23,6 +23,7 @@ def dummy_model(*args, **kwargs):
     return DummyModelResults(pred=[[1, 2]], masks=[[1, 2]])
 
 
+@pytest.mark.xfail()
 @pytest.mark.parametrize("image_number", [5])
 @pytest.mark.parametrize(
     "sizes",

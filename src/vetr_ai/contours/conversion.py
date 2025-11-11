@@ -14,7 +14,7 @@ from vetr_ai.utils import get_mask_array_from_slide_region
 
 
 # TODO: rewrite methods for multipolygon in a more atomical way: decompose the operations on a single polygon then call it iteratevely for each polygon
-def get_connected_segmentation_from_mask(mask: np.ndarray) -> Segmentation:
+def get_connected_segmentation_from_mask(mask: np.ndarray, class_id: int) -> Segmentation:
     """
     Obtain a connected segmentation contour inside the mask array.
 
@@ -28,15 +28,15 @@ def get_connected_segmentation_from_mask(mask: np.ndarray) -> Segmentation:
     Returns:
         Segmentation: Single segmentation connecting all closed contours.
     """
-    segmentations = get_segmentations_from_mask(mask)
-    concatenated_segmentation = Segmentation(shapely.Polygon())
+    segmentations = get_segmentations_from_mask(mask, class_id=class_id)
+    concatenated_segmentation = Segmentation(shapely.Polygon(), class_id=class_id)
     for seg in segmentations:
         concatenated_segmentation = concatenated_segmentation.concatenate(seg)
     return concatenated_segmentation
 
 
 def get_segmentations_from_mask(
-    mask: np.ndarray, top_left_padding: int = 1, bottom_right_padding: int = 1
+    mask: np.ndarray, class_id: int, top_left_padding: int = 1, bottom_right_padding: int = 1
 ) -> list[Segmentation]:
     """
     Obtain a list of `Segmentation` objects inside the mask array.
@@ -58,7 +58,7 @@ def get_segmentations_from_mask(
         list[Segmentation]: List of segmentation contours.
     """
     return [
-        Segmentation.from_array(np.flip(poly, axis=1) - top_left_padding)
+        Segmentation.from_array(np.flip(poly, axis=1) - top_left_padding, class_id=class_id)
         for poly in skimage.measure.find_contours(
             np.pad(mask, (top_left_padding, bottom_right_padding))
         )
@@ -116,6 +116,7 @@ def get_multipolygon_from_contours(contours: list[np.ndarray]) -> shapely.MultiP
 
 def get_multipolygon_from_mask_slide(
     slide: OpenSlide,
+    class_id: int,
     tile_size: int = 512,
     threshold: int = 1,
     origin: tuple[int, int] = (0, 0),
@@ -153,15 +154,16 @@ def get_multipolygon_from_mask_slide(
             )
             tile_mask = (tile_mask >= threshold).astype(np.uint8)
             tile_offset = np.array(tile_origin) - np.array(origin)
-            tile_segmentation = get_connected_segmentation_from_mask(tile_mask).translate(
-                *tile_offset
-            )
+            tile_segmentation = get_connected_segmentation_from_mask(
+                tile_mask, class_id=class_id
+            ).translate(*tile_offset)
             contours.append(tile_segmentation.array)
     return get_multipolygon_from_contours(contours)
 
 
 def get_multipolygon_from_mask_array(
     mask: np.ndarray,
+    class_id: int,
     tile_size: int = 512,
     threshold: int = 1,
     origin: tuple[int, int] = (0, 0),
@@ -206,9 +208,9 @@ def get_multipolygon_from_mask_array(
                 tile_origin[0] : tile_origin[0] + tile_size + 1,
             ]
             tile_offset = np.array(tile_origin) - np.array(origin)
-            tile_segmentation = get_connected_segmentation_from_mask(tile_mask).translate(
-                *tile_offset
-            )
+            tile_segmentation = get_connected_segmentation_from_mask(
+                tile_mask, class_id=0
+            ).translate(*tile_offset)
             contours.append(tile_segmentation.array)
     return get_multipolygon_from_contours(contours)
 

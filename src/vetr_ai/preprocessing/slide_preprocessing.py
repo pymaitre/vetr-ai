@@ -1,3 +1,5 @@
+"""Preprocess images at slide level."""
+
 import itertools
 from pathlib import Path
 from typing import Any, Callable, Generator, Type
@@ -6,18 +8,36 @@ import numpy as np
 
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.data_handler import Instance
-from vetr_ai.data_handler.tile import Region, Tile
+from vetr_ai.dataset import Region, Tile
 
 patient_processing_signature = Callable[[str, Path, Instance, tuple[int, int]], list[Tile]]
 
 
-def process_one_tile_patient(
+def process_one_tile_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
+    """
+    Preprocess images at low resolution.
+
+    One tile per slide is generated.
+
+    Args:
+        patient_name (str): Identifier of the slide.
+        data_directory (Path): Dataset directory, containing
+            images and labels.
+        instance (Instance): Either detection or segmentation.
+        output_size (tuple[int, int]): Size of the generated
+            tiles (width, height).
+        tile_type (Type[Tile]): Type of tile to use (depending)
+            on the dataset structure.
+
+    Returns:
+        Generator[Tile]: Iterator containing the tile.
+    """
     region = Region(out_size=output_size)
     yield tile_type(
         name=patient_name,
@@ -28,13 +48,29 @@ def process_one_tile_patient(
     )
 
 
-def process_full_resolution_patient(
+def process_full_resolution_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
+    """
+    Preprocess images at the highest possible resolution.
+
+    Args:
+        patient_name (str): Identifier of the slide.
+        data_directory (Path): Dataset directory, containing
+            images and labels.
+        instance (Instance): Either detection or segmentation.
+        output_size (tuple[int, int]): Size of the generated
+            tiles (width, height).
+        tile_type (Type[Tile]): Type of tile to use (depending)
+            on the dataset structure.
+
+    Returns:
+        Generator[Tile]: Iterator containing all non-empty tiles.
+    """
     full_tile = tile_type(
         name=patient_name,
         tile_number=0,
@@ -44,8 +80,8 @@ def process_full_resolution_patient(
     )
     for tile_number, (x, y) in enumerate(
         itertools.product(
-            range(0, full_tile.image_size[0] - output_size[0], output_size[0]),
-            range(0, full_tile.image_size[1] - output_size[1], output_size[1]),
+            range(0, full_tile.image_size[0] - output_size[0] + 1, output_size[0]),
+            range(0, full_tile.image_size[1] - output_size[1] + 1, output_size[1]),
         ),
     ):
         region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
@@ -58,7 +94,7 @@ def process_full_resolution_patient(
         )
 
 
-def process_quarter_patient(
+def process_quarter_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,

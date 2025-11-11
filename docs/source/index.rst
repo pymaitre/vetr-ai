@@ -13,7 +13,7 @@ It offers fast I/O, reliable preprocessing utilities, and YOLO-ready tissue segm
 
 .. attention::
 
-This project is a work in progress: the overall structure may change at any time, and parts of the documentation may still require updates.
+   This project is a work in progress: the overall structure may change at any time, and parts of the documentation may still require updates.
 
 Getting started
 ---------------
@@ -38,11 +38,13 @@ Getting started
    :maxdepth: 4
    :caption: Modules
 
+   modules
    vetr_ai.contours
    vetr_ai.data_handler
    vetr_ai.dataset
    vetr_ai.evaluator
    vetr_ai.prediction
+   vetr_ai.preprocessing
    vetr_ai.tiff_writer
    vetr_ai.utils
 

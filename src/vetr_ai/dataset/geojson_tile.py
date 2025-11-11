@@ -1,7 +1,7 @@
 """Dataset tiles for the datasets with labels saved as .geojson files."""
 
 from pathlib import Path
-from typing import Callable, Union
+from typing import Union
 
 import geopandas as gpd
 import numpy as np
@@ -9,19 +9,14 @@ import shapely
 from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
-from vetr_ai.data_handler.tile import Region, Tile
+from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler.utils import Instance
+from vetr_ai.dataset import Region, Tile
 
 from .classes import LabelClasses
-from .yolo_utils import (
-    flatten_contour,
-    get_bounding_box_from_contour,
-    normalize_label,
-    yolo_label,
-)
 
 
-class GeojsonYoloTile(Tile):
+class GeojsonTile(Tile):
     """WSI tile for datasets with geojson annotations."""
 
     def __init__(
@@ -37,26 +32,9 @@ class GeojsonYoloTile(Tile):
         )
 
     @property
-    def label_generator(self) -> Callable[[np.ndarray], np.ndarray]:
-        """Return function for generating labels for the corresponding task."""
-        generators = {
-            Instance.detection: get_bounding_box_from_contour,
-            Instance.segmentation: flatten_contour,
-        }
-        return generators[self.instance]
-
-    @property
     def image(self) -> Image.Image:
         """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array, mode="RGB")
-
-    @property
-    def label(self):
-        return "\n".join(self._labels)
-
-    @property
-    def _has_label(self):
-        return self.label != ""
+        return Image.fromarray(self._image_array)
 
     def read_data(self):
         size = self.region.size
@@ -71,10 +49,13 @@ class GeojsonYoloTile(Tile):
                 labeled_contour,
                 shapely.Polygon(
                     [
-                        (self.region.origin[0], self.region.origin[1]),
-                        (self.region.origin[0] + size[0], self.region.origin[1]),
-                        (self.region.origin[0] + size[0], self.region.origin[1] + size[1]),
-                        (self.region.origin[0], self.region.origin[1] + size[1]),
+                        (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
+                        (self.region.origin[0] + size[0] - 0.5, self.region.origin[1] - 0.5),
+                        (
+                            self.region.origin[0] + size[0] - 0.5,
+                            self.region.origin[1] + size[1] - 0.5,
+                        ),
+                        (self.region.origin[0] - 0.5, self.region.origin[1] + size[1] - 0.5),
                     ]
                 ),
             )
@@ -94,20 +75,12 @@ class GeojsonYoloTile(Tile):
                 polygons.append(cont)
 
             for pol in polygons:
-                contour = np.asarray(pol.exterior.coords) - self.region.origin
-                if len(contour) == 0:
+                contour_offset = -np.array(self.region.origin)
+                segmentation = Segmentation(pol, class_id=class_label).translate(*contour_offset)
+                if segmentation.is_empty:
                     continue
-                generated_contour = self.label_generator(contour)
-                self._labels.append(
-                    yolo_label(class_label, normalize_label(generated_contour, size))
-                )
-        if self._has_label:
+                self._segmentations.append(segmentation)
+        if self.has_segmentations:
             self._image_array = get_array_from_slide_region(
                 self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
             )
-
-    def save(self, path: Path):
-        if not self._has_label:
-            return
-        self.image.save(path / "images" / f"{self.name}_{self.tile_number}.png")
-        (path / "labels" / f"{self.name}_{self.tile_number}.txt").write_text(self.label)

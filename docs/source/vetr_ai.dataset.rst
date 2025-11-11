@@ -4,6 +4,38 @@ vetr\_ai.dataset
 Submodules
 ----------
 
+vetr\_ai.dataset.base\_tile
+---------------------------
+
+.. automodule:: vetr_ai.dataset.base_tile
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+vetr\_ai.dataset.classes
+------------------------
+
+.. automodule:: vetr_ai.dataset.classes
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+vetr\_ai.dataset.geojson\_tile
+------------------------------
+
+.. automodule:: vetr_ai.dataset.geojson_tile
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+vetr\_ai.dataset.panda\_tile
+----------------------------
+
+.. automodule:: vetr_ai.dataset.panda_tile
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 vetr\_ai.dataset.validation
 ---------------------------
 

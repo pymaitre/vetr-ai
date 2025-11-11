@@ -1,4 +1,4 @@
-"""tiling_python."""
+"""vetr-ai."""
 
 import importlib.metadata as im
 
