@@ -19,8 +19,8 @@ from vetr_ai.data_handler.utils import Instance
 from vetr_ai.dataset import Region, Tile
 
 
-class PandaTile(Tile):
-    """WSI tile for the PANDA dataset."""
+class TiffTile(Tile):
+    """WSI tile for the PANDA dataset, where segmentations are saved as tiff masks."""
 
     def __init__(
         self,
