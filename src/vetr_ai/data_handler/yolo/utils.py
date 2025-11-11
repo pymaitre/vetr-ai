@@ -48,11 +48,6 @@ def get_bounding_box_from_contour(contour: np.ndarray) -> np.ndarray:
     return np.concatenate((centre, size))
 
 
-def flatten_contour(contour: np.ndarray) -> np.ndarray:
-    """Flatten contour perimeter for saving it in txt format."""
-    return contour.ravel()
-
-
 def translate_segmentation(segmentation: Segmentation) -> Segmentation:
     """
     YOLO label coordinates require to start for the top-left of the pixel.
