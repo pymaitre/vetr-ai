@@ -16,18 +16,6 @@ from .utils import (
 )
 
 
-def _create_cache_directory(output_path: Path, dir_name: str, preview: bool = False) -> Path:
-    """Create dataset directories for Yolo."""
-    cache_image_dir = output_path / dir_name
-    cache_image_dir.mkdir(exist_ok=True, parents=True)
-    (cache_image_dir / "images").mkdir(exist_ok=True)
-    (cache_image_dir / "labels").mkdir(exist_ok=True)
-    if preview:
-        (cache_image_dir / "bboxes").mkdir(exist_ok=True)
-        (cache_image_dir / "seg").mkdir(exist_ok=True)
-    return cache_image_dir
-
-
 class YoloDataHandler(BaseDataHandler):
     """Handler to export data from different datasets to YOLO training format."""
 
@@ -57,8 +45,8 @@ class YoloDataHandler(BaseDataHandler):
                         <slideid>_<tileid>.txt
 
         """
-        train_dir = _create_cache_directory(self.output_path, "train_images")
-        val_dir = _create_cache_directory(self.output_path, "val_images")
+        train_dir = self._create_directory(self.output_path, "train_images")
+        val_dir = self._create_directory(self.output_path, "val_images")
         train_tiles = preprocessor(
             self.train_df,
             self.input_data_directory,
@@ -75,6 +63,18 @@ class YoloDataHandler(BaseDataHandler):
         for pat in val_tiles:
             pat.read_data()
             self.save_tile(pat, val_dir)
+
+    @staticmethod
+    def _create_directory(output_path: Path, dir_name: str, preview: bool = False) -> Path:
+        """Create dataset directories for YOLO."""
+        cache_image_dir = output_path / dir_name
+        cache_image_dir.mkdir(exist_ok=True, parents=True)
+        (cache_image_dir / "images").mkdir(exist_ok=True)
+        (cache_image_dir / "labels").mkdir(exist_ok=True)
+        if preview:
+            (cache_image_dir / "bboxes").mkdir(exist_ok=True)
+            (cache_image_dir / "seg").mkdir(exist_ok=True)
+        return cache_image_dir
 
     @staticmethod
     def generate_label(tile: Tile, instance: Instance) -> str:
