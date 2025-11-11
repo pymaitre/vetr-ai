@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from vetr_ai.data_handler import Instance, YoloDataHandler
-from vetr_ai.dataset import PandaTile
+from vetr_ai.dataset import TiffTile
 from vetr_ai.preprocessing import full_res_preprocess
 
 
@@ -31,7 +31,7 @@ def test_base_handler_split(panda_dataset_path: Path, instance: Instance, tmp_pa
         instance=instance,
         limit=1,
         train_filename="valid_train.csv",
-        tile_type=PandaTile,
+        tile_type=TiffTile,
         output_size=(5, 5),
     )
     handler.train_val_split(train_ratio=train_size)

@@ -28,10 +28,10 @@ vetr\_ai.dataset.geojson\_tile
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.dataset.panda\_tile
-----------------------------
+vetr\_ai.dataset.tiff\_tile
+---------------------------
 
-.. automodule:: vetr_ai.dataset.panda_tile
+.. automodule:: vetr_ai.dataset.tiff_tile
    :members:
    :show-inheritance:
    :undoc-members:

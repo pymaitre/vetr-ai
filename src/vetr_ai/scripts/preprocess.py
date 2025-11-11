@@ -6,7 +6,7 @@ import yaml
 
 from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.yolo.handler import BaseDataHandler, YoloDataHandler
-from vetr_ai.dataset import GeojsonTile, PandaTile, Tile
+from vetr_ai.dataset import GeojsonTile, TiffTile, Tile
 from vetr_ai.preprocessing import (
     dataset_processing_signature,
     full_res_preprocess,
@@ -24,7 +24,7 @@ def instance_from_str(instance_name: str) -> Instance:
 
 def tile_type_from_str(tile_type_name: str) -> Type[Tile]:
     tile_type_map = {
-        "PandaTile": PandaTile,
+        "TiffTile": TiffTile,
         "GeojsonTile": GeojsonTile,
     }
     return tile_type_map[tile_type_name]
@@ -58,7 +58,7 @@ def preprocess(conf: Optional[dict] = None):
         conf = yaml.safe_load(yaml_file_path.read_text())
     dataset_path = Path(conf["datasetPath"])
     instance = instance_from_str(conf.get("instance", "segmentation"))
-    tile_type = tile_type_from_str(conf.get("tile_type", "PandaTile"))
+    tile_type = tile_type_from_str(conf.get("tile_type", "TiffTile"))
     model = model_from_str(conf.get("model", "Yolo"))
     preprocessing = preprocessor_from_str(conf.get("preprocessing", "low_res"))
 
