@@ -103,27 +103,37 @@ class YoloPredictor:
             tile = get_array_from_slide_region(slide=slide, region=coord)
             with warnings.catch_warnings():
                 warnings.simplefilter(action="ignore", category=FutureWarning)
-                results = self.model(tile)
-            if not results[0].masks:
+                result = self.model(tile)[0]
+            if not result.masks:
                 continue
-            for cont in results[0].masks.xy:
-                poly = shapely.Polygon(cont + coord[:2])
-                rows["geometry"].append(poly)
-                rows["name"].append("tissue")
+            for box, mask in zip(result.boxes, result.masks):
+                for cont in mask.xy:
+                    poly = shapely.Polygon(cont + coord[:2])
+                    rows["geometry"].append(poly)
+                    class_name = result.names[box.cls.item()]
+                    rows["name"].append(class_name)
         df = gpd.GeoDataFrame(rows)
         result = []
         for n in df["name"].unique():
             polygon_union = shapely.unary_union(
                 [shapely.make_valid(x) for x in df.loc[df["name"] == n, "geometry"]]
             )
-            for poly in polygon_union.geoms:
-                if isinstance(poly, shapely.Polygon):
-                    result.append(
-                        {
-                            "name": n,
-                            "geometry": poly,
-                        }
-                    )
+            if isinstance(polygon_union, shapely.Polygon):
+                result.append(
+                    {
+                        "name": n,
+                        "geometry": poly,
+                    }
+                )
+            else:
+                for poly in polygon_union.geoms:
+                    if isinstance(poly, shapely.Polygon):
+                        result.append(
+                            {
+                                "name": n,
+                                "geometry": poly,
+                            }
+                        )
         df = gpd.GeoDataFrame(result)
 
         if destination_path.suffix == "":
