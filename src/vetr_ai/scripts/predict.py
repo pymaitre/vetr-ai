@@ -6,7 +6,7 @@ from typing import Optional
 
 import yaml
 
-from vetr_ai.prediction.segmentation_predictor import YoloSegmPredictor
+from vetr_ai.prediction import YoloPredictor
 from vetr_ai.utils import parse_args
 
 logger = logging.getLogger(__name__)
@@ -19,7 +19,7 @@ def predict(conf: Optional[dict] = None):
         yaml_path = arguments.yaml
         conf = yaml.safe_load(yaml_path.read_text())
 
-    yolo_predictor = YoloSegmPredictor.from_configuration(conf)
+    yolo_predictor = YoloPredictor.from_configuration(conf)
     yolo_predictor.predict(Path(conf["output_file_path"]))
 
 

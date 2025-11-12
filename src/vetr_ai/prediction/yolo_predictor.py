@@ -4,13 +4,18 @@ Generate TIFF predictions using YOLOv5.
 https://github.com/ultralytics/yolov5
 """
 
+import warnings
 from pathlib import Path
 from typing import Any, Callable, Optional, Union
 
+import geopandas as gpd
 import numpy as np
-import tifffile
+import shapely
 from openslide import open_slide
+from tqdm import tqdm
 from ultralytics import YOLO
+
+from vetr_ai.utils import get_array_from_slide_region
 
 
 class YoloPredictor:
@@ -88,25 +93,41 @@ class YoloPredictor:
         )
 
     def predict(self, destination_path: Path):
-        """Generate prediction and save it to a TIFF file."""
+        """Generate prediction and save it to a geojson file."""
         slide = open_slide(self.image_path)
-        tiff_settings = {}
-        resolution_unit = slide.properties.get("tiff.ResolutionUnit", None)
-        x_res = slide.properties.get("tiff.XResolution", None)
-        y_res = slide.properties.get("tiff.YResolution", None)
-        if resolution_unit:
-            tiff_settings["resolutionunit"] = resolution_unit.upper()
-        if x_res and y_res:
-            tiff_settings["resolution"] = [float(x_res), float(y_res)]
-        tifffile.imwrite(
-            destination_path,
-            self.prediction_generator(self.model, slide, self.tile_coordinates),
-            dtype=np.uint8,
-            shape=(self.output_image_size[1], self.output_image_size[0], 3),
-            tile=self.tile_size[::-1],
-            bigtiff=True,
-            compression="LZW",
-            photometric="RGB",
-            metadata=None,
-            **tiff_settings,
-        )
+        rows = {
+            "geometry": [],
+            "name": [],
+        }
+        for coord in tqdm(self.tile_coordinates, initial=1):
+            tile = get_array_from_slide_region(slide=slide, region=coord)
+            with warnings.catch_warnings():
+                warnings.simplefilter(action="ignore", category=FutureWarning)
+                results = self.model(tile)
+            if not results[0].masks:
+                continue
+            for cont in results[0].masks.xy:
+                poly = shapely.Polygon(cont + coord[:2])
+                rows["geometry"].append(poly)
+                rows["name"].append("tissue")
+        df = gpd.GeoDataFrame(rows)
+        result = []
+        for n in df["name"].unique():
+            polygon_union = shapely.unary_union(
+                [shapely.make_valid(x) for x in df.loc[df["name"] == n, "geometry"]]
+            )
+            for poly in polygon_union.geoms:
+                if isinstance(poly, shapely.Polygon):
+                    result.append(
+                        {
+                            "name": n,
+                            "geometry": poly,
+                        }
+                    )
+        df = gpd.GeoDataFrame(result)
+
+        if destination_path.suffix == "":
+            destination_path = destination_path / f"{self.image_path.stem}.geojson"
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
+            f.write(df.to_json(na="drop"))
