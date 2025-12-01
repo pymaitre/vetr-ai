@@ -5,6 +5,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import shapely
+import tifffile
 from PIL import Image
 
 from vetr_ai.contours import Segmentation
@@ -150,6 +151,43 @@ def generate_colormap_image_for_prediction():
     Image.fromarray(img).save(SAVE_PATH / "test5.tiff")
 
 
+def generate_pyramidal_mask(magnification: int, image_number: int):
+    image_array = np.zeros((128, 256, 3), dtype=np.uint8)
+    image_array[40:60, 52:72, :] = 255  # create a square mask
+    input_image_mpp = 0.25
+    subsamplings = (1, magnification)
+    file_path = Path.home() / "vetr-ai" / "tests" / "contours" / f"test{image_number}.tiff"
+    with tifffile.TiffWriter(file_path, bigtiff=True) as outtif:
+        options = dict(
+            photometric="rgb",
+            tile=(32, 32),
+            metadata={},
+        )
+
+        # Convert mpp to pixels per centimeters
+        base_res = int(1 / input_image_mpp * 10_000)
+
+        for i, subsampling in enumerate(subsamplings):
+
+            this_res = base_res / subsampling
+            kwargs = {}
+            if i == 0:
+                kwargs["subifds"] = len(subsamplings) - 1
+            else:
+                kwargs["subfiletype"] = 1
+                pass
+            outtif.write(
+                image_array[::subsampling, ::subsampling],
+                subfiletype=1,
+                subifds=None,
+                compression=None,
+                resolution=(this_res, this_res),
+                resolutionunit="CENTIMETER",
+                **options,
+                dtype=np.uint8,
+            )
+
+
 def main():
     generate_top_left_mask()
     generate_bottom_left_mask()
@@ -158,6 +196,8 @@ def main():
     generate_top_right_central_l_mask()
     generate_test_panda_set()
     generate_colormap_image_for_prediction()
+    generate_pyramidal_mask(magnification=2, image_number=6)
+    generate_pyramidal_mask(magnification=4, image_number=7)
 
 
 if __name__ == "__main__":
