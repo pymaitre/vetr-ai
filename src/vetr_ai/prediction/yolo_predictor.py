@@ -165,7 +165,7 @@ class YoloPredictor:
                 result.append(
                     {
                         "name": n,
-                        "geometry": poly,
+                        "geometry": polygon_union,
                     }
                 )
             else:
