@@ -38,8 +38,18 @@ class Axis(Enum):
 
 class YoloPredictor:
     def __init__(
-        self, model, tile_size: tuple[int, int], tile_stride: tuple[int, int], image_path: Path
+        self,
+        model,
+        tile_size: tuple[int, int],
+        tile_stride: tuple[int, int],
+        image_path: Path,
+        level: int,
     ):
+        self.level: int = level
+        """Resolution level. The highest resolution is at level 0.
+
+        The number of levels may vary.
+        """
         self.model = model
         self.tile_size = tile_size
         self.tile_stride = tile_stride
@@ -55,6 +65,7 @@ class YoloPredictor:
         self._image_path = value
         image = open_slide(value)
         self.image_size = image.level_dimensions[0]
+        self.downsample = int(float(image.properties[f"openslide.level[{self.level}].downsample"]))
         self.tile_coordinates = self.generate_tile_coordinates()
         self.output_image_size = tuple(
             np.asarray(self.tile_coordinates[-1]).reshape((2, 2)).sum(axis=0)
@@ -89,11 +100,14 @@ class YoloPredictor:
 
         """
         starting_point = 0
-        while starting_point + self.tile_size[axis.value] <= self.image_size[axis.value]:
+        while (
+            starting_point + self.tile_size[axis.value] * self.downsample
+            <= self.image_size[axis.value]
+        ):
             yield (starting_point, self.tile_size[axis.value])
-            starting_point += self.tile_stride[axis.value]
+            starting_point += self.tile_stride[axis.value] * self.downsample
         if starting_point < self.image_size[axis.value]:
-            remaining_tile_size = self.image_size[axis.value] - starting_point
+            remaining_tile_size = (self.image_size[axis.value] - starting_point) // self.downsample
             yield (starting_point, remaining_tile_size)
 
     def generate_tile_coordinates(self) -> list[tuple[int, int, int, int]]:
@@ -126,6 +140,7 @@ class YoloPredictor:
             tile_size=tile_size,
             tile_stride=tile_stride,
             image_path=Path(conf["image_path"]),
+            level=conf["level"],
         )
 
     def predict(self, destination_path: Path):
@@ -136,7 +151,7 @@ class YoloPredictor:
             "name": [],
         }
         for coord in tqdm(self.tile_coordinates, initial=1):
-            tile = get_array_from_slide_region(slide=slide, region=coord)
+            tile = get_array_from_slide_region(slide=slide, region=coord, slide_level=self.level)
             with warnings.catch_warnings():
                 warnings.simplefilter(action="ignore", category=FutureWarning)
                 result = self.model(tile)[0]
@@ -148,7 +163,7 @@ class YoloPredictor:
                 )
                 for p in xy_contour.geoms:
                     poly = translate(
-                        scale(p, xfact=1, yfact=1, origin=(-0.5, -0.5)),
+                        scale(p, xfact=self.downsample, yfact=self.downsample, origin=(-0.5, -0.5)),
                         xoff=coord[0],
                         yoff=coord[1],
                     )

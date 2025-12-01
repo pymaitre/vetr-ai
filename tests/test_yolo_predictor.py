@@ -135,6 +135,7 @@ def test_tile_prediction(image_number, tile_size, tmp_path):
         tile_size=tile_size,
         tile_stride=tile_stride,
         image_path=TEST_IMAGES_DIR / f"test{image_number}.tiff",
+        level=0,
     )
     yolo_predictor.prediction_generator = functions.color_background
     yolo_predictor.predict(saved_segmentation_path)
@@ -176,6 +177,7 @@ def test_multilevel_prediction(level, image_number, tmp_path):
         tile_size=(64, 64),
         tile_stride=(16, 16),
         image_path=TEST_IMAGES_DIR / f"test{image_number}.tiff",
+        level=level,
     )
     yolo_predictor.predict(saved_segmentation_path)
 
