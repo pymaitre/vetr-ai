@@ -4,9 +4,11 @@ Generate TIFF predictions using YOLOv5.
 https://github.com/ultralytics/yolov5
 """
 
+import itertools
 import warnings
+from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Generator, Optional, Union
 
 import geopandas as gpd
 import numpy as np
@@ -18,6 +20,20 @@ from ultralytics import YOLO
 
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.utils import get_array_from_slide_region
+
+
+class Axis(Enum):
+    """Axis of the tile.
+
+    Axes in tile sizes are reversed. This enum is just a
+    convenient abstraction to keep track of which axis is
+    used.
+    """
+
+    x = 1
+    """x axis."""
+    y = 0
+    """y axis."""
 
 
 class YoloPredictor:
@@ -58,26 +74,44 @@ class YoloPredictor:
         assert all(isinstance(val, int) for val in tile_tuple)
         return tile_tuple
 
-    def generate_tile_coordinates(self):
+    def _iterate_tile(self, axis: Axis) -> Generator[tuple[int, int], None, None]:
+        """Iterate over a given axis to generate all tiles.
+
+        The last tile might be smaller than `self.tile_size`.
+        The step is equal to `self.tile_stride`.
+
+        Args:
+            axis (Axis): axis over which to iterate.
+                The x axis corresponds to the second (1)
+                element of `tile_size` and `tile_stride`.
+                The y axis corresponds to the first (0)
+                element of `tile_size` and `tile_stride`.
+
+        """
+        starting_point = 0
+        while starting_point + self.tile_size[axis.value] <= self.image_size[axis.value]:
+            yield (starting_point, self.tile_size[axis.value])
+            starting_point += self.tile_stride[axis.value]
+        if starting_point < self.image_size[axis.value]:
+            remaining_tile_size = self.image_size[axis.value] - starting_point
+            yield (starting_point, remaining_tile_size)
+
+    def generate_tile_coordinates(self) -> list[tuple[int, int, int, int]]:
+        """Generate tile coordinates for the slide.
+
+        Generated tiles are in the format
+        `(top_y, left_x, height, width)`.
+        `top_y` and `left_x` are the distance of the top-left
+        corner of the tile from the top-left of the slide in terms
+        of pixels at the highest resolution level.
+        `height` and `width` are the height and width of the tile at the
+        given resolution level.
+        """
         coords = []
-        x_point = 0
-        while x_point + self.tile_size[1] <= self.image_size[1]:
-            y_point = 0
-            while y_point + self.tile_size[0] <= self.image_size[0]:
-                coords.append((y_point, x_point, *self.tile_size))
-                y_point += self.tile_stride[0]
-            if y_point != self.image_size[0]:
-                coords.append((y_point, x_point, self.image_size[0] - y_point, self.tile_size[1]))
-            x_point += self.tile_stride[1]
-        if x_point != self.image_size[1]:
-            y_point = 0
-            while y_point + self.tile_size[0] <= self.image_size[0]:
-                coords.append((y_point, x_point, self.tile_size[0], self.image_size[1] - x_point))
-                y_point += self.tile_stride[0]
-            if y_point != self.image_size[0]:
-                coords.append(
-                    (y_point, x_point, self.image_size[0] - y_point, self.image_size[1] - x_point)
-                )
+        for x, y in itertools.product(
+            self._iterate_tile(axis=Axis.x), self._iterate_tile(axis=Axis.y)
+        ):
+            coords.append((y[0], x[0], y[1], x[1]))
         return coords
 
     @classmethod
