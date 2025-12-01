@@ -148,7 +148,38 @@ def generate_colormap_image_for_prediction():
     for i in range(image_shape[0]):
         for j in range(image_shape[1]):
             img[i, j, :] = [x[i], y[j], 0]
-    Image.fromarray(img).save(SAVE_PATH / "test5.tiff")
+    file_path = SAVE_PATH / "test5.tiff"
+    input_image_mpp = 0.25
+    subsamplings = (1,)
+    with tifffile.TiffWriter(file_path, bigtiff=True) as outtif:
+        options = dict(
+            photometric="rgb",
+            tile=(32, 32),
+            metadata={},
+        )
+
+        # Convert mpp to pixels per centimeters
+        base_res = int(1 / input_image_mpp * 10_000)
+
+        for i, subsampling in enumerate(subsamplings):
+
+            this_res = base_res / subsampling
+            kwargs = {}
+            if i == 0:
+                kwargs["subifds"] = len(subsamplings) - 1
+            else:
+                kwargs["subfiletype"] = 1
+                pass
+            outtif.write(
+                img[::subsampling, ::subsampling],
+                subfiletype=1,
+                subifds=None,
+                compression=None,
+                resolution=(this_res, this_res),
+                resolutionunit="CENTIMETER",
+                **options,
+                dtype=np.uint8,
+            )
 
 
 def generate_pyramidal_mask(magnification: int, image_number: int):
@@ -156,7 +187,7 @@ def generate_pyramidal_mask(magnification: int, image_number: int):
     image_array[40:60, 52:72, :] = 255  # create a square mask
     input_image_mpp = 0.25
     subsamplings = (1, magnification)
-    file_path = Path.home() / "vetr-ai" / "tests" / "contours" / f"test{image_number}.tiff"
+    file_path = SAVE_PATH / f"test{image_number}.tiff"
     with tifffile.TiffWriter(file_path, bigtiff=True) as outtif:
         options = dict(
             photometric="rgb",
