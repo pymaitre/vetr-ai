@@ -6,6 +6,8 @@ import pytest
 import torch
 from ultralytics.engine.results import Boxes, Masks
 
+from vetr_ai import get_mask_array_from_slide_region
+from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import YoloPredictor, functions
 
 from .utils import TEST_IMAGES_DIR, read_test_slide
@@ -68,6 +70,53 @@ def dummy_model(*args, **kwargs):
     )
 
 
+def dummy_segmentator(*args, **kwargs):
+    region_array = args[0]
+    multipoly = get_multipolygon_from_mask_array(region_array[:, :, 0], class_id=255)
+    pixels = []
+    for poly in multipoly.geoms:
+        contour_x, contour_y = poly.exterior.coords.xy
+        # print(np.asarray(contour_x).min(), np.asarray(contour_y).min(), np.asarray(contour_x).max(),  np.asarray(contour_y).max())
+        pixels.append(
+            {
+                "class": 1,
+                "x": np.asarray(contour_x),
+                "y": np.asarray(contour_y),
+                "mask": region_array[:, :, 0].copy().astype(bool).astype(np.uint8),
+            },
+        )
+    if pixels:
+        return DummyModelResults(
+            names={0: "tissue", 1: "tumor"},
+            boxes=Boxes(
+                boxes=torch.from_numpy(
+                    np.array(
+                        [
+                            [
+                                p["x"].min(),
+                                p["y"].min(),
+                                p["x"].max() + 1,
+                                p["y"].max() + 1,
+                                1,
+                                p["class"],
+                            ]
+                            for p in pixels
+                        ],
+                        dtype=float,
+                    )
+                ),
+                orig_shape=region_array.shape[:-1],
+            ),
+            masks=Masks(
+                masks=torch.from_numpy(np.array([p["mask"] for p in pixels], dtype=float)),
+                orig_shape=region_array.shape[:-1],
+            ),
+        )
+    return DummyModelResults(
+        names={0: "tissue", 1: "tumor"},
+    )
+
+
 @pytest.mark.parametrize("image_number", [5])
 @pytest.mark.parametrize(
     "tile_size",
@@ -98,3 +147,58 @@ def test_tile_prediction(image_number, tile_size, tmp_path):
         assert gdf.loc[row, "geometry"].area == 3.5  # 2x2 area with slightly rounded corners
         segments_per_class = (len(gdf) + 1) // len(classes)
         assert gdf.loc[row, "name"] == classes[row // segments_per_class]
+
+
+@pytest.mark.parametrize(
+    "level",
+    [
+        0,
+        1,
+    ],
+)
+@pytest.mark.parametrize(
+    "image_number",
+    [
+        6,
+        7,
+    ],
+)
+def test_multilevel_prediction(level, image_number, tmp_path):
+    saved_segmentation_path = tmp_path / "segmentation.geojson"
+    slide = read_test_slide(image_number)
+    full_slide_array = get_mask_array_from_slide_region(
+        slide=slide, region=(0, 0, *slide.level_dimensions[0]), slide_level=0
+    )
+    original_geometry = get_multipolygon_from_mask_array(full_slide_array, class_id=255)
+    expected_polygon = [x for x in original_geometry.geoms][0]
+    yolo_predictor = YoloPredictor(
+        model=dummy_segmentator,
+        tile_size=(64, 64),
+        tile_stride=(16, 16),
+        image_path=TEST_IMAGES_DIR / f"test{image_number}.tiff",
+    )
+    yolo_predictor.predict(saved_segmentation_path)
+
+    gdf = gpd.read_file(saved_segmentation_path)
+    assert len(gdf) == 1
+    predicted_polygon = gdf.loc[0, "geometry"]
+    predicted_perimeter = np.asarray(predicted_polygon.exterior.coords.xy)
+    expected_perimeter = np.asarray(expected_polygon.exterior.coords.xy)
+    assert np.all(predicted_perimeter.min(axis=1) == expected_perimeter.min(axis=1)), (
+        predicted_perimeter.min(axis=1),
+        expected_perimeter.min(axis=1),
+    )
+    assert np.all(predicted_perimeter.max(axis=1) == expected_perimeter.max(axis=1))
+    small_triangle_area = 0.5 * 0.5 / 2
+    true_polygon_area = expected_polygon.area + 4 * small_triangle_area
+    if level == 0:
+        assert predicted_polygon.area == expected_polygon.area
+    else:  # contours cannot exactly match
+        if image_number == 6:  # magnification_factor == 2
+            magnification_factor = 2
+        elif image_number == 7:  # magnification_factor == 4
+            magnification_factor = 4
+        assert (
+            predicted_polygon.area
+            == true_polygon_area - 4 * small_triangle_area * magnification_factor**2
+        )
