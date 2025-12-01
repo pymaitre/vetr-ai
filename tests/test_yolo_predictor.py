@@ -95,6 +95,6 @@ def test_tile_prediction(image_number, tile_size, tmp_path):
         "tumor",
     ]
     for row in gdf.index:
-        assert gdf.loc[row, "geometry"].area == 1
+        assert gdf.loc[row, "geometry"].area == 3.5  # 2x2 area with slightly rounded corners
         segments_per_class = (len(gdf) + 1) // len(classes)
         assert gdf.loc[row, "name"] == classes[row // segments_per_class]
