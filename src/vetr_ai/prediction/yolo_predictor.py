@@ -12,9 +12,11 @@ import geopandas as gpd
 import numpy as np
 import shapely
 from openslide import open_slide
+from shapely.affinity import scale, translate
 from tqdm import tqdm
 from ultralytics import YOLO
 
+from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.utils import get_array_from_slide_region
 
 
@@ -107,8 +109,15 @@ class YoloPredictor:
             if not result.masks:
                 continue
             for box, mask in zip(result.boxes, result.masks):
-                for cont in mask.xy:
-                    poly = shapely.Polygon(cont + coord[:2])
+                xy_contour = get_multipolygon_from_mask_array(
+                    mask.data.cpu().numpy()[0], class_id=1
+                )
+                for p in xy_contour.geoms:
+                    poly = translate(
+                        scale(p, xfact=1, yfact=1, origin=(-0.5, -0.5)),
+                        xoff=coord[0],
+                        yoff=coord[1],
+                    )
                     rows["geometry"].append(poly)
                     class_name = result.names[box.cls.item()]
                     rows["name"].append(class_name)
