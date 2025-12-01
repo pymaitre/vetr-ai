@@ -8,7 +8,7 @@ import itertools
 import warnings
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Generator, Optional, Union
+from typing import Any, Generator, Union
 
 import geopandas as gpd
 import numpy as np
@@ -54,7 +54,6 @@ class YoloPredictor:
         self.tile_size = tile_size
         self.tile_stride = tile_stride
         self.image_path = image_path
-        self.prediction_generator: Optional[Callable] = None
 
     @property
     def image_path(self) -> Path:
