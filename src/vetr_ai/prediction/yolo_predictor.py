@@ -97,13 +97,16 @@ class YoloPredictor:
         """
         Generate a tuple of integers with the correct dimension for the image.
 
-        Raise an AssertionError otherwise.
+        Raise an ValueError otherwise.
         """
         if isinstance(tile_tuple, int):
             tile_tuple = (tile_tuple, tile_tuple)
-        assert isinstance(tile_tuple, (tuple)) is True
-        assert len(tile_tuple) == 2
-        assert all(isinstance(val, int) for val in tile_tuple)
+        if (
+            not isinstance(tile_tuple, (tuple))
+            or len(tile_tuple) != 2
+            or all(isinstance(val, int) for val in tile_tuple)
+        ):
+            raise ValueError("tile_tuple must be either an int or a tuple[int, int].")
         return tile_tuple
 
     def _iterate_tile(self, axis: Axis) -> Generator[tuple[int, int], None, None]:
