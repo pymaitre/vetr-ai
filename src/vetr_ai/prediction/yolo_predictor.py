@@ -13,7 +13,7 @@ from typing import Any, Generator, Union
 import geopandas as gpd
 import numpy as np
 import shapely
-from openslide import open_slide
+from openslide import OpenSlide, open_slide
 from shapely.affinity import scale, translate
 from tqdm import tqdm
 from ultralytics import YOLO
@@ -62,13 +62,35 @@ class YoloPredictor:
     @image_path.setter
     def image_path(self, value: Path):
         self._image_path = value
-        image = open_slide(value)
-        self.image_size = image.level_dimensions[0]
-        self.downsample = int(float(image.properties[f"openslide.level[{self.level}].downsample"]))
+        self._slide = open_slide(value)
+        self._downsample = None
         self.tile_coordinates = self.generate_tile_coordinates()
         self.output_image_size = tuple(
             np.asarray(self.tile_coordinates[-1]).reshape((2, 2)).sum(axis=0)
         )
+
+    @property
+    def slide(self) -> OpenSlide:
+        """Slide that will be predicted."""
+        return self._slide
+
+    @property
+    def image_size(self) -> tuple[int, int]:
+        """Size of the image (width, height) at the highest resolution level."""
+        return self.slide.level_dimensions[0]
+
+    @property
+    def downsample(self) -> int:
+        """Downsample factor of a given level.
+
+        Commonly, it is equal to `level * magnification_factor`.
+        If the property hasn't been set yet, cache it for future use.
+        """
+        if self._downsample is None:
+            self._downsample = int(
+                float(self.slide.properties[f"openslide.level[{self.level}].downsample"])
+            )
+        return self._downsample
 
     @staticmethod
     def generate_tile_tuple(tile_tuple: Union[int, tuple[int, int]]) -> tuple[int, int]:
@@ -144,13 +166,14 @@ class YoloPredictor:
 
     def predict(self, destination_path: Path):
         """Generate prediction and save it to a geojson file."""
-        slide = open_slide(self.image_path)
         rows = {
             "geometry": [],
             "name": [],
         }
         for coord in tqdm(self.tile_coordinates, initial=1):
-            tile = get_array_from_slide_region(slide=slide, region=coord, slide_level=self.level)
+            tile = get_array_from_slide_region(
+                slide=self.slide, region=coord, slide_level=self.level
+            )
             with warnings.catch_warnings():
                 warnings.simplefilter(action="ignore", category=FutureWarning)
                 result = self.model(tile)[0]
