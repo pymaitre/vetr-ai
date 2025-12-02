@@ -30,9 +30,9 @@ class Axis(Enum):
     used.
     """
 
-    x = 1
+    x = 0
     """x axis."""
-    y = 0
+    y = 1
     """y axis."""
 
 
@@ -114,9 +114,9 @@ class YoloPredictor:
 
         Args:
             axis (Axis): axis over which to iterate.
-                The x axis corresponds to the second (1)
+                The x axis corresponds to the fisrt (0)
                 element of `tile_size` and `tile_stride`.
-                The y axis corresponds to the first (0)
+                The y axis corresponds to the second (1)
                 element of `tile_size` and `tile_stride`.
 
         """
@@ -135,18 +135,18 @@ class YoloPredictor:
         """Generate tile coordinates for the slide.
 
         Generated tiles are in the format
-        `(top_y, left_x, height, width)`.
-        `top_y` and `left_x` are the distance of the top-left
+        `(left_x, top_y, width, height)`.
+        `left_x` and `top_y` are the distance of the top-left
         corner of the tile from the top-left of the slide in terms
         of pixels at the highest resolution level.
-        `height` and `width` are the height and width of the tile at the
+        `width` and `height` are the height and width of the tile at the
         given resolution level.
         """
         coords = []
         for x, y in itertools.product(
             self._iterate_tile(axis=Axis.x), self._iterate_tile(axis=Axis.y)
         ):
-            coords.append((y[0], x[0], y[1], x[1]))
+            coords.append((x[0], y[0], x[1], y[1]))
         return coords
 
     @classmethod
