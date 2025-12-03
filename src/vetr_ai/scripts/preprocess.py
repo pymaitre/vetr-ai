@@ -1,4 +1,3 @@
-import argparse
 from pathlib import Path
 from typing import Optional, Type
 
@@ -12,6 +11,7 @@ from vetr_ai.preprocessing import (
     full_res_preprocess,
     low_res_preprocess,
 )
+from vetr_ai.utils import parse_args
 
 
 def instance_from_str(instance_name: str) -> Instance:
@@ -53,8 +53,8 @@ def preprocess(conf: Optional[dict] = None):
     defined in a YAML file (to be modified at /source/conf_dataHandler.yml).
     """
     if conf is None:
-        args = argparse("-y", "--yaml", "File containing constant parameters used by the script")
-        yaml_file_path = args.yaml
+        arguments = parse_args("-y", "--yaml", "File containing parameters used by the script")
+        yaml_file_path = arguments.yaml
         conf = yaml.safe_load(yaml_file_path.read_text())
     dataset_path = Path(conf["datasetPath"])
     instance = instance_from_str(conf.get("instance", "segmentation"))
