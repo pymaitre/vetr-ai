@@ -62,7 +62,13 @@ def preprocess(conf: Optional[dict] = None):
     model = model_from_str(conf.get("model", "Yolo"))
     preprocessing = preprocessor_from_str(conf.get("preprocessing", "low_res"))
 
-    handler = model(dataset_path, Path(conf["outDir"]), instance=instance, tile_type=tile_type)
+    handler = model(
+        dataset_path,
+        Path(conf["outDir"]),
+        instance=instance,
+        limit=conf.get("limit", 8000),
+        tile_type=tile_type,
+    )
     handler.train_val_split()
     handler.create_dataset(preprocessing)
 
