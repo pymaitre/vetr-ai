@@ -68,10 +68,9 @@ class GeojsonTile(Tile):
                 )
             if isinstance(cont, shapely.MultiPolygon):
                 for poly in cont.geoms:
-                    polygons.append(poly)
-            elif isinstance(cont, shapely.LineString):
-                pass
-            else:
+                    if isinstance(poly, shapely.Polygon):
+                        polygons.append(poly)
+            elif isinstance(cont, shapely.Polygon):
                 polygons.append(cont)
 
             for pol in polygons:
