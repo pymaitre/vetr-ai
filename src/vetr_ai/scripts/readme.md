@@ -77,6 +77,7 @@ The config yaml file is located in `conf/conf_inference.yml`, you need to set th
 | model_settings.model_path        |   Path where the weights of YOLO are saved | string |
 | model_settings.tile_size         |  Size of tile to run segmentation          | >0     |
 | model_settings.tile_stride       |  Number of byte to skip during reading (useful for merging phase of all the tiles, check [here](https://medium.com/@oleg.shipitko/what-does-stride-mean-in-image-processing-bba158a72bcd))| >0 (optional)|
+| model_settings.level       |  Resolution level used for inference. The highest resolution level is level 0. | >=0 |
 | output_file_path               |  Where to save .geojson segmentation mask                          | string |
 
 ## `evaluate_model.py`

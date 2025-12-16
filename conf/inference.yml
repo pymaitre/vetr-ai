@@ -3,4 +3,5 @@ model_settings:
   model_path: "/path/to/yolo5.pt"
   tile_size: 512
   tile_stride: 256 # optional
+  level: 0 # magnification level of the slide (0, 1, 2, ...)
 output_file_path: "/path/to/prediction/to/be/saved/"

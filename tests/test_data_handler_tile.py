@@ -1,8 +1,10 @@
 """Test module for the panda and geojson tiles."""
 
+import shutil
 from pathlib import Path
 from typing import Type
 
+import geopandas as gpd
 import numpy as np
 import pytest
 import shapely
@@ -134,3 +136,31 @@ def test_full_tile_label_segmentation(
         assert point in unique_points_generated_segmentation
     for point in unique_points_generated_segmentation:
         assert point in unique_points_true_segmentation
+
+
+def test_different_segmentation_types(hole_image_path: Path, tmp_path: Path):
+    tile_size = (25, 20)
+    image_slide_path = tmp_path / "train_images" / "dummy.tiff"
+    image_slide_path.parent.mkdir(exist_ok=True, parents=True)
+    label_path = tmp_path / "train_labels" / f"{image_slide_path.stem}.geojson"
+    label_path.parent.mkdir(exist_ok=True, parents=True)
+    shutil.copy(hole_image_path, image_slide_path)
+
+    single_poly = shapely.Polygon([(0, 0), (1, 0), (1, 1)])
+    multi_poly = shapely.MultiPolygon([single_poly, shapely.Polygon([(5, 5), (5, 6), (6, 6)])])
+    other_poly = shapely.Polygon([(10, 10), (11, 10), (11, 11)])
+    point = shapely.Point((14, 14))
+    data = {
+        "name": ["tissue", "tissue", "tissue", "tissue"],
+        "geometry": [multi_poly, single_poly, other_poly, point],
+    }
+    gpd.GeoDataFrame(data).to_file(label_path)
+    tile = GeojsonTile(
+        image_slide_path.stem,
+        tile_number=0,
+        base_dir=image_slide_path.parents[1],
+        instance=Instance.segmentation,
+        region=Region(origin=(0, 0), size=tile_size),
+    )
+    tile.read_data()
+    YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
