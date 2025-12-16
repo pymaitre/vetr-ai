@@ -12,14 +12,6 @@ vetr\_ai.prediction.functions
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.prediction.segmentation\_predictor
--------------------------------------------
-
-.. automodule:: vetr_ai.prediction.segmentation_predictor
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
 vetr\_ai.prediction.yolo\_predictor
 -----------------------------------
 
