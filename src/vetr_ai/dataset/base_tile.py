@@ -66,6 +66,8 @@ class Tile(ABC):
         Used when saving image and label to comply with required dataset structures."""
         self.region: Region = region
         """Region of the WSI to be considered."""
+        if self.region.size is None:
+            self.region.size = tuple(x - y for x, y in zip(self.image_size, self.region.origin))
 
         self._segmentations: list[Segmentation] = []
         """Segmentations of objects in the tile."""
