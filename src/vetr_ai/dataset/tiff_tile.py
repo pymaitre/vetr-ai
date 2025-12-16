@@ -46,14 +46,15 @@ class TiffTile(Tile):
     def read_data(self):
         threshold = 1
         class_label = 0
-        size = self.region.size
-        if size is None:
-            size = np.array(self.image_size) - self.region.origin
         self._image_array = get_array_from_slide_region(
-            self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
+            self._image_slide,
+            (*self.region.origin, *self.region.size),
+            out_size=self.region.out_size,
         )
         mask_array = get_mask_array_from_slide_region(
-            self._mask_slide, (*self.region.origin, *size), out_size=self.region.out_size
+            self._mask_slide,
+            (*self.region.origin, *self.region.size),
+            out_size=self.region.out_size,
         )
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
         connected_segmentation = get_connected_segmentation_from_mask(

@@ -37,10 +37,6 @@ class GeojsonTile(Tile):
         return Image.fromarray(self._image_array)
 
     def read_data(self):
-        size = self.region.size
-        if size is None:
-            size = np.array(self.image_size) - self.region.origin
-
         df = gpd.read_file(self.base_dir / "train_labels" / f"{self.name}.geojson")
         for _, row in df.iterrows():
             labeled_contour = row["geometry"]
@@ -50,12 +46,18 @@ class GeojsonTile(Tile):
                 shapely.Polygon(
                     [
                         (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
-                        (self.region.origin[0] + size[0] - 0.5, self.region.origin[1] - 0.5),
                         (
-                            self.region.origin[0] + size[0] - 0.5,
-                            self.region.origin[1] + size[1] - 0.5,
+                            self.region.origin[0] + self.region.size[0] - 0.5,
+                            self.region.origin[1] - 0.5,
                         ),
-                        (self.region.origin[0] - 0.5, self.region.origin[1] + size[1] - 0.5),
+                        (
+                            self.region.origin[0] + self.region.size[0] - 0.5,
+                            self.region.origin[1] + self.region.size[1] - 0.5,
+                        ),
+                        (
+                            self.region.origin[0] - 0.5,
+                            self.region.origin[1] + self.region.size[1] - 0.5,
+                        ),
                     ]
                 ),
             )
@@ -82,5 +84,7 @@ class GeojsonTile(Tile):
                 self._segmentations.append(segmentation)
         if self.has_segmentations:
             self._image_array = get_array_from_slide_region(
-                self._image_slide, (*self.region.origin, *size), out_size=self.region.out_size
+                self._image_slide,
+                (*self.region.origin, *self.region.size),
+                out_size=self.region.out_size,
             )
