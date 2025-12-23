@@ -1,13 +1,10 @@
 """Preprocessing done at the dataset level."""
 
 import logging
-from pathlib import Path
-from typing import Any, Callable, Generator, Type
+from typing import Any, Callable, Generator
 
-import pandas as pd
 from tqdm import tqdm
 
-from vetr_ai.data_handler import Instance
 from vetr_ai.dataset import Tile
 
 from .parameters import PreprocessingParameters
@@ -18,9 +15,7 @@ from .slide_preprocessing import (
 
 logger = logging.getLogger(__name__)
 
-dataset_processing_signature = Callable[
-    [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
-]
+dataset_processing_signature = Callable[[PreprocessingParameters], Generator[Tile, None, None]]
 
 
 def full_res_preprocess(
