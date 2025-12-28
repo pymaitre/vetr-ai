@@ -33,6 +33,7 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
     tile_size = (5, 5)
     tile = tile_type(
         name=image_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=image_path.parents[1],
         instance=Instance.segmentation,
@@ -48,6 +49,7 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
 def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]):
     tile = tile_type(
         name=image_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=image_path.parents[1],
         instance=Instance.detection,
@@ -75,6 +77,7 @@ def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]
 def test_tile_label_segmentation(image_path: Path, tile_size, tile_type: Type[Tile]):
     tile = tile_type(
         name=image_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=image_path.parents[1],
         instance=Instance.segmentation,
@@ -98,6 +101,7 @@ def test_full_tile_label_segmentation(
 ):
     tile = tile_type(
         name=hole_image_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=hole_image_path.parents[1],
         instance=Instance.segmentation,
@@ -157,6 +161,7 @@ def test_different_segmentation_types(hole_image_path: Path, tmp_path: Path):
     gpd.GeoDataFrame(data).to_file(label_path)
     tile = GeojsonTile(
         image_slide_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=image_slide_path.parents[1],
         instance=Instance.segmentation,
