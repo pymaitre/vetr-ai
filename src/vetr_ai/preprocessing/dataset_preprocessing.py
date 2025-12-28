@@ -35,6 +35,7 @@ def full_res_preprocess(
             patient_name,
             data_directory=params.data_directory,
             instance=params.instance,
+            file_format=params.file_format,
             output_size=params.output_size,
             tile_type=params.tile_type,
         )
@@ -60,6 +61,7 @@ def low_res_preprocess(
             patient_name,
             data_directory=params.data_directory,
             instance=params.instance,
+            file_format=params.file_format,
             output_size=params.output_size,
             tile_type=params.tile_type,
         )

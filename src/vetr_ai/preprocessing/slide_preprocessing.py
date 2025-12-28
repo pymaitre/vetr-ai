@@ -17,6 +17,7 @@ def process_one_tile_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
+    file_format: str,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
@@ -52,6 +53,7 @@ def process_full_resolution_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
+    file_format: str,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
@@ -98,6 +100,7 @@ def process_quarter_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
+    file_format: str,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:

@@ -20,6 +20,11 @@ class PreprocessingParameters:
     """Dataset directory, containing images and labels."""
     instance: Instance
     """Either detection or segmentation."""
+    file_format: str
+    """Format of image files.
+
+    Openslide-compatible formats (e.g.: ".tiff", ".svs") are supported.
+    """
     output_size: tuple[int, int] = (1280, 1280)
     """Size of the generated tiles (width, height)."""
     tile_type: Type[Tile] = Tile

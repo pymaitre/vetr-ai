@@ -53,6 +53,7 @@ class YoloDataHandler(BaseDataHandler):
                 dataset=self.train_df,
                 data_directory=self.input_data_directory,
                 instance=self.instance,
+                file_format=self.file_format,
                 output_size=self.output_size,
                 tile_type=self.tile_type,
             )
@@ -65,6 +66,7 @@ class YoloDataHandler(BaseDataHandler):
                 dataset=self.val_df,
                 data_directory=self.input_data_directory,
                 instance=self.instance,
+                file_format=self.file_format,
                 output_size=self.output_size,
                 tile_type=self.tile_type,
             )
