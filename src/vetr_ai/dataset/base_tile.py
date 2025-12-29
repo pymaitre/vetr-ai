@@ -53,9 +53,12 @@ class Tile(ABC):
         """Tile identifier. Useful when saving multiple tiles from the same slide."""
         self.base_dir: Path = base_dir
         """Dataset directory containing all slides."""
-        self._image_slide: OpenSlide = open_slide(
-            self.base_dir / "train_images" / f"{self.name}.tiff"
-        )
+        self._image_path: Path = self.base_dir / "train_images" / f"{self.name}.tiff"
+        """Path of the WSI slide.
+
+        Needed to re-read the slide when loading pickle objects.
+        """
+        self._image_slide: OpenSlide = open_slide(self._image_path)
         """Open WSI slide."""
         self._labels: list[str] = []
         """List of labels of the tile."""
@@ -95,3 +98,14 @@ class Tile(ABC):
     def has_segmentations(self) -> bool:
         """Return `True` if the tile contains at least one segmentation."""
         return len(self.segmentations) > 0
+
+    def __getstate__(self) -> dict:
+        """Drop openslide objects before dumping to pickle."""
+        state = self.__dict__.copy()
+        del state["_image_slide"]
+        return state
+
+    def __setstate__(self, state):
+        """Read OpenSlide objects after loading from pickle."""
+        self.__dict__.update(state)
+        self._image_slide = open_slide(self._image_path)

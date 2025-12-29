@@ -33,9 +33,8 @@ class TiffTile(Tile):
         super().__init__(
             name=name, tile_number=tile_number, base_dir=base_dir, instance=instance, region=region
         )
-        self._mask_slide: OpenSlide = open_slide(
-            self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
-        )
+        self._mask_path: Path = self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
+        self._mask_slide: OpenSlide = open_slide(self._mask_path)
         """Slide corresponding to the label mask."""
 
     @property
@@ -62,3 +61,14 @@ class TiffTile(Tile):
                 out_size=self.region.out_size,
             )
             self.segmentations.append(connected_segmentation)
+
+    def __getstate__(self):
+        """Drop openslide objects before dumping to pickle."""
+        state = super().__getstate__()
+        del state["_mask_slide"]
+        return state
+
+    def __setstate__(self, state):
+        """Read OpenSlide objects after loading from pickle."""
+        super().__setstate__(state=state)
+        self._mask_slide = open_slide(self._mask_path)
