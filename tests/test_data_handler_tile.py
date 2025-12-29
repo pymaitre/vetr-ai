@@ -1,5 +1,6 @@
 """Test module for the panda and geojson tiles."""
 
+import pickle
 import shutil
 from pathlib import Path
 from typing import Type
@@ -26,6 +27,12 @@ def image_path() -> Path:
 def hole_image_path() -> Path:
     """Path of the image with hole used by this test module."""
     return Path(__file__).parent / "panda" / "train_images" / "0005a.tiff"
+
+
+@pytest.fixture
+def pyramidal_pickle_image_path() -> Path:
+    """Path of the image with hole used by this test module."""
+    return Path(__file__).parent / "panda" / "train_images" / "0006a.tiff"
 
 
 @pytest.mark.parametrize("tile_type", [GeojsonTile, TiffTile])
@@ -164,3 +171,23 @@ def test_different_segmentation_types(hole_image_path: Path, tmp_path: Path):
     )
     tile.read_data()
     YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
+
+
+@pytest.mark.parametrize("tile_type", [GeojsonTile, TiffTile])
+@pytest.mark.parametrize("read_data", [True, False])
+def test_pickle_dump_load(
+    tile_type: Type[Tile], read_data: bool, pyramidal_pickle_image_path: Path
+):
+    """Check if tiles can be dumped/loaded to/from pickle."""
+    tile = tile_type(
+        name=pyramidal_pickle_image_path.stem,
+        tile_number=0,
+        base_dir=pyramidal_pickle_image_path.parents[1],
+        instance=Instance.segmentation,
+        region=Region(origin=(0, 0)),
+    )
+    if read_data:
+        tile.read_data()
+    binary_tile = pickle.dumps(tile)
+    read_tile = pickle.loads(binary_tile)
+    assert isinstance(read_tile, tile_type)
