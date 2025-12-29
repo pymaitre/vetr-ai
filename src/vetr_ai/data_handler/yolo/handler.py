@@ -27,6 +27,40 @@ def _read_and_save_tile(patient_tile: Tile, data_handler: BaseDataHandler, outpu
 class YoloDataHandler(BaseDataHandler):
     """Handler to export data from different datasets to YOLO training format."""
 
+    def _create_dataset_subset(
+        self,
+        preprocessor: Callable[
+            [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
+        ],
+        subset_df: pd.DataFrame,
+        subset_name: str,
+    ):
+        """Process images and labels for each subset (train/validation)."""
+        subset_dir = self._create_directory(self.output_path, f"{subset_name}_images")
+        subset_tiles = preprocessor(
+            subset_df,
+            self.input_data_directory,
+            self.instance,
+            self.output_size,
+            self.tile_type,
+        )
+        if self.num_workers == 1:
+            for pat in subset_tiles:
+                _read_and_save_tile(
+                    patient_tile=pat, data_handler=self, output_directory=subset_dir
+                )
+        else:
+            with ThreadPool(self.num_workers) as thread_pool:
+                for _ in thread_pool.imap_unordered(
+                    partial(
+                        _read_and_save_tile,
+                        data_handler=self,
+                        output_directory=subset_dir,
+                    ),
+                    subset_tiles,
+                ):
+                    pass
+
     def create_dataset(
         self,
         preprocessor: Callable[
@@ -53,46 +87,12 @@ class YoloDataHandler(BaseDataHandler):
                         <slideid>_<tileid>.txt
 
         """
-        train_dir = self._create_directory(self.output_path, "train_images")
-        val_dir = self._create_directory(self.output_path, "val_images")
-        train_tiles = preprocessor(
-            self.train_df,
-            self.input_data_directory,
-            self.instance,
-            self.output_size,
-            self.tile_type,
+        self._create_dataset_subset(
+            preprocessor=preprocessor, subset_df=self.train_df, subset_name="train"
         )
-        if self.num_workers == 1:
-            for pat in train_tiles:
-                _read_and_save_tile(patient_tile=pat, data_handler=self, output_directory=train_dir)
-        else:
-            with ThreadPool(self.num_workers) as thread_pool:
-                for _ in thread_pool.imap_unordered(
-                    partial(
-                        _read_and_save_tile,
-                        data_handler=self,
-                        output_directory=train_dir,
-                    ),
-                    train_tiles,
-                ):
-                    pass
-        val_tiles = preprocessor(
-            self.val_df, self.input_data_directory, self.instance, self.output_size, self.tile_type
+        self._create_dataset_subset(
+            preprocessor=preprocessor, subset_df=self.val_df, subset_name="val"
         )
-        if self.num_workers == 1:
-            for pat in val_tiles:
-                _read_and_save_tile(patient_tile=pat, data_handler=self, output_directory=val_dir)
-        else:
-            with ThreadPool(self.num_workers) as thread_pool:
-                for _ in thread_pool.imap_unordered(
-                    partial(
-                        _read_and_save_tile,
-                        data_handler=self,
-                        output_directory=val_dir,
-                    ),
-                    val_tiles,
-                ):
-                    pass
 
     @staticmethod
     def _create_directory(output_path: Path, dir_name: str, preview: bool = False) -> Path:
