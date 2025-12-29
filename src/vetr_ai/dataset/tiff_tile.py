@@ -46,11 +46,6 @@ class TiffTile(Tile):
     def read_data(self):
         threshold = 1
         class_label = 0
-        self._image_array = get_array_from_slide_region(
-            self._image_slide,
-            (*self.region.origin, *self.region.size),
-            out_size=self.region.out_size,
-        )
         mask_array = get_mask_array_from_slide_region(
             self._mask_slide,
             (*self.region.origin, *self.region.size),
@@ -61,4 +56,9 @@ class TiffTile(Tile):
             thresholded_mask, class_id=class_label
         )
         if not connected_segmentation.is_empty:
+            self._image_array = get_array_from_slide_region(
+                self._image_slide,
+                (*self.region.origin, *self.region.size),
+                out_size=self.region.out_size,
+            )
             self.segmentations.append(connected_segmentation)
