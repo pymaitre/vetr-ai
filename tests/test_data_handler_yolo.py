@@ -23,13 +23,17 @@ def panda_dataset_path() -> Path:
         Instance.segmentation,
     ],
 )
-def test_base_handler_split(panda_dataset_path: Path, instance: Instance, tmp_path: Path):
+@pytest.mark.parametrize("num_workers", [1, 2])
+def test_base_handler_split(
+    num_workers: int, panda_dataset_path: Path, instance: Instance, tmp_path: Path
+):
     train_size = 0.8
     handler = YoloDataHandler(
         input_data_directory=panda_dataset_path,
         output_path=tmp_path,
         instance=instance,
         limit=1,
+        num_workers=num_workers,
         train_filename="valid_train.csv",
         tile_type=TiffTile,
         output_size=(5, 5),

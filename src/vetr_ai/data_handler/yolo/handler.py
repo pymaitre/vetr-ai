@@ -1,5 +1,7 @@
 """Class for data handling with Yolo models."""
 
+from functools import partial
+from multiprocessing.pool import ThreadPool
 from pathlib import Path
 from typing import Callable, Generator, Type
 
@@ -14,6 +16,12 @@ from .utils import (
     translate_segmentation,
     yolo_label,
 )
+
+
+def _read_and_save_tile(patient_tile: Tile, data_handler: BaseDataHandler, output_directory: Path):
+    """Read tile data and save them to the dataset directory."""
+    patient_tile.read_data()
+    data_handler.save_tile(patient_tile, output_directory)
 
 
 class YoloDataHandler(BaseDataHandler):
@@ -54,15 +62,37 @@ class YoloDataHandler(BaseDataHandler):
             self.output_size,
             self.tile_type,
         )
-        for pat in train_tiles:
-            pat.read_data()
-            self.save_tile(pat, train_dir)
+        if self.num_workers == 1:
+            for pat in train_tiles:
+                _read_and_save_tile(patient_tile=pat, data_handler=self, output_directory=train_dir)
+        else:
+            with ThreadPool(self.num_workers) as thread_pool:
+                for _ in thread_pool.imap_unordered(
+                    partial(
+                        _read_and_save_tile,
+                        data_handler=self,
+                        output_directory=train_dir,
+                    ),
+                    train_tiles,
+                ):
+                    pass
         val_tiles = preprocessor(
             self.val_df, self.input_data_directory, self.instance, self.output_size, self.tile_type
         )
-        for pat in val_tiles:
-            pat.read_data()
-            self.save_tile(pat, val_dir)
+        if self.num_workers == 1:
+            for pat in val_tiles:
+                _read_and_save_tile(patient_tile=pat, data_handler=self, output_directory=val_dir)
+        else:
+            with ThreadPool(self.num_workers) as thread_pool:
+                for _ in thread_pool.imap_unordered(
+                    partial(
+                        _read_and_save_tile,
+                        data_handler=self,
+                        output_directory=val_dir,
+                    ),
+                    val_tiles,
+                ):
+                    pass
 
     @staticmethod
     def _create_directory(output_path: Path, dir_name: str, preview: bool = False) -> Path:
