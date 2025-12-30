@@ -41,25 +41,26 @@ class GeojsonTile(Tile):
         for _, row in df.iterrows():
             labeled_contour = row["geometry"]
             class_label = getattr(LabelClasses, row["name"]).value
+            region_boundary = shapely.Polygon(
+                [
+                    (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
+                    (
+                        self.region.origin[0] + self.region.size[0] - 0.5,
+                        self.region.origin[1] - 0.5,
+                    ),
+                    (
+                        self.region.origin[0] + self.region.size[0] - 0.5,
+                        self.region.origin[1] + self.region.size[1] - 0.5,
+                    ),
+                    (
+                        self.region.origin[0] - 0.5,
+                        self.region.origin[1] + self.region.size[1] - 0.5,
+                    ),
+                ]
+            )
             cont = shapely.intersection(
                 labeled_contour,
-                shapely.Polygon(
-                    [
-                        (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
-                        (
-                            self.region.origin[0] + self.region.size[0] - 0.5,
-                            self.region.origin[1] - 0.5,
-                        ),
-                        (
-                            self.region.origin[0] + self.region.size[0] - 0.5,
-                            self.region.origin[1] + self.region.size[1] - 0.5,
-                        ),
-                        (
-                            self.region.origin[0] - 0.5,
-                            self.region.origin[1] + self.region.size[1] - 0.5,
-                        ),
-                    ]
-                ),
+                region_boundary,
             )
             if shapely.is_empty(cont):
                 continue
