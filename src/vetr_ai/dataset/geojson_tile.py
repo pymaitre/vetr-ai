@@ -38,26 +38,26 @@ class GeojsonTile(Tile):
 
     def read_data(self):
         df = gpd.read_file(self.base_dir / "train_labels" / f"{self.name}.geojson")
+        region_boundary = shapely.Polygon(
+            [
+                (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
+                (
+                    self.region.origin[0] + self.region.size[0] - 0.5,
+                    self.region.origin[1] - 0.5,
+                ),
+                (
+                    self.region.origin[0] + self.region.size[0] - 0.5,
+                    self.region.origin[1] + self.region.size[1] - 0.5,
+                ),
+                (
+                    self.region.origin[0] - 0.5,
+                    self.region.origin[1] + self.region.size[1] - 0.5,
+                ),
+            ]
+        )
         for _, row in df.iterrows():
             labeled_contour = row["geometry"]
             class_label = getattr(LabelClasses, row["name"]).value
-            region_boundary = shapely.Polygon(
-                [
-                    (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
-                    (
-                        self.region.origin[0] + self.region.size[0] - 0.5,
-                        self.region.origin[1] - 0.5,
-                    ),
-                    (
-                        self.region.origin[0] + self.region.size[0] - 0.5,
-                        self.region.origin[1] + self.region.size[1] - 0.5,
-                    ),
-                    (
-                        self.region.origin[0] - 0.5,
-                        self.region.origin[1] + self.region.size[1] - 0.5,
-                    ),
-                ]
-            )
             cont = shapely.intersection(
                 labeled_contour,
                 region_boundary,
