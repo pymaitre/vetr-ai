@@ -67,6 +67,7 @@ def preprocess(conf: Optional[dict] = None):
         Path(conf["outDir"]),
         instance=instance,
         limit=conf.get("limit", 8000),
+        num_workers=conf.get("num_workers", 1),
         tile_type=tile_type,
     )
     handler.train_val_split()
