@@ -1,7 +1,7 @@
 """Class for data handling with Yolo models."""
 
 from functools import partial
-from multiprocessing.pool import ThreadPool
+from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import Callable, Generator, Type
 
@@ -50,7 +50,7 @@ class YoloDataHandler(BaseDataHandler):
                     patient_tile=pat, data_handler=self, output_directory=subset_dir
                 )
         else:
-            with ThreadPool(self.num_workers) as thread_pool:
+            with Pool(self.num_workers) as thread_pool:
                 for _ in thread_pool.imap_unordered(
                     partial(
                         _read_and_save_tile,
