@@ -45,7 +45,8 @@ def full_res_preprocess(
     Returns:
         Generator[Tile]: Iterator containing all tiles.
     """
-    for patient_name in dataset.index:
+    for patient_name in tqdm(dataset.index):
+        logger.debug(f"patient_name: {patient_name}")
         yield from process_full_resolution_slide(
             patient_name,
             data_directory=data_directory,
