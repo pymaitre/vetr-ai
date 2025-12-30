@@ -55,9 +55,10 @@ class GeojsonTile(Tile):
                 ),
             ]
         )
-        for _, row in df.iterrows():
-            labeled_contour = row["geometry"]
-            class_label = getattr(LabelClasses, row["name"]).value
+        name_idx = {name: i for i, name in enumerate(list(df), start=1)}
+        for row in df.itertuples():
+            labeled_contour = row[name_idx["geometry"]]
+            class_label = getattr(LabelClasses, row[name_idx["name"]]).value
             cont = shapely.intersection(
                 labeled_contour,
                 region_boundary,
