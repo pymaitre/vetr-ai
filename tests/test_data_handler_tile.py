@@ -50,8 +50,33 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
     tile.read_data()
     true_image = np.asarray(Image.open(image_path))[:5, :5]
     # assert tile.image.mode == "RGB"
-    # assert tile.image.size == tile_size
+    assert np.asarray(tile.image).shape[:-1] == tile_size
     assert np.all(true_image == np.asarray(tile.image))
+
+
+@pytest.mark.parametrize("tile_type", [GeojsonTile, TiffTile])
+def test_written_tile_image(image_path: Path, tile_type: Type[Tile], tmp_path: Path):
+    tile_size = (5, 5)
+    tile = tile_type(
+        name=image_path.stem,
+        tile_number=0,
+        base_dir=image_path.parents[1],
+        instance=Instance.segmentation,
+        region=Region(origin=(0, 0), size=tile_size),
+    )
+    tile.read_data()
+    (tmp_path / "images").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "labels").mkdir(parents=True, exist_ok=True)
+    YoloDataHandler(
+        input_data_directory=image_path.parents[1],
+        output_path=tmp_path,
+        instance=Instance.segmentation,
+    ).save_tile(tile, tmp_path)
+    true_image = np.asarray(Image.open(image_path))[:5, :5]
+    written_image = Image.open(tmp_path / "images" / f"{tile.name}_{tile.tile_number}.png")
+    assert written_image.mode == "RGB"
+    assert written_image.size == tile_size
+    assert np.all(true_image == np.asarray(written_image))
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])

@@ -111,9 +111,9 @@ class Tile(ABC):
         return self.image_slide.level_dimensions[0]
 
     @property
-    @abstractmethod
     def image(self) -> Image.Image:
         """Obtain ``PIL.image`` from the image array."""
+        return Image.fromarray(self._image_array)
 
     @property
     def segmentations(self) -> list[Segmentation]:

@@ -7,7 +7,6 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
-from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
 from vetr_ai.contours import Segmentation
@@ -68,11 +67,6 @@ class GeojsonTile(Tile):
             **kwargs,
         )
         self._annotations_df = annotations_df
-
-    @property
-    def image(self) -> Image.Image:
-        """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array)
 
     @property
     def annotations_df(self) -> gpd.GeoDataFrame:

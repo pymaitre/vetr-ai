@@ -11,7 +11,6 @@ from typing import Union
 
 import numpy as np
 from openslide import OpenSlide, open_slide
-from PIL import Image
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_connected_segmentation_from_mask
@@ -55,11 +54,6 @@ class TiffTile(Tile):
         self._mask_path: Path = self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
         self._mask_slide: OpenSlide = open_slide(self._mask_path)
         """Slide corresponding to the label mask."""
-
-    @property
-    def image(self) -> Image.Image:
-        """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array)
 
     def read_data(self):
         threshold = 1
