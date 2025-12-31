@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Union
 
+import numpy as np
 from openslide import OpenSlide, open_slide
-from PIL import Image
 
 from vetr_ai.contours import Segmentation
 from vetr_ai.utils import Instance
@@ -111,9 +111,9 @@ class Tile(ABC):
         return self.image_slide.level_dimensions[0]
 
     @property
-    def image(self) -> Image.Image:
-        """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array)
+    def image(self) -> np.ndarray:
+        """Obtain an image abstraction from the image array."""
+        return self._image_array
 
     @property
     def segmentations(self) -> list[Segmentation]:

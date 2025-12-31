@@ -5,6 +5,7 @@ from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import Callable, Generator, Type
 
+import cv2
 import pandas as pd
 
 from vetr_ai.data_handler import BaseDataHandler
@@ -155,7 +156,10 @@ class YoloDataHandler(BaseDataHandler):
         """
         if not tile.has_segmentations:
             return
-        tile.image.save(dataset_directory / "images" / f"{tile.name}_{tile.tile_number}.png")
+        cv2.imwrite(
+            dataset_directory / "images" / f"{tile.name}_{tile.tile_number}.png",
+            cv2.cvtColor(tile.image, cv2.COLOR_RGB2BGR),
+        )
         (dataset_directory / "labels" / f"{tile.name}_{tile.tile_number}.txt").write_text(
             self.generate_label(tile, self.instance)
         )
