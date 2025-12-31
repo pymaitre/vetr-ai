@@ -5,6 +5,7 @@ from typing import Union
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import shapely
 from PIL import Image
 
@@ -14,6 +15,23 @@ from vetr_ai.utils import Instance
 
 from .base_tile import Region, Tile
 from .classes import LabelClasses
+
+
+def _segmentation_outside_bounds(segmentation_bounds, bounds):
+    """Each bound is in the form ``(minx, miny, maxx, maxy)``."""
+    left_outside = segmentation_bounds[0] > bounds[2]
+    if left_outside:
+        return True
+    right_outside = segmentation_bounds[2] < bounds[0]
+    if right_outside:
+        return True
+    top_outside = segmentation_bounds[1] > bounds[3]
+    if top_outside:
+        return True
+    bottom_outside = segmentation_bounds[3] < bounds[1]
+    if bottom_outside:
+        return True
+    return False
 
 
 class GeojsonTile(Tile):
@@ -63,6 +81,9 @@ class GeojsonTile(Tile):
             self._annotations_df = gpd.read_file(
                 self.base_dir / "train_labels" / f"{self.name}.geojson"
             )
+            self._annotations_df = gpd.GeoDataFrame(
+                pd.concat([self._annotations_df, self._annotations_df["geometry"].bounds], axis=1)
+            )
         return self._annotations_df
 
     def read_data(self):
@@ -84,10 +105,16 @@ class GeojsonTile(Tile):
                 ),
             ]
         )
+        region_bounds = region_boundary.bounds
         name_idx = {name: i for i, name in enumerate(list(df), start=1)}
         for row in df.itertuples():
             labeled_contour = row[name_idx["geometry"]]
             class_label = getattr(LabelClasses, row[name_idx["name"]]).value
+            if _segmentation_outside_bounds(
+                segmentation_bounds=row[name_idx["minx"] : name_idx["maxy"] + 1],
+                bounds=region_bounds,
+            ):
+                continue
             cont = shapely.intersection(
                 labeled_contour,
                 region_boundary,
