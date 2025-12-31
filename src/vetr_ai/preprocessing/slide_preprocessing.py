@@ -79,6 +79,7 @@ def process_full_resolution_slide(
         region=Region(),
     )
     image_size = full_tile.image_size
+    annotations_df = full_tile.annotations_df
     for tile_number, (x, y) in enumerate(
         itertools.product(
             range(0, full_tile.image_size[0] - output_size[0] + 1, output_size[0]),
@@ -93,6 +94,7 @@ def process_full_resolution_slide(
             instance=instance,
             region=region,
             image_size=image_size,
+            annotations_df=annotations_df,
         )
 
 

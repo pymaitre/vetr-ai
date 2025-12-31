@@ -43,6 +43,7 @@ class Tile(ABC):
         instance: Instance,
         region: Region,
         image_size: tuple[int, int] | None = None,
+        **kwargs,
     ):
         """Create the tile.
 
@@ -91,6 +92,11 @@ class Tile(ABC):
     @abstractmethod
     def read_data(self):
         """Read image and label."""
+
+    @property
+    def annotations_df(self) -> None:
+        """Only used by .geojson formats."""
+        return None
 
     @property
     def image_slide(self) -> OpenSlide:

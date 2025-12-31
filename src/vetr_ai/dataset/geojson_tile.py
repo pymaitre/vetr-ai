@@ -27,6 +27,8 @@ class GeojsonTile(Tile):
         instance: Instance,
         region: Region,
         image_size: tuple[int, int] | None = None,
+        annotations_df: gpd.GeoDataFrame | None = None,
+        **kwargs,
     ):
         """Create the tile.
 
@@ -45,15 +47,26 @@ class GeojsonTile(Tile):
             instance=instance,
             region=region,
             image_size=image_size,
+            **kwargs,
         )
+        self._annotations_df = annotations_df
 
     @property
     def image(self) -> Image.Image:
         """Obtain ``PIL.image`` from the image array."""
         return Image.fromarray(self._image_array)
 
+    @property
+    def annotations_df(self) -> gpd.GeoDataFrame:
+        """GeoDataFrame representing segmentations stored in the .geojson file."""
+        if self._annotations_df is None:
+            self._annotations_df = gpd.read_file(
+                self.base_dir / "train_labels" / f"{self.name}.geojson"
+            )
+        return self._annotations_df
+
     def read_data(self):
-        df = gpd.read_file(self.base_dir / "train_labels" / f"{self.name}.geojson")
+        df = self.annotations_df
         region_boundary = shapely.Polygon(
             [
                 (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),

@@ -30,6 +30,7 @@ class TiffTile(Tile):
         instance: Instance,
         region: Region,
         image_size: tuple[int, int] | None = None,
+        **kwargs,
     ):
         """Create the tile.
 
@@ -48,6 +49,7 @@ class TiffTile(Tile):
             instance=instance,
             region=region,
             image_size=image_size,
+            **kwargs,
         )
         self._mask_path: Path = self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
         self._mask_slide: OpenSlide = open_slide(self._mask_path)
