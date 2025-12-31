@@ -86,7 +86,7 @@ def process_full_resolution_slide(
             range(0, full_tile.image_size[1] - output_size[1] + 1, output_size[1]),
         ),
     ):
-        region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
+        region = Region(out_size=output_size, origin=(x, y), size=output_size)
         yield tile_type(
             name=patient_name,
             tile_number=tile_number,
