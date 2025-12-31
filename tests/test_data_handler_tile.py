@@ -49,7 +49,6 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
     )
     tile.read_data()
     true_image = np.asarray(Image.open(image_path))[:5, :5]
-    # assert tile.image.mode == "RGB"
     assert np.asarray(tile.image).shape[:-1] == tile_size
     assert np.all(true_image == np.asarray(tile.image))
 
