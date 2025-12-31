@@ -103,7 +103,6 @@ class GeojsonTile(Tile):
         name_idx = {name: i for i, name in enumerate(list(df), start=1)}
         for row in df.itertuples():
             labeled_contour = row[name_idx["geometry"]]
-            class_label = getattr(LabelClasses, row[name_idx["name"]]).value
             if _segmentation_outside_bounds(
                 segmentation_bounds=row[name_idx["minx"] : name_idx["maxy"] + 1],
                 bounds=region_bounds,
@@ -115,6 +114,7 @@ class GeojsonTile(Tile):
             )
             if shapely.is_empty(cont):
                 continue
+            class_label = getattr(LabelClasses, row[name_idx["name"]]).value
             polygons: list[shapely.Polygon] = []
             if isinstance(cont, shapely.GeometryCollection):
                 cont = shapely.MultiPolygon(
