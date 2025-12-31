@@ -5,9 +5,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from vetr_ai.data_handler import Instance, YoloDataHandler
+from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import TiffTile
 from vetr_ai.preprocessing import full_res_preprocess
+from vetr_ai.utils import Instance
 
 
 @pytest.fixture

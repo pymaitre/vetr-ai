@@ -9,7 +9,7 @@ from openslide import OpenSlide, open_slide
 from PIL import Image
 
 from vetr_ai.contours import Segmentation
-from vetr_ai.data_handler.utils import Instance
+from vetr_ai.utils import Instance
 
 
 @dataclass

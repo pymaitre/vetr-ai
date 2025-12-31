@@ -10,9 +10,9 @@ from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
 from vetr_ai.contours import Segmentation
-from vetr_ai.data_handler.utils import Instance
-from vetr_ai.dataset import Region, Tile
+from vetr_ai.utils import Instance
 
+from .base_tile import Region, Tile
 from .classes import LabelClasses
 
 

@@ -9,10 +9,12 @@ import geopandas as gpd
 import numpy as np
 import pytest
 import shapely
+from PIL import Image
 
 from vetr_ai.contours import Segmentation
-from vetr_ai.data_handler import Instance, YoloDataHandler
+from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import GeojsonTile, Region, TiffTile, Tile
+from vetr_ai.utils import Instance
 
 from .image_generator import draw_segmentation_around_square
 
@@ -46,8 +48,10 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
         region=Region(origin=(0, 0), size=tile_size),
     )
     tile.read_data()
-    assert tile.image.mode == "RGB"
-    assert tile.image.size == tile_size
+    true_image = np.asarray(Image.open(image_path))[:5, :5]
+    # assert tile.image.mode == "RGB"
+    # assert tile.image.size == tile_size
+    assert np.all(true_image == np.asarray(tile.image))
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])

@@ -7,8 +7,9 @@ from typing import Callable, Generator, Type
 
 import pandas as pd
 
-from vetr_ai.data_handler import BaseDataHandler, Instance
+from vetr_ai.data_handler import BaseDataHandler
 from vetr_ai.dataset import Tile
+from vetr_ai.utils import Instance
 
 from .utils import (
     get_bounding_box_from_contour,

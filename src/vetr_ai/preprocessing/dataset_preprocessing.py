@@ -7,8 +7,8 @@ from typing import Any, Callable, Generator, Type
 import pandas as pd
 from tqdm import tqdm
 
-from vetr_ai.data_handler import Instance
 from vetr_ai.dataset import Tile
+from vetr_ai.utils import Instance
 
 from .slide_preprocessing import (
     process_full_resolution_slide,
