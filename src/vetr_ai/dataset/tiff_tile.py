@@ -56,7 +56,7 @@ class TiffTile(Tile):
         )
         if not connected_segmentation.is_empty:
             self._image_array = get_array_from_slide_region(
-                self._image_slide,
+                self.image_slide,
                 (*self.region.origin, *self.region.size),
                 out_size=self.region.out_size,
             )

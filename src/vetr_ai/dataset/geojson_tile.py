@@ -85,7 +85,7 @@ class GeojsonTile(Tile):
                 self._segmentations.append(segmentation)
         if self.has_segmentations:
             self._image_array = get_array_from_slide_region(
-                self._image_slide,
+                self.image_slide,
                 (*self.region.origin, *self.region.size),
                 out_size=self.region.out_size,
             )

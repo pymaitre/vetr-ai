@@ -58,8 +58,8 @@ class Tile(ABC):
 
         Needed to re-read the slide when loading pickle objects.
         """
-        self._image_slide: OpenSlide = open_slide(self._image_path)
-        """Open WSI slide."""
+        self._image_slide: OpenSlide | None = None
+        """WSI slide to be opened."""
         self._labels: list[str] = []
         """List of labels of the tile."""
         self.instance: Instance = instance
@@ -80,9 +80,16 @@ class Tile(ABC):
         """Read image and label."""
 
     @property
+    def image_slide(self) -> OpenSlide:
+        """WSI slide of the biopsy."""
+        if self._image_slide is None:
+            self._image_slide = open_slide(self._image_path)
+        return self._image_slide
+
+    @property
     def image_size(self) -> tuple[int, int]:
         """Size of the WSI (width x height)."""
-        return self._image_slide.level_dimensions[0]
+        return self.image_slide.level_dimensions[0]
 
     @property
     @abstractmethod
@@ -102,10 +109,9 @@ class Tile(ABC):
     def __getstate__(self) -> dict:
         """Drop openslide objects before dumping to pickle."""
         state = self.__dict__.copy()
-        del state["_image_slide"]
+        state["_image_slide"] = None
         return state
 
     def __setstate__(self, state):
         """Read OpenSlide objects after loading from pickle."""
         self.__dict__.update(state)
-        self._image_slide = open_slide(self._image_path)
