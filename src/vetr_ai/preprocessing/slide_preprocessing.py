@@ -78,6 +78,7 @@ def process_full_resolution_slide(
         instance=instance,
         region=Region(),
     )
+    image_size = full_tile.image_size
     for tile_number, (x, y) in enumerate(
         itertools.product(
             range(0, full_tile.image_size[0] - output_size[0] + 1, output_size[0]),
@@ -91,6 +92,7 @@ def process_full_resolution_slide(
             base_dir=data_directory,
             instance=instance,
             region=region,
+            image_size=image_size,
         )
 
 

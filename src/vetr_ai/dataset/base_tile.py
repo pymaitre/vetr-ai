@@ -42,7 +42,18 @@ class Tile(ABC):
         base_dir: Path,
         instance: Instance,
         region: Region,
+        image_size: tuple[int, int] | None = None,
     ):
+        """Create the tile.
+
+        :param image_size: Override the size of the image.
+            It should only be used when dealing with very large slides,
+            since claaing ``open_slide`` for empty regions is very slow
+            and useless (the tile would be dropped anyway).
+            For other cases, leave it to ``None`` and let ``openslide``
+            compute the correct image size.
+        :type image_size: tuple[int, int] | None
+        """
         self.name: str = name
         """
         Tile name used when saving the tile.
@@ -69,8 +80,10 @@ class Tile(ABC):
         Used when saving image and label to comply with required dataset structures."""
         self.region: Region = region
         """Region of the WSI to be considered."""
+        if image_size is None:
+            image_size = self.image_size
         if self.region.size is None:
-            self.region.size = tuple(x - y for x, y in zip(self.image_size, self.region.origin))
+            self.region.size = tuple(x - y for x, y in zip(image_size, self.region.origin))
 
         self._segmentations: list[Segmentation] = []
         """Segmentations of objects in the tile."""
