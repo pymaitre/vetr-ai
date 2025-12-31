@@ -12,6 +12,14 @@ vetr\_ai.utils.featureExtractor
    :show-inheritance:
    :undoc-members:
 
+vetr\_ai.utils.instance
+-----------------------
+
+.. automodule:: vetr_ai.utils.instance
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 vetr\_ai.utils.preprocessing
 ----------------------------
 
