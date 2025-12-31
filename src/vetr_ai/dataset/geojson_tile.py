@@ -7,6 +7,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
+from shapely.affinity import translate
 
 from vetr_ai import get_array_from_slide_region
 from vetr_ai.contours import Segmentation
@@ -82,22 +83,21 @@ class GeojsonTile(Tile):
 
     def read_data(self):
         df = self.annotations_df
-        region_boundary = shapely.Polygon(
-            [
-                (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
-                (
-                    self.region.origin[0] + self.region.size[0] - 0.5,
-                    self.region.origin[1] - 0.5,
-                ),
-                (
-                    self.region.origin[0] + self.region.size[0] - 0.5,
-                    self.region.origin[1] + self.region.size[1] - 0.5,
-                ),
-                (
-                    self.region.origin[0] - 0.5,
-                    self.region.origin[1] + self.region.size[1] - 0.5,
-                ),
-            ]
+        region_minx, region_miny = self.region.origin
+        region_maxx, region_maxy = tuple(
+            o + s for o, s in zip(self.region.origin, self.region.size)
+        )
+        region_boundary = translate(
+            shapely.Polygon(
+                [
+                    (region_minx, region_miny),
+                    (region_maxx, region_miny),
+                    (region_maxx, region_maxy),
+                    (region_minx, region_maxy),
+                ]
+            ),
+            xoff=-0.5,
+            yoff=-0.5,
         )
         region_bounds = region_boundary.bounds
         name_idx = {name: i for i, name in enumerate(list(df), start=1)}
