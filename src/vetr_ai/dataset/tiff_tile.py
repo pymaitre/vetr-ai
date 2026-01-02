@@ -81,6 +81,8 @@ class TiffTile(Tile):
             out_size=self.region.out_size,
         )
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
+        if not thresholded_mask.any():
+            return
         connected_segmentation = get_connected_segmentation_from_mask(
             thresholded_mask, class_id=class_label
         )
