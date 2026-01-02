@@ -32,6 +32,7 @@ class TiffTile(Tile):
         *,
         image_size: tuple[int, int] | None = None,
         image_slide: OpenSlide | None = None,
+        mask_slide: OpenSlide | None = None,
         **kwargs,
     ):
         """Create the tile.
@@ -46,6 +47,9 @@ class TiffTile(Tile):
         :param image_slide: Override the image slide.
             It significantly reduces I/O overhead.
         :type image_slide: OpenSlide | None
+        :param mask_slide: Override the mask slide.
+            It significantly reduces I/O overhead.
+        :type mask_slide: OpenSlide | None
         """
         super().__init__(
             name=name,
@@ -58,14 +62,21 @@ class TiffTile(Tile):
             **kwargs,
         )
         self._mask_path: Path = self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
-        self._mask_slide: OpenSlide = open_slide(self._mask_path)
+        self._mask_slide: OpenSlide | None = mask_slide
         """Slide corresponding to the label mask."""
+
+    @property
+    def mask_slide(self) -> OpenSlide:
+        """Slide corresponding to the label mask."""
+        if self._mask_slide is None:
+            self._mask_slide = open_slide(self._mask_path)
+        return self._mask_slide
 
     def read_data(self):
         threshold = 1
         class_label = 0
         mask_array = get_mask_array_from_slide_region(
-            self._mask_slide,
+            self.mask_slide,
             (*self.region.origin, *self.region.size),
             out_size=self.region.out_size,
         )
@@ -84,10 +95,9 @@ class TiffTile(Tile):
     def __getstate__(self):
         """Drop openslide objects before dumping to pickle."""
         state = super().__getstate__()
-        del state["_mask_slide"]
+        state["_mask_slide"] = None
         return state
 
     def __setstate__(self, state):
         """Read OpenSlide objects after loading from pickle."""
         super().__setstate__(state=state)
-        self._mask_slide = open_slide(self._mask_path)

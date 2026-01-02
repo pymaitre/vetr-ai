@@ -111,6 +111,11 @@ class Tile(ABC):
         return self._image_slide
 
     @property
+    def mask_slide(self) -> None:
+        """Only used by .tiff formats."""
+        return None
+
+    @property
     def image_size(self) -> tuple[int, int]:
         """Size of the WSI (width x height)."""
         return self.image_slide.level_dimensions[0]
