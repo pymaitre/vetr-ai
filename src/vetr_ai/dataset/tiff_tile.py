@@ -29,6 +29,7 @@ class TiffTile(Tile):
         base_dir: Path,
         instance: Instance,
         region: Region,
+        *,
         image_size: tuple[int, int] | None = None,
         **kwargs,
     ):

@@ -44,6 +44,7 @@ class GeojsonTile(Tile):
         base_dir: Path,
         instance: Instance,
         region: Region,
+        *,
         image_size: tuple[int, int] | None = None,
         annotations_df: gpd.GeoDataFrame | None = None,
         **kwargs,
