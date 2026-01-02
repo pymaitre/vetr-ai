@@ -31,6 +31,7 @@ class TiffTile(Tile):
         region: Region,
         *,
         image_size: tuple[int, int] | None = None,
+        image_slide: OpenSlide | None = None,
         **kwargs,
     ):
         """Create the tile.
@@ -42,6 +43,9 @@ class TiffTile(Tile):
             For other cases, leave it to ``None`` and let ``openslide``
             compute the correct image size.
         :type image_size: tuple[int, int] | None
+        :param image_slide: Override the image slide.
+            It significantly reduces I/O overhead.
+        :type image_slide: OpenSlide | None
         """
         super().__init__(
             name=name,
@@ -50,6 +54,7 @@ class TiffTile(Tile):
             instance=instance,
             region=region,
             image_size=image_size,
+            image_slide=image_slide,
             **kwargs,
         )
         self._mask_path: Path = self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"

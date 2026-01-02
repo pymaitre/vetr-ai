@@ -44,6 +44,7 @@ class Tile(ABC):
         region: Region,
         *,
         image_size: tuple[int, int] | None = None,
+        image_slide: OpenSlide | None = None,
         **kwargs,
     ):
         """Create the tile.
@@ -55,6 +56,9 @@ class Tile(ABC):
             For other cases, leave it to ``None`` and let ``openslide``
             compute the correct image size.
         :type image_size: tuple[int, int] | None
+        :param image_slide: Override the image slide.
+            It significantly reduces I/O overhead.
+        :type image_slide: OpenSlide | None
         """
         self.name: str = name
         """
@@ -71,7 +75,7 @@ class Tile(ABC):
 
         Needed to re-read the slide when loading pickle objects.
         """
-        self._image_slide: OpenSlide | None = None
+        self._image_slide: OpenSlide | None = image_slide
         """WSI slide to be opened."""
         self._labels: list[str] = []
         """List of labels of the tile."""

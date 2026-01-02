@@ -7,6 +7,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
+from openslide import OpenSlide
 from shapely.affinity import translate
 
 from vetr_ai import get_array_from_slide_region
@@ -46,6 +47,7 @@ class GeojsonTile(Tile):
         region: Region,
         *,
         image_size: tuple[int, int] | None = None,
+        image_slide: OpenSlide | None = None,
         annotations_df: gpd.GeoDataFrame | None = None,
         **kwargs,
     ):
@@ -58,6 +60,9 @@ class GeojsonTile(Tile):
             For other cases, leave it to ``None`` and let ``openslide``
             compute the correct image size.
         :type image_size: tuple[int, int] | None
+        :param image_slide: Override the image slide.
+            It significantly reduces I/O overhead.
+        :type image_slide: OpenSlide | None
         """
         super().__init__(
             name=name,
@@ -66,6 +71,7 @@ class GeojsonTile(Tile):
             instance=instance,
             region=region,
             image_size=image_size,
+            image_slide=image_slide,
             **kwargs,
         )
         self._annotations_df = annotations_df
