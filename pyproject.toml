@@ -21,7 +21,8 @@ dependencies = [
   'tifffile>=2025.10.4; python_version >= "3.11"',
   "tqdm>=4.67.1",
   "ultralytics>=8.3.208",
-  "imagecodecs>=2025.3.30"
+  "imagecodecs>=2025.3.30",
+  "huggingface-hub>=1.2.3",
 ]
 
 [dependency-groups]
