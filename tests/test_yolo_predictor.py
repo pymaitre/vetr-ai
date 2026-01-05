@@ -9,7 +9,6 @@ from ultralytics import YOLO
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import YoloPredictor, functions
-
 from .utils import TEST_IMAGES_DIR, read_test_slide
 
 
@@ -213,7 +212,7 @@ def test_multilevel_prediction(level, image_number, tmp_path):
 )
 
 def test_huggingfacemodel(hf_path):
-    local_path = YoloPredictor.resolve_model_path(hf_path)
+    local_path = functions.resolve_model_path(hf_path)
     try:
         from ultralytics import YOLO
     except ImportError:

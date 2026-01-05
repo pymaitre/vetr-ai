@@ -9,7 +9,6 @@ import warnings
 from enum import Enum
 from pathlib import Path
 from typing import Any, Generator, Union
-from huggingface_hub import hf_hub_download
 import geopandas as gpd
 import numpy as np
 import shapely
@@ -20,7 +19,7 @@ from ultralytics import YOLO
 
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.utils import get_array_from_slide_region
-
+from vetr_ai.prediction import functions
 
 class Axis(Enum):
     """Axis of the tile.
@@ -108,24 +107,6 @@ class YoloPredictor:
         ):
             raise ValueError("tile_tuple must be either an int or a tuple[int, int].")
         return tile_tuple
-
-    def resolve_model_path(model_path: str | Path) -> Path:
-        model_path = str(model_path)
-        if model_path.startswith("hf:"):
-            spec = model_path[3:]
-            repo_and_rev, filename = spec.split("#", 1)
-            if "@" in repo_and_rev:
-                repo_id, revision = repo_and_rev.split("@", 1)
-            else:
-                repo_id, revision = repo_and_rev, None
-            return Path(
-                hf_hub_download(
-                    repo_id=repo_id,
-                    filename=filename,
-                    revision=revision,
-                )
-            )
-        return Path(model_path)
     
     def _iterate_tile(self, axis: Axis) -> Generator[tuple[int, int], None, None]:
         """Iterate over a given axis to generate all tiles.
@@ -177,7 +158,7 @@ class YoloPredictor:
         if tile_stride is None:
             tile_stride = tile_size
         tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
-        model_path = YoloPredictor.resolve_model_path(conf["model_settings"]["model_path"])
+        model_path = functions.resolve_model_path(conf["model_settings"]["model_path"])
         return cls(
             model=YOLO(model_path),
             tile_size=tile_size,
