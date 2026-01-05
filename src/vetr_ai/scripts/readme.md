@@ -80,6 +80,8 @@ The config yaml file is located in `conf/conf_inference.yml`, you need to set th
 | model_settings.level       |  Resolution level used for inference. The highest resolution level is level 0. | >=0 |
 | output_file_path               |  Where to save .geojson segmentation mask                          | string |
 
+Models can also be downloaded from Hugging Face by passing a huggingface_hub reference using the format:
+` "hf:<username>/<repo_name>#<path/to/model.pt>" `
 ## `evaluate_model.py`
 Evaluates segmentation performance against ground truth (currently `.tiff` and `.geojson` masks supported), computing metrics such as **IoU** and **Dice** and summarizing results.
 To run it:
