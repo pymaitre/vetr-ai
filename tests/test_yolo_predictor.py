@@ -5,12 +5,11 @@ import numpy as np
 import pytest
 import torch
 from ultralytics.engine.results import Boxes, Masks
-from ultralytics import YOLO
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import YoloPredictor, functions
 from .utils import TEST_IMAGES_DIR, read_test_slide
-
+import os
 
 @dataclass
 class DummyModelResults:
@@ -212,6 +211,10 @@ def test_multilevel_prediction(level, image_number, tmp_path):
 )
 
 def test_huggingfacemodel(hf_path):
+    if os.getenv("CI") == "true":
+        pytest.skip("Skipping on CI: requires private weights.")
+    if not os.getenv("HF_TOKEN"):
+        pytest.skip("HF_TOKEN not set.")
     local_path = functions.resolve_model_path(hf_path)
     try:
         from ultralytics import YOLO
