@@ -61,24 +61,44 @@ def test_read_top_left_region_rescaled(slide: OpenSlide):
     assert np.all(top_left_region[:2, :4, 0] == np.ones((2, 4)))
 
 
-def test_read_rgba_image_to_rgb(mock_rgba_array, tmp_path):
+@pytest.mark.parametrize("resize", [True, False])
+def test_read_rgba_image_to_rgb(resize, mock_rgba_array, tmp_path):
     """Read RGBA tiff image and check if it is correctly converted to RGB."""
     tiff_path = tmp_path / "rgba.tiff"
     Image.fromarray(mock_rgba_array).save(tiff_path)  # fully white/empty image
     slide = open_slide(tiff_path)
-    rgb_array = get_array_from_slide_region(slide, (0, 0, 20, 10), color_mode="RGB")
-    assert rgb_array.shape == (10, 20, 3)
+    arr_size = (10, 20)
+    if resize:
+        out_size = (5, 10)
+        rgb_array = get_array_from_slide_region(
+            slide, (0, 0, *arr_size[::-1]), color_mode="RGB", out_size=out_size[::-1]
+        )
+        arr_size = out_size
+    else:
+        rgb_array = get_array_from_slide_region(slide, (0, 0, *arr_size[::-1]), color_mode="RGB")
+    assert rgb_array.shape == (*arr_size, 3)
     np.testing.assert_equal(rgb_array, np.ones_like(rgb_array) * 255)
 
 
-def test_read_rgba_image_to_rgba(mock_rgba_array, tmp_path):
+@pytest.mark.parametrize("resize", [True, False])
+def test_read_rgba_image_to_rgba(resize, mock_rgba_array, tmp_path):
     """Read RGBA tiff image and check if it is correctly converted to RGBA."""
     tiff_path = tmp_path / "rgba.tiff"
     Image.fromarray(mock_rgba_array).save(tiff_path)  # fully white/empty image
     slide = open_slide(tiff_path)
-    rgba_array = get_array_from_slide_region(slide, (0, 0, 20, 10), color_mode="RGBA")
-    assert rgba_array.shape == (10, 20, 4)
-    np.testing.assert_equal(rgba_array, mock_rgba_array)
+    arr_size = (10, 20)
+    expected_array = mock_rgba_array
+    if resize:
+        out_size = (5, 10)
+        rgba_array = get_array_from_slide_region(
+            slide, (0, 0, *arr_size[::-1]), color_mode="RGBA", out_size=out_size[::-1]
+        )
+        arr_size = out_size
+        expected_array = expected_array[::2, ::2]
+    else:
+        rgba_array = get_array_from_slide_region(slide, (0, 0, *arr_size[::-1]), color_mode="RGBA")
+    assert rgba_array.shape == (*arr_size, 4)
+    np.testing.assert_equal(rgba_array, expected_array)
 
 
 def test_read_rgba_image_to_other(mock_rgba_array, tmp_path):
