@@ -38,10 +38,15 @@ def get_array_from_slide_region(
             f"Chosen color mode ({color_mode}) is currently unsupported "
             "Supported values are: 'RGB' and 'RGBA'."
         )
-    slide_region = slide.read_region(region[:2], slide_level, region[2:]).convert(color_mode)
+    slide_region = slide.read_region(region[:2], slide_level, region[2:])
     if out_size:
         slide_region = slide_region.resize(out_size, resampling)
-    return np.asarray(slide_region)
+    if color_mode == "RGBA":
+        return np.asarray(slide_region.convert(color_mode))
+    rgba_slide_region = Image.new("RGBA", slide_region.size, "WHITE")
+    rgba_slide_region.paste(slide_region, (0, 0), slide_region)
+    # directly cut alpha channel instead of calling `convert()`
+    return np.asarray(rgba_slide_region)[:, :, :3]
 
 
 def get_mask_array_from_slide_region(
