@@ -18,17 +18,26 @@ def get_array_from_slide_region(
     """
     Generate a numpy array from a slide region.
 
-    :param slide: slide from which to read the region.
-    :type slide: OpenSlide
-    :param region: region to read, with the following format: (origin_x, origin_y, width, height).
-    :type region: tuple[int, int, int, int]
-    :param slide_level: Defaults to 0 (the highest resolution).
-    :type slide_level: int
-    :param color_mode: Color mode and number of channels to read from the slide. Defaults to "RGB".
-    :type color_mode: str
-    :return: numpy array with pixel data for the region of shape (height, width, color_channels).
-    :rtype: np.ndarray
+    Args:
+        slide (OpenSlide): slide from which to read the region.
+        region (tuple[int, int, int, int]): region to read, with
+            the following format: (origin_x, origin_y, width, height).
+        slide_level (int): Defaults to 0 (the highest resolution).
+        color_mode (str): Color mode and number of channels to read
+            from the slide. Defaults to "RGB".
+            Supported values are:
+                - RGB
+                - RGBA
+
+    Returns:
+        np.ndarray: numpy array with pixel data for the region
+        of shape (height, width, color_channels).
     """
+    if color_mode not in ["RGB", "RGBA"]:
+        raise ValueError(
+            f"Chosen color mode ({color_mode}) is currently unsupported "
+            "Supported values are: 'RGB' and 'RGBA'."
+        )
     slide_region = slide.read_region(region[:2], slide_level, region[2:]).convert(color_mode)
     if out_size:
         slide_region = slide_region.resize(out_size, resampling)
