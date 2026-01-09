@@ -59,14 +59,16 @@ def get_mask_array_from_slide_region(
     Generate a numpy array for the mask from a slide region.
 
     Mask data are saved on the red channel of RGB images.
-    :param slide: slide from which to read the region.
-    :type slide: OpenSlide
-    :param region: region to read, with the following format: (origin_x, origin_y, width, height).
-    :type region: tuple[int, int, int, int]
-    :param slide_level: Defaults to 0 (the highest resolution).
-    :type slide_level: int
-    :return: numpy array with pixel data for the region mask of shape (height, width).
-    :rtype: np.ndarray
+
+    Args:
+        slide (OpenSlide): slide from which to read the region.
+        region (tuple[int, int, int, int]): region to read, with
+            the following format: (origin_x, origin_y, width, height).
+        slide_level (int): Defaults to 0 (the highest resolution).
+
+    Returns:
+        np.ndarray: numpy array with pixel data for the region mask
+        of shape (height, width).
     """
     return get_array_from_slide_region(
         slide=slide,
