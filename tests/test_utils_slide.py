@@ -2,7 +2,8 @@
 
 import numpy as np
 import pytest
-from openslide import OpenSlide
+from openslide import OpenSlide, open_slide
+from PIL import Image
 
 from vetr_ai import get_array_from_slide_region
 
@@ -20,6 +21,15 @@ def slide() -> OpenSlide:
     all other rows are zero.
     """
     return read_test_slide(0)
+
+
+@pytest.fixture
+def mock_rgba_array():
+    """Fully white/empty array."""
+    image_array = np.zeros((10, 20, 4), dtype=np.uint8)
+    image_array[:2, :2, 3] = 1
+    image_array[:2, :2, :3] = 255
+    return image_array
 
 
 def test_slide_shape(slide: OpenSlide):
@@ -49,3 +59,35 @@ def test_read_top_left_region_rescaled(slide: OpenSlide):
     assert np.all(top_left_region[2:, :, 0] == 0)
     assert np.all(top_left_region[:2, 4:, 0] == np.zeros((2, 1)))
     assert np.all(top_left_region[:2, :4, 0] == np.ones((2, 4)))
+
+
+def test_read_rgba_image_to_rgb(mock_rgba_array, tmp_path):
+    """Read RGBA tiff image and check if it is correctly converted to RGB."""
+    tiff_path = tmp_path / "rgba.tiff"
+    Image.fromarray(mock_rgba_array).save(tiff_path)  # fully white/empty image
+    slide = open_slide(tiff_path)
+    rgb_array = get_array_from_slide_region(slide, (0, 0, 20, 10), color_mode="RGB")
+    assert rgb_array.shape == (10, 20, 3)
+    np.testing.assert_equal(rgb_array, np.ones_like(rgb_array) * 255)
+
+
+def test_read_rgba_image_to_rgba(mock_rgba_array, tmp_path):
+    """Read RGBA tiff image and check if it is correctly converted to RGBA."""
+    tiff_path = tmp_path / "rgba.tiff"
+    Image.fromarray(mock_rgba_array).save(tiff_path)  # fully white/empty image
+    slide = open_slide(tiff_path)
+    rgba_array = get_array_from_slide_region(slide, (0, 0, 20, 10), color_mode="RGBA")
+    assert rgba_array.shape == (10, 20, 4)
+    np.testing.assert_equal(rgba_array, mock_rgba_array)
+
+
+def test_read_rgba_image_to_other(mock_rgba_array, tmp_path):
+    """Read RGBA tiff image and check if it is correctly converted to other.
+
+    Other color spaces are currently unsupported.
+    """
+    tiff_path = tmp_path / "rgba.tiff"
+    Image.fromarray(mock_rgba_array).save(tiff_path)  # fully white/empty image
+    slide = open_slide(tiff_path)
+    with pytest.raises(ValueError):
+        _ = get_array_from_slide_region(slide, (0, 0, 20, 10), color_mode="L")
