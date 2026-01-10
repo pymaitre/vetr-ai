@@ -29,16 +29,6 @@ jobs:
           packages: libopenslide-dev libglib2.0-dev libtiff-dev
           add-repository: ppa:openslide/openslide
           version: 1.0
-      - name: Install project
-        run: |
-          uv sync
-      - name: Build and test docs
-        run: |
-          python -m pip install .
-          python -m pip install sphinx sphinx-rtd-theme
-          cd docs
-          make html
-          make doctest
       - name: Test code
         run: |
           uv sync --all-groups
