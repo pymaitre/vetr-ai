@@ -5,15 +5,34 @@ from typing import Union
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import shapely
-from PIL import Image
+from openslide import OpenSlide
+from shapely.affinity import translate
 
 from vetr_ai import get_array_from_slide_region
 from vetr_ai.contours import Segmentation
-from vetr_ai.data_handler.utils import Instance
-from vetr_ai.dataset import Region, Tile
+from vetr_ai.utils import Instance
 
+from .base_tile import Region, Tile
 from .classes import LabelClasses
+
+
+def _segmentation_outside_bounds(segmentation_bounds, bounds):
+    """Each bound is in the form ``(minx, miny, maxx, maxy)``."""
+    left_outside = segmentation_bounds[0] > bounds[2]
+    if left_outside:
+        return True
+    right_outside = segmentation_bounds[2] < bounds[0]
+    if right_outside:
+        return True
+    top_outside = segmentation_bounds[1] > bounds[3]
+    if top_outside:
+        return True
+    bottom_outside = segmentation_bounds[3] < bounds[1]
+    if bottom_outside:
+        return True
+    return False
 
 
 class GeojsonTile(Tile):
@@ -27,7 +46,25 @@ class GeojsonTile(Tile):
         base_dir: Path,
         instance: Instance,
         region: Region,
+        *,
+        image_size: tuple[int, int] | None = None,
+        image_slide: OpenSlide | None = None,
+        annotations_df: gpd.GeoDataFrame | None = None,
+        **kwargs,
     ):
+        """Create the tile.
+
+        :param image_size: Override the size of the image.
+            It should only be used when dealing with very large slides,
+            since calling ``open_slide`` for empty regions is very slow
+            and useless (the tile would be dropped anyway).
+            For other cases, leave it to ``None`` and let ``openslide``
+            compute the correct image size.
+        :type image_size: tuple[int, int] | None
+        :param image_slide: Override the image slide.
+            It significantly reduces I/O overhead.
+        :type image_slide: OpenSlide | None
+        """
         super().__init__(
             name=name,
             file_format=file_format,
@@ -35,40 +72,58 @@ class GeojsonTile(Tile):
             base_dir=base_dir,
             instance=instance,
             region=region,
+            image_size=image_size,
+            image_slide=image_slide,
+            **kwargs,
         )
+        self._annotations_df = annotations_df
 
     @property
-    def image(self) -> Image.Image:
-        """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array)
+    def annotations_df(self) -> gpd.GeoDataFrame:
+        """GeoDataFrame representing segmentations stored in the .geojson file."""
+        if self._annotations_df is None:
+            self._annotations_df = gpd.read_file(
+                self.base_dir / "train_labels" / f"{self.name}.geojson"
+            )
+            self._annotations_df = gpd.GeoDataFrame(
+                pd.concat([self._annotations_df, self._annotations_df["geometry"].bounds], axis=1)
+            )
+        return self._annotations_df
 
     def read_data(self):
-        df = gpd.read_file(self.base_dir / "train_labels" / f"{self.name}.geojson")
-        for _, row in df.iterrows():
-            labeled_contour = row["geometry"]
-            class_label = getattr(LabelClasses, row["name"]).value
+        df = self.annotations_df
+        region_minx, region_miny = self.region.origin
+        region_maxx, region_maxy = tuple(
+            o + s for o, s in zip(self.region.origin, self.region.size)
+        )
+        region_boundary = translate(
+            shapely.Polygon(
+                [
+                    (region_minx, region_miny),
+                    (region_maxx, region_miny),
+                    (region_maxx, region_maxy),
+                    (region_minx, region_maxy),
+                ]
+            ),
+            xoff=-0.5,
+            yoff=-0.5,
+        )
+        region_bounds = region_boundary.bounds
+        name_idx = {name: i for i, name in enumerate(list(df), start=1)}
+        for row in df.itertuples():
+            labeled_contour = row[name_idx["geometry"]]
+            if _segmentation_outside_bounds(
+                segmentation_bounds=row[name_idx["minx"] : name_idx["maxy"] + 1],
+                bounds=region_bounds,
+            ):
+                continue
             cont = shapely.intersection(
                 labeled_contour,
-                shapely.Polygon(
-                    [
-                        (self.region.origin[0] - 0.5, self.region.origin[1] - 0.5),
-                        (
-                            self.region.origin[0] + self.region.size[0] - 0.5,
-                            self.region.origin[1] - 0.5,
-                        ),
-                        (
-                            self.region.origin[0] + self.region.size[0] - 0.5,
-                            self.region.origin[1] + self.region.size[1] - 0.5,
-                        ),
-                        (
-                            self.region.origin[0] - 0.5,
-                            self.region.origin[1] + self.region.size[1] - 0.5,
-                        ),
-                    ]
-                ),
+                region_boundary,
             )
             if shapely.is_empty(cont):
                 continue
+            class_label = getattr(LabelClasses, row[name_idx["name"]]).value
             polygons: list[shapely.Polygon] = []
             if isinstance(cont, shapely.GeometryCollection):
                 cont = shapely.MultiPolygon(
@@ -89,7 +144,7 @@ class GeojsonTile(Tile):
                 self._segmentations.append(segmentation)
         if self.has_segmentations:
             self._image_array = get_array_from_slide_region(
-                self._image_slide,
+                self.image_slide,
                 (*self.region.origin, *self.region.size),
                 out_size=self.region.out_size,
             )

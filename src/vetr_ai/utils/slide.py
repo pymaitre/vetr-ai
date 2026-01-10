@@ -74,6 +74,7 @@ def get_mask_array_from_slide_region(
         slide=slide,
         region=region,
         slide_level=slide_level,
+        color_mode="RGBA",
         out_size=out_size,
         resampling=Image.Resampling.NEAREST,
     )[:, :, 0]

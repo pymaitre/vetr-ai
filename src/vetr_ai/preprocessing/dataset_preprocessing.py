@@ -6,6 +6,7 @@ from typing import Any, Callable, Generator
 from tqdm import tqdm
 
 from vetr_ai.dataset import Tile
+from vetr_ai.utils import Instance
 
 from .parameters import PreprocessingParameters
 from .slide_preprocessing import (
@@ -30,7 +31,8 @@ def full_res_preprocess(
     Returns:
         Generator[Tile]: Iterator containing all tiles.
     """
-    for patient_name in params.dataset.index:
+    for patient_name in tqdm(params.dataset.index):
+        logger.debug(f"patient_name: {patient_name}")
         yield from process_full_resolution_slide(
             patient_name,
             data_directory=params.data_directory,

@@ -1,5 +1,6 @@
 """Test module for the panda and geojson tiles."""
 
+import pickle
 import shutil
 from pathlib import Path
 from typing import Type
@@ -8,10 +9,12 @@ import geopandas as gpd
 import numpy as np
 import pytest
 import shapely
+from PIL import Image
 
 from vetr_ai.contours import Segmentation
-from vetr_ai.data_handler import Instance, YoloDataHandler
+from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import GeojsonTile, Region, TiffTile, Tile
+from vetr_ai.utils import Instance
 
 from .image_generator import draw_segmentation_around_square
 
@@ -28,6 +31,12 @@ def hole_image_path() -> Path:
     return Path(__file__).parent / "panda" / "train_images" / "0005a.tiff"
 
 
+@pytest.fixture
+def pyramidal_pickle_image_path() -> Path:
+    """Path of the image with hole used by this test module."""
+    return Path(__file__).parent / "panda" / "train_images" / "0006a.tiff"
+
+
 @pytest.mark.parametrize("tile_type", [GeojsonTile, TiffTile])
 def test_tile_image(image_path: Path, tile_type: Type[Tile]):
     tile_size = (5, 5)
@@ -40,8 +49,35 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
         region=Region(origin=(0, 0), size=tile_size),
     )
     tile.read_data()
-    assert tile.image.mode == "RGB"
-    assert tile.image.size == tile_size
+    true_image = np.asarray(Image.open(image_path))[:5, :5]
+    assert np.asarray(tile.image).shape[:-1] == tile_size
+    assert np.all(true_image == np.asarray(tile.image))
+
+
+@pytest.mark.parametrize("tile_type", [GeojsonTile, TiffTile])
+def test_written_tile_image(image_path: Path, tile_type: Type[Tile], tmp_path: Path):
+    tile_size = (5, 5)
+    tile = tile_type(
+        name=image_path.stem,
+        file_format=".tiff",
+        tile_number=0,
+        base_dir=image_path.parents[1],
+        instance=Instance.segmentation,
+        region=Region(origin=(0, 0), size=tile_size),
+    )
+    tile.read_data()
+    (tmp_path / "images").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "labels").mkdir(parents=True, exist_ok=True)
+    YoloDataHandler(
+        input_data_directory=image_path.parents[1],
+        output_path=tmp_path,
+        instance=Instance.segmentation,
+    ).save_tile(tile, tmp_path)
+    true_image = np.asarray(Image.open(image_path))[:5, :5]
+    written_image = Image.open(tmp_path / "images" / f"{tile.name}_{tile.tile_number}.png")
+    assert written_image.mode == "RGB"
+    assert written_image.size == tile_size
+    assert np.all(true_image == np.asarray(written_image))
 
 
 @pytest.mark.parametrize("tile_size", [(5, 5), (5, 4)])
@@ -169,3 +205,24 @@ def test_different_segmentation_types(hole_image_path: Path, tmp_path: Path):
     )
     tile.read_data()
     YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
+
+
+@pytest.mark.parametrize("tile_type", [GeojsonTile, TiffTile])
+@pytest.mark.parametrize("read_data", [True, False])
+def test_pickle_dump_load(
+    tile_type: Type[Tile], read_data: bool, pyramidal_pickle_image_path: Path
+):
+    """Check if tiles can be dumped/loaded to/from pickle."""
+    tile = tile_type(
+        name=pyramidal_pickle_image_path.stem,
+        file_format=".tiff",
+        tile_number=0,
+        base_dir=pyramidal_pickle_image_path.parents[1],
+        instance=Instance.segmentation,
+        region=Region(origin=(0, 0)),
+    )
+    if read_data:
+        tile.read_data()
+    binary_tile = pickle.dumps(tile)
+    read_tile = pickle.loads(binary_tile)
+    assert isinstance(read_tile, tile_type)

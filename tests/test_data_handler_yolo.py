@@ -5,9 +5,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from vetr_ai.data_handler import Instance, YoloDataHandler
+from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import TiffTile
 from vetr_ai.preprocessing import full_res_preprocess
+from vetr_ai.utils import Instance
 
 
 @pytest.fixture
@@ -23,7 +24,10 @@ def panda_dataset_path() -> Path:
         Instance.segmentation,
     ],
 )
-def test_base_handler_split(panda_dataset_path: Path, instance: Instance, tmp_path: Path):
+@pytest.mark.parametrize("num_workers", [1, 2])
+def test_base_handler_split(
+    num_workers: int, panda_dataset_path: Path, instance: Instance, tmp_path: Path
+):
     train_size = 0.8
     handler = YoloDataHandler(
         input_data_directory=panda_dataset_path,
@@ -31,6 +35,7 @@ def test_base_handler_split(panda_dataset_path: Path, instance: Instance, tmp_pa
         instance=instance,
         file_format=".tiff",
         limit=1,
+        num_workers=num_workers,
         train_filename="valid_train.csv",
         tile_type=TiffTile,
         output_size=(5, 5),

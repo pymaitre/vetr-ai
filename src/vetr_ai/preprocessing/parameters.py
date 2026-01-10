@@ -6,8 +6,8 @@ from typing import Type
 
 import pandas as pd
 
-from vetr_ai.data_handler import Instance
 from vetr_ai.dataset import Tile
+from vetr_ai.utils import Instance
 
 
 @dataclass

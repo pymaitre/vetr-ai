@@ -28,7 +28,7 @@ The config yaml file structure is located in `conf/conf_dataHandler.yml`, you ne
 | outDir            |   Path where the preprocessed dataset should be saved   | String |
 | limit             |  limit of patients to process   | >0 |
 | preview           |  If true, save an overlay of the gt mask on the original image   | True/False |
-| num_workers       |  Dataloader/tiling workers (`0` = no multiprocessing).         | >=0 |
+| num_workers       |  Dataloader/tiling workers (`1` = no multiprocessing).         | >=1 |
 | csv_report_path   |  Path where to save a csv with general info on the dataset   | string |
 | instance          |  Which YOLO model should be used   | "segmentation" / "detection" |
 | file_format       |  File format of images. Openslide-compatible formats (e.g.: ".tiff", ".svs") are supported. | string |

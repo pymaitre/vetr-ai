@@ -62,6 +62,40 @@ def generate_top_right_central_l_mask():
     Image.fromarray(img).save(SAVE_PATH / "test4.tiff")
 
 
+def to_pyramidal(image_array, file_path):
+    input_image_mpp = 0.25
+    subsamplings = (1, 2)
+    with tifffile.TiffWriter(file_path, bigtiff=True) as outtif:
+        options = dict(
+            photometric="rgb",
+            tile=(32, 32),
+            metadata={},
+        )
+
+        # Convert mpp to pixels per centimeters
+        base_res = int(1 / input_image_mpp * 10_000)
+
+        for i, subsampling in enumerate(subsamplings):
+
+            this_res = base_res / subsampling
+            kwargs = {}
+            if i == 0:
+                kwargs["subifds"] = len(subsamplings) - 1
+            else:
+                kwargs["subfiletype"] = 1
+                pass
+            outtif.write(
+                image_array[::subsampling, ::subsampling],
+                subfiletype=1,
+                subifds=None,
+                compression=None,
+                resolution=(this_res, this_res),
+                resolutionunit="CENTIMETER",
+                **options,
+                dtype=np.uint8,
+            )
+
+
 def generate_test_panda_set():
     panda_dir = Path(__file__).parent / "panda"
     np.random.seed(0)
@@ -113,8 +147,10 @@ def generate_test_panda_set():
 
     # patient 5: good, segmentation has a hole
     patient_id = "0005a"
+    other_patient_id = "0006a"
     img = np.random.randint(0, 256, (20, 25, 3), dtype=np.uint8)
     Image.fromarray(img).save(panda_dir / "train_images" / f"{patient_id}.tiff")
+    to_pyramidal(img, panda_dir / "train_images" / f"{other_patient_id}.tiff")
     mask = np.zeros_like(img, dtype=np.uint8)
     large_area = 10
     medium_area = 6
@@ -123,6 +159,7 @@ def generate_test_panda_set():
     mask[7 : 7 + medium_area, 5 : 5 + medium_area, 0] = 0
     mask[9 : 9 + small_area, 8 : 8 + small_area, 0] = 1
     Image.fromarray(mask).save(panda_dir / "train_label_masks" / f"{patient_id}_mask.tiff")
+    to_pyramidal(mask, panda_dir / "train_label_masks" / f"{other_patient_id}_mask.tiff")
     # geojson contour of the mask
     external_poly = shapely.Polygon(
         draw_segmentation_around_square(4, 5, large_area).array,
@@ -138,6 +175,7 @@ def generate_test_panda_set():
         "geometry": [external_poly, internal_poly],
     }
     gpd.GeoDataFrame(data).to_file(panda_dir / "train_labels" / f"{patient_id}.geojson")
+    gpd.GeoDataFrame(data).to_file(panda_dir / "train_labels" / f"{other_patient_id}.geojson")
 
 
 def generate_colormap_image_for_prediction():
