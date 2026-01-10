@@ -11,6 +11,7 @@ import pandas as pd
 from vetr_ai.data_handler import BaseDataHandler
 from vetr_ai.dataset import Tile
 from vetr_ai.utils import Instance
+from vetr_ai.preprocessing import PreprocessingParameters
 
 from .utils import (
     get_bounding_box_from_contour,
@@ -40,11 +41,14 @@ class YoloDataHandler(BaseDataHandler):
         """Process images and labels for each subset (train/validation)."""
         subset_dir = self._create_directory(self.output_path, f"{subset_name}_images")
         subset_tiles = preprocessor(
-            subset_df,
-            self.input_data_directory,
-            self.instance,
-            self.output_size,
-            self.tile_type,
+            PreprocessingParameters(
+                dataset=subset_df,
+                data_directory=self.input_data_directory,
+                instance=self.instance,
+                file_format=self.file_format,
+                output_size=self.output_size,
+                tile_type=self.tile_type,
+            )
         )
         if self.num_workers == 1:
             for pat in subset_tiles:

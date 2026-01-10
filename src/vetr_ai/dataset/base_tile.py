@@ -38,6 +38,7 @@ class Tile(ABC):
     def __init__(
         self,
         name: str,
+        file_format: str,
         tile_number: Union[int, str],
         base_dir: Path,
         instance: Instance,
@@ -66,11 +67,13 @@ class Tile(ABC):
 
         Usually it corresponds to the identifier of the case/slide.
         """
+        self.file_format: str = file_format
+        """File format of the image slide."""
         self.tile_number: str = str(tile_number)
         """Tile identifier. Useful when saving multiple tiles from the same slide."""
         self.base_dir: Path = base_dir
         """Dataset directory containing all slides."""
-        self._image_path: Path = self.base_dir / "train_images" / f"{self.name}.tiff"
+        self._image_path: Path = self.base_dir / "train_images" / f"{self.name}{self.file_format}"
         """Path of the WSI slide.
 
         Needed to re-read the slide when loading pickle objects.

@@ -17,6 +17,7 @@ def process_one_tile_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
+    file_format: str,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
@@ -41,6 +42,7 @@ def process_one_tile_slide(
     region = Region(out_size=output_size)
     yield tile_type(
         name=patient_name,
+        file_format=file_format,
         tile_number=0,
         base_dir=data_directory,
         instance=instance,
@@ -52,6 +54,7 @@ def process_full_resolution_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
+    file_format: str,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
@@ -73,6 +76,7 @@ def process_full_resolution_slide(
     """
     full_tile = tile_type(
         name=patient_name,
+        file_format=file_format,
         tile_number=0,
         base_dir=data_directory,
         instance=instance,
@@ -91,6 +95,7 @@ def process_full_resolution_slide(
         region = Region(out_size=output_size, origin=(x, y), size=output_size)
         yield tile_type(
             name=patient_name,
+            file_format=file_format,
             tile_number=tile_number,
             base_dir=data_directory,
             instance=instance,
@@ -106,11 +111,13 @@ def process_quarter_slide(
     patient_name: str,
     data_directory: Path,
     instance: Instance,
+    file_format: str,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
 ) -> Generator[Tile, Any, None]:
     full_tile = Tile(
-        patient_name=patient_name,
+        name=patient_name,
+        file_format=file_format,
         tile_number=0,
         base_dir=data_directory,
         instance=instance,
@@ -142,7 +149,8 @@ def process_quarter_slide(
             size=output_size,
         )
         yield tile_type(
-            patient_name=patient_name,
+            name=patient_name,
+            file_format=file_format,
             tile_number=tile_number,
             base_dir=data_directory,
             instance=instance,

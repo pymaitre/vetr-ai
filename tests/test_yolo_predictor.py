@@ -5,13 +5,11 @@ import numpy as np
 import pytest
 import torch
 from ultralytics.engine.results import Boxes, Masks
-
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import YoloPredictor, functions
-
 from .utils import TEST_IMAGES_DIR, read_test_slide
-
+import os
 
 @dataclass
 class DummyModelResults:
@@ -204,3 +202,32 @@ def test_multilevel_prediction(level, image_number, tmp_path):
             predicted_polygon.area
             == true_polygon_area - 4 * small_triangle_area * magnification_factor**2
         )
+
+@pytest.mark.parametrize(
+    "hf_path",
+    [
+        "hf:GabrielePalazzo/yolo11-seg-vetr-ai#yolo11-seg-panda.pt"
+    ],
+)
+
+def test_huggingfacemodel(hf_path):
+    if os.getenv("CI") == "true":
+        pytest.skip("Skipping on CI: requires private weights.")
+    if not os.getenv("HF_TOKEN"):
+        pytest.skip("HF_TOKEN not set.")
+    local_path = functions.resolve_model_path(hf_path)
+    try:
+        from ultralytics import YOLO
+    except ImportError:
+        pytest.skip("ultralytics not installed.")
+
+    model = YOLO(str(local_path))
+
+    # Basic sanity checks that something real loaded
+    assert model is not None
+    assert getattr(model, "model", None) is not None, "Ultralytics YOLO wrapper created, but inner model is None."
+
+    # Extra: ensure it has parameters (helps catch 'loaded wrong file' cases)
+    n_params = sum(p.numel() for p in model.model.parameters())
+    assert n_params > 0, "Model has zero parameters; likely failed to load properly."
+

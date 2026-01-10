@@ -31,6 +31,7 @@ The config yaml file structure is located in `conf/conf_dataHandler.yml`, you ne
 | num_workers       |  Dataloader/tiling workers (`1` = no multiprocessing).         | >=1 |
 | csv_report_path   |  Path where to save a csv with general info on the dataset   | string |
 | instance          |  Which YOLO model should be used   | "segmentation" / "detection" |
+| file_format       |  File format of images. Openslide-compatible formats (e.g.: ".tiff", ".svs") are supported. | string |
 | tile_type         |  Which dataset type you're using   | "TiffTile" / "GeojsonTile" |
 | model             |  which model the dataset should preprocess   | currently only "Yolo" |
 | preprocessing     |  Quality of preprocessing   | "low_res" / "full_res" |
@@ -80,6 +81,8 @@ The config yaml file is located in `conf/conf_inference.yml`, you need to set th
 | model_settings.level       |  Resolution level used for inference. The highest resolution level is level 0. | >=0 |
 | output_file_path               |  Where to save .geojson segmentation mask                          | string |
 
+Models can also be downloaded from Hugging Face by passing a huggingface_hub reference using the format:
+` "hf:<username>/<repo_name>#<path/to/model.pt>" `
 ## `evaluate_model.py`
 Evaluates segmentation performance against ground truth (currently `.tiff` and `.geojson` masks supported), computing metrics such as **IoU** and **Dice** and summarizing results.
 To run it:

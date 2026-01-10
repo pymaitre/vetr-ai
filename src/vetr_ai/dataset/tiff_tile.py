@@ -25,6 +25,7 @@ class TiffTile(Tile):
     def __init__(
         self,
         name: str,
+        file_format: str,
         tile_number: Union[int, str],
         base_dir: Path,
         instance: Instance,
@@ -53,6 +54,7 @@ class TiffTile(Tile):
         """
         super().__init__(
             name=name,
+            file_format=file_format,
             tile_number=tile_number,
             base_dir=base_dir,
             instance=instance,

@@ -33,6 +33,7 @@ def test_base_handler_split(
         input_data_directory=panda_dataset_path,
         output_path=tmp_path,
         instance=instance,
+        file_format=".tiff",
         limit=1,
         num_workers=num_workers,
         train_filename="valid_train.csv",

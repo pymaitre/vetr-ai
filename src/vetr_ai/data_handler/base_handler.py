@@ -19,6 +19,7 @@ class BaseDataHandler(ABC):
         input_data_directory: Path,
         output_path: Path,
         instance: Instance,
+        file_format: str = ".tiff",
         limit: int = 8000,
         num_workers: int = 1,
         train_filename: str = "valid_train.csv",
@@ -40,6 +41,11 @@ class BaseDataHandler(ABC):
         """Dataset containing slides to be processed (users can set an upper limit)."""
         self.instance: Instance = instance
         "Model instance (detection/segmentation)."
+        self.file_format: str = file_format
+        """Format of image files.
+
+        Openslide-compatible formats (e.g.: ".tiff", ".svs") are supported.
+        """
         self.output_size: tuple[int, int] = output_size
         """Size of the output tiles (width, height)."""
         self.tile_type: Type[Tile] = tile_type

@@ -6,8 +6,9 @@ import numpy as np
 from openslide import OpenSlide
 from skimage.draw import polygon
 from tqdm import tqdm
-
+from huggingface_hub import hf_hub_download
 from vetr_ai import get_array_from_slide_region
+from pathlib import Path
 
 
 def color_background(model, slide: OpenSlide, coordinates: list[tuple[int, int, int, int]]):
@@ -43,3 +44,22 @@ def highlight_tissue(model, slide: OpenSlide, coordinates: list[tuple[int, int, 
             yield mask.astype(np.uint8)
         else:
             yield tile
+
+    
+def resolve_model_path(model_path: str | Path) -> Path:
+        model_path = str(model_path)
+        if model_path.startswith("hf:"):
+            spec = model_path[3:]
+            repo_and_rev, filename = spec.split("#", 1)
+            if "@" in repo_and_rev:
+                repo_id, revision = repo_and_rev.split("@", 1)
+            else:
+                repo_id, revision = repo_and_rev, None
+            return Path(
+                hf_hub_download(
+                    repo_id=repo_id,
+                    filename=filename,
+                    revision=revision,
+                )
+            )
+        return Path(model_path)

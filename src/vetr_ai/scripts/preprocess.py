@@ -60,11 +60,13 @@ def preprocess(conf: Optional[dict] = None):
     tile_type = tile_type_from_str(conf.get("tile_type", "TiffTile"))
     model = model_from_str(conf.get("model", "Yolo"))
     preprocessing = preprocessor_from_str(conf.get("preprocessing", "low_res"))
+    file_format = conf.get("file_format", ".tiff")
 
     handler = model(
         dataset_path,
         Path(conf["outDir"]),
         instance=instance,
+        file_format=file_format,
         limit=conf.get("limit", 8000),
         num_workers=conf.get("num_workers", 1),
         tile_type=tile_type,
