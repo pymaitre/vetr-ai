@@ -7,9 +7,8 @@ from typing import Type
 import numpy as np
 import pandas as pd
 
-from vetr_ai.dataset import Tile
-
-from .utils import Instance
+from vetr_ai.dataset.base_tile import Tile
+from vetr_ai.utils import Instance
 
 
 class BaseDataHandler(ABC):
@@ -28,11 +27,14 @@ class BaseDataHandler(ABC):
         tile_type: Type[Tile] = Tile,
     ):
         self.input_data_directory: Path = input_data_directory
-        "Path to the training folder of the Dataset."
+        """Path to the training folder of the Dataset."""
         self.output_path: Path = output_path
-        "Path to output folder which will be used as input for model training."
+        """Path to output folder which will be used as input for model training."""
         self.num_workers: int = num_workers
-        "Number of threads used during processing."
+        """Number of threads used during processing.
+
+        If set to ``1``, the datahandler runs in single-threaded mode.
+        """
         self.df: pd.DataFrame = pd.read_csv(
             self.input_data_directory / train_filename, index_col=0
         ).iloc[:limit]

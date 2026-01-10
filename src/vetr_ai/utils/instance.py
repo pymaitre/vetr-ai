@@ -2,6 +2,8 @@
 
 from enum import Enum, auto
 
+__all__ = ["Instance"]
+
 
 class Instance(Enum):
     """Supported model output types."""

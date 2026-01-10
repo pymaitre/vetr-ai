@@ -11,12 +11,12 @@ from typing import Union
 
 import numpy as np
 from openslide import OpenSlide, open_slide
-from PIL import Image
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_connected_segmentation_from_mask
-from vetr_ai.data_handler.utils import Instance
-from vetr_ai.dataset import Region, Tile
+from vetr_ai.utils import Instance
+
+from .base_tile import Region, Tile
 
 
 class TiffTile(Tile):
@@ -30,7 +30,28 @@ class TiffTile(Tile):
         base_dir: Path,
         instance: Instance,
         region: Region,
+        *,
+        image_size: tuple[int, int] | None = None,
+        image_slide: OpenSlide | None = None,
+        mask_slide: OpenSlide | None = None,
+        **kwargs,
     ):
+        """Create the tile.
+
+        :param image_size: Override the size of the image.
+            It should only be used when dealing with very large slides,
+            since calling ``open_slide`` for empty regions is very slow
+            and useless (the tile would be dropped anyway).
+            For other cases, leave it to ``None`` and let ``openslide``
+            compute the correct image size.
+        :type image_size: tuple[int, int] | None
+        :param image_slide: Override the image slide.
+            It significantly reduces I/O overhead.
+        :type image_slide: OpenSlide | None
+        :param mask_slide: Override the mask slide.
+            It significantly reduces I/O overhead.
+        :type mask_slide: OpenSlide | None
+        """
         super().__init__(
             name=name,
             file_format=file_format,
@@ -38,33 +59,49 @@ class TiffTile(Tile):
             base_dir=base_dir,
             instance=instance,
             region=region,
+            image_size=image_size,
+            image_slide=image_slide,
+            **kwargs,
         )
-        self._mask_slide: OpenSlide = open_slide(
-            self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
-        )
+        self._mask_path: Path = self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
+        self._mask_slide: OpenSlide | None = mask_slide
         """Slide corresponding to the label mask."""
 
     @property
-    def image(self) -> Image.Image:
-        """Obtain ``PIL.image`` from the image array."""
-        return Image.fromarray(self._image_array)
+    def mask_slide(self) -> OpenSlide:
+        """Slide corresponding to the label mask."""
+        if self._mask_slide is None:
+            self._mask_slide = open_slide(self._mask_path)
+        return self._mask_slide
 
     def read_data(self):
         threshold = 1
         class_label = 0
-        self._image_array = get_array_from_slide_region(
-            self._image_slide,
-            (*self.region.origin, *self.region.size),
-            out_size=self.region.out_size,
-        )
         mask_array = get_mask_array_from_slide_region(
-            self._mask_slide,
+            self.mask_slide,
             (*self.region.origin, *self.region.size),
             out_size=self.region.out_size,
         )
         thresholded_mask = (mask_array >= threshold).astype(np.uint8)
+        if not thresholded_mask.any():
+            return
         connected_segmentation = get_connected_segmentation_from_mask(
             thresholded_mask, class_id=class_label
         )
         if not connected_segmentation.is_empty:
+            self._image_array = get_array_from_slide_region(
+                self.image_slide,
+                (*self.region.origin, *self.region.size),
+                out_size=self.region.out_size,
+            )
             self.segmentations.append(connected_segmentation)
+
+    def __getstate__(self):
+        """Drop openslide objects before dumping to pickle."""
+        state = super().__getstate__()
+        state["_mask_slide"] = None
+        return state
+
+    def __setstate__(self, state):
+        """Read OpenSlide objects after loading from pickle."""
+        super().__setstate__(state=state)

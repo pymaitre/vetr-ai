@@ -3,7 +3,6 @@ from typing import Optional, Type
 
 import yaml
 
-from vetr_ai.data_handler import Instance
 from vetr_ai.data_handler.yolo.handler import BaseDataHandler, YoloDataHandler
 from vetr_ai.dataset import GeojsonTile, TiffTile, Tile
 from vetr_ai.preprocessing import (
@@ -11,7 +10,7 @@ from vetr_ai.preprocessing import (
     full_res_preprocess,
     low_res_preprocess,
 )
-from vetr_ai.utils import parse_args
+from vetr_ai.utils import Instance, parse_args
 
 
 def instance_from_str(instance_name: str) -> Instance:
@@ -69,6 +68,7 @@ def preprocess(conf: Optional[dict] = None):
         instance=instance,
         file_format=file_format,
         limit=conf.get("limit", 8000),
+        num_workers=conf.get("num_workers", 1),
         tile_type=tile_type,
     )
     handler.train_val_split()

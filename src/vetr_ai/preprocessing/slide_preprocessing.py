@@ -7,8 +7,8 @@ from typing import Any, Callable, Generator, Type
 import numpy as np
 
 from vetr_ai import get_mask_array_from_slide_region
-from vetr_ai.data_handler import Instance
 from vetr_ai.dataset import Region, Tile
+from vetr_ai.utils import Instance
 
 patient_processing_signature = Callable[[str, Path, Instance, tuple[int, int]], list[Tile]]
 
@@ -82,13 +82,17 @@ def process_full_resolution_slide(
         instance=instance,
         region=Region(),
     )
+    image_size = full_tile.image_size
+    image_slide = full_tile.image_slide
+    mask_slide = full_tile.mask_slide
+    annotations_df = full_tile.annotations_df
     for tile_number, (x, y) in enumerate(
         itertools.product(
             range(0, full_tile.image_size[0] - output_size[0] + 1, output_size[0]),
             range(0, full_tile.image_size[1] - output_size[1] + 1, output_size[1]),
         ),
     ):
-        region = Region(out_size=output_size, origin=(np.asarray((x, y))), size=output_size)
+        region = Region(out_size=output_size, origin=(x, y), size=output_size)
         yield tile_type(
             name=patient_name,
             file_format=file_format,
@@ -96,6 +100,10 @@ def process_full_resolution_slide(
             base_dir=data_directory,
             instance=instance,
             region=region,
+            image_size=image_size,
+            image_slide=image_slide,
+            mask_slide=mask_slide,
+            annotations_df=annotations_df,
         )
 
 

@@ -20,14 +20,6 @@ vetr\_ai.data\_handler.base\_handler
    :show-inheritance:
    :undoc-members:
 
-vetr\_ai.data\_handler.utils
-----------------------------
-
-.. automodule:: vetr_ai.data_handler.utils
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
 Module contents
 ---------------
 
