@@ -4,6 +4,7 @@ limit: 100
 preview: True
 num_workers: 1
 csv_report_path: "/path/to/report/directory"
+file_format: ".tiff" # openslide-compatible formats are supported
 instance: "segmentation" #or "detection"
 tile_type: "TiffTile" #or "GeojsonTile"
 model: "Yolo"

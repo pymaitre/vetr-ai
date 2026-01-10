@@ -7,6 +7,7 @@ import pandas as pd
 
 from vetr_ai.data_handler import BaseDataHandler, Instance
 from vetr_ai.dataset import Tile
+from vetr_ai.preprocessing import PreprocessingParameters
 
 from .utils import (
     get_bounding_box_from_contour,
@@ -48,17 +49,27 @@ class YoloDataHandler(BaseDataHandler):
         train_dir = self._create_directory(self.output_path, "train_images")
         val_dir = self._create_directory(self.output_path, "val_images")
         train_tiles = preprocessor(
-            self.train_df,
-            self.input_data_directory,
-            self.instance,
-            self.output_size,
-            self.tile_type,
+            PreprocessingParameters(
+                dataset=self.train_df,
+                data_directory=self.input_data_directory,
+                instance=self.instance,
+                file_format=self.file_format,
+                output_size=self.output_size,
+                tile_type=self.tile_type,
+            )
         )
         for pat in train_tiles:
             pat.read_data()
             self.save_tile(pat, train_dir)
         val_tiles = preprocessor(
-            self.val_df, self.input_data_directory, self.instance, self.output_size, self.tile_type
+            PreprocessingParameters(
+                dataset=self.val_df,
+                data_directory=self.input_data_directory,
+                instance=self.instance,
+                file_format=self.file_format,
+                output_size=self.output_size,
+                tile_type=self.tile_type,
+            )
         )
         for pat in val_tiles:
             pat.read_data()

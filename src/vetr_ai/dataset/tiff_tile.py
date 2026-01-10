@@ -25,13 +25,19 @@ class TiffTile(Tile):
     def __init__(
         self,
         name: str,
+        file_format: str,
         tile_number: Union[int, str],
         base_dir: Path,
         instance: Instance,
         region: Region,
     ):
         super().__init__(
-            name=name, tile_number=tile_number, base_dir=base_dir, instance=instance, region=region
+            name=name,
+            file_format=file_format,
+            tile_number=tile_number,
+            base_dir=base_dir,
+            instance=instance,
+            region=region,
         )
         self._mask_slide: OpenSlide = open_slide(
             self.base_dir / "train_label_masks" / f"{self.name}_mask.tiff"
