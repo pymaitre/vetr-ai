@@ -59,6 +59,7 @@ def test_written_tile_image(image_path: Path, tile_type: Type[Tile], tmp_path: P
     tile_size = (5, 5)
     tile = tile_type(
         name=image_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=image_path.parents[1],
         instance=Instance.segmentation,
@@ -214,6 +215,7 @@ def test_pickle_dump_load(
     """Check if tiles can be dumped/loaded to/from pickle."""
     tile = tile_type(
         name=pyramidal_pickle_image_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=pyramidal_pickle_image_path.parents[1],
         instance=Instance.segmentation,

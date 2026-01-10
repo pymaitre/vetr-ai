@@ -20,6 +20,7 @@ def test_bounds_in_annotation_df(pyramidal_pickle_image_path: Path):
     """Check if segmentation bounds are added to the annotations dataframe."""
     tile = GeojsonTile(
         name=pyramidal_pickle_image_path.stem,
+        file_format=".tiff",
         tile_number=0,
         base_dir=pyramidal_pickle_image_path.parents[1],
         instance=Instance.segmentation,
