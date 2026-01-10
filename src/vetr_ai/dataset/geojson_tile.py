@@ -55,7 +55,7 @@ class GeojsonTile(Tile):
 
         :param image_size: Override the size of the image.
             It should only be used when dealing with very large slides,
-            since claaing ``open_slide`` for empty regions is very slow
+            since calling ``open_slide`` for empty regions is very slow
             and useless (the tile would be dropped anyway).
             For other cases, leave it to ``None`` and let ``openslide``
             compute the correct image size.
