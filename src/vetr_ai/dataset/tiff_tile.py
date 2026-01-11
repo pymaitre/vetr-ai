@@ -1,9 +1,7 @@
 """
-Dataset tiles for the PANDA dataset.
-
 Each image (saved as a single .tiff file) has a corresponding
 label in RGB .tiff format, where the label is annotated on the
-red channel.
+red channel (an example of this format is the PANDA dataset).
 """
 
 from pathlib import Path
@@ -15,6 +13,7 @@ from openslide import OpenSlide, open_slide
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_connected_segmentation_from_mask
 from vetr_ai.utils import Instance
+from .classes import LabelClasses
 
 from .base_tile import Region, Tile
 
@@ -75,26 +74,43 @@ class TiffTile(Tile):
         return self._mask_slide
 
     def read_data(self):
-        threshold = 1
-        class_label = 0
         mask_array = get_mask_array_from_slide_region(
             self.mask_slide,
             (*self.region.origin, *self.region.size),
             out_size=self.region.out_size,
         )
-        thresholded_mask = (mask_array >= threshold).astype(np.uint8)
-        if not thresholded_mask.any():
-            return
-        connected_segmentation = get_connected_segmentation_from_mask(
-            thresholded_mask, class_id=class_label
-        )
-        if not connected_segmentation.is_empty:
-            self._image_array = get_array_from_slide_region(
-                self.image_slide,
-                (*self.region.origin, *self.region.size),
-                out_size=self.region.out_size,
+
+        mask_array = mask_array.astype(np.int32)
+
+        trainable_values = [c.value for c in LabelClasses if c.value < 100]
+
+        any_seg = False
+        for class_label in trainable_values:
+            # Provisory rule-based masks (tissue vs tumour binary classification)
+            if class_label == LabelClasses.benign_tissue.value:
+                class_mask = ((mask_array > 0) & (mask_array <= 2)).astype(np.uint8)
+            elif class_label == LabelClasses.cancerous_tissue.value:
+                class_mask = (mask_array > 2).astype(np.uint8)
+            else:
+                continue
+            if not class_mask.any():
+                continue
+            connected_segmentation = get_connected_segmentation_from_mask(
+                class_mask, class_id=class_label
             )
-            self.segmentations.append(connected_segmentation)
+            if not connected_segmentation.is_empty:
+                self.segmentations.append(connected_segmentation)
+                any_seg = True
+
+        if not any_seg:
+            return
+
+        self._image_array = get_array_from_slide_region(
+            self.image_slide,
+            (*self.region.origin, *self.region.size),
+            out_size=self.region.out_size,
+        )
+
 
     def __getstate__(self):
         """Drop openslide objects before dumping to pickle."""

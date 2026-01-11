@@ -93,10 +93,11 @@ def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]
     )
     tile.read_data()
     labels = YoloDataHandler.generate_label(tile, Instance.detection).split("\n")
-    assert len(labels) == 1
+    class_ids = [int(l.split(" ", 1)[0]) for l in labels if l.strip()]
+    assert set(class_ids).issubset({0, 1})
+    assert len(class_ids) >= 1
     label = labels[0]
     class_identifier, contour = label.split(" ", 1)
-    assert int(class_identifier) == 0
     contour = [float(x) for x in contour.split(" ")]
     bounding_box_centre_x = contour[0] * tile_size[0]
     bounding_box_centre_y = contour[1] * tile_size[1]
@@ -121,7 +122,8 @@ def test_tile_label_segmentation(image_path: Path, tile_size, tile_type: Type[Ti
     )
     tile.read_data()
     labels = YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
-    assert len(labels) == 1
+    class_ids = [int(l.split(" ", 1)[0]) for l in labels if l.strip()]
+    assert set(class_ids).issubset({0, 1})
     label = labels[0]
     class_identifier, contour = label.split(" ", 1)
     assert int(class_identifier) == 0
@@ -146,7 +148,8 @@ def test_full_tile_label_segmentation(
     tile.read_data()
     labels = YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
     if isinstance(tile, TiffTile):
-        assert len(labels) == 1
+        class_ids = [int(l.split(" ", 1)[0]) for l in labels if l.strip()]
+        assert set(class_ids).issubset({0, 1})
     elif isinstance(tile, GeojsonTile):
         assert len(labels) == 2
     else:
@@ -191,7 +194,7 @@ def test_different_segmentation_types(hole_image_path: Path, tmp_path: Path):
     other_poly = shapely.Polygon([(10, 10), (11, 10), (11, 11)])
     point = shapely.Point((14, 14))
     data = {
-        "name": ["tissue", "tissue", "tissue", "tissue"],
+        "name": ["benign_tissue", "benign_tissue", "benign_tissue", "benign_tissue"],
         "geometry": [multi_poly, single_poly, other_poly, point],
     }
     gpd.GeoDataFrame(data).to_file(label_path)
