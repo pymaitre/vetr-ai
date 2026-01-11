@@ -4,3 +4,4 @@ train: train_images/images
 val: val_images/images
 names:
   0: benign_tissue
+  1: cancerous_tissue
