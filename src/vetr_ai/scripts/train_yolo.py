@@ -1,3 +1,4 @@
+import yaml
 from ultralytics import YOLO
 
 from vetr_ai.utils import parse_args
@@ -15,5 +16,5 @@ def main(conf):
 
 if __name__ == "__main__":
     arguments = parse_args("-y", "--yaml", "Path to YOLO training config")
-    conf = arguments.yaml
+    conf = yaml.safe_load(arguments.yaml.read_text())
     results = main(conf)
