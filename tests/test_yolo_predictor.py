@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass, field
 
 import geopandas as gpd
@@ -5,11 +6,13 @@ import numpy as np
 import pytest
 import torch
 from ultralytics.engine.results import Boxes, Masks
+
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import YoloPredictor, functions
+
 from .utils import TEST_IMAGES_DIR, read_test_slide
-import os
+
 
 @dataclass
 class DummyModelResults:
@@ -203,13 +206,41 @@ def test_multilevel_prediction(level, image_number, tmp_path):
             == true_polygon_area - 4 * small_triangle_area * magnification_factor**2
         )
 
+
+def test_yolo_predictor_from_configuration(tmp_path):
+    image_number = 5
+    tile_size = 256
+    slide = read_test_slide(image_number)
+    assert slide.level_dimensions[0] == (120, 225)
+    saved_segmentation_path = tmp_path / "segmentation.geojson"
+    configuration = {
+        "image_path": TEST_IMAGES_DIR / f"test{image_number}.tiff",
+        "model_settings": {
+            "model_path": "",
+            "tile_size": tile_size,
+            "level": 0,
+        },
+        "output_file_path": saved_segmentation_path,
+    }
+    yolo_predictor = YoloPredictor.from_configuration(configuration)
+    yolo_predictor.model = dummy_model
+    yolo_predictor.prediction_generator = functions.color_background
+    yolo_predictor.predict(saved_segmentation_path)
+    gdf = gpd.read_file(saved_segmentation_path)
+    classes = [
+        "tissue",
+        "tumor",
+    ]
+    for row in gdf.index:
+        assert gdf.loc[row, "geometry"].area == 3.5  # 2x2 area with slightly rounded corners
+        segments_per_class = (len(gdf) + 1) // len(classes)
+        assert gdf.loc[row, "name"] == classes[row // segments_per_class]
+
+
 @pytest.mark.parametrize(
     "hf_path",
-    [
-        "hf:GabrielePalazzo/yolo11-seg-vetr-ai#yolo11-seg-panda.pt"
-    ],
+    ["hf:GabrielePalazzo/yolo11-seg-vetr-ai#yolo11-seg-panda.pt"],
 )
-
 def test_huggingfacemodel(hf_path):
     if os.getenv("CI") == "true":
         pytest.skip("Skipping on CI: requires private weights.")
@@ -225,9 +256,10 @@ def test_huggingfacemodel(hf_path):
 
     # Basic sanity checks that something real loaded
     assert model is not None
-    assert getattr(model, "model", None) is not None, "Ultralytics YOLO wrapper created, but inner model is None."
+    assert (
+        getattr(model, "model", None) is not None
+    ), "Ultralytics YOLO wrapper created, but inner model is None."
 
     # Extra: ensure it has parameters (helps catch 'loaded wrong file' cases)
     n_params = sum(p.numel() for p in model.model.parameters())
     assert n_params > 0, "Model has zero parameters; likely failed to load properly."
-
