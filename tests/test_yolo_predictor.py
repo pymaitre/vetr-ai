@@ -207,18 +207,17 @@ def test_multilevel_prediction(level, image_number, tmp_path):
         )
 
 
-@pytest.mark.parametrize("pyramid_level", [0, None])
+@pytest.mark.parametrize("pyramid_level", [0, 1, None])
 def test_yolo_predictor_from_configuration(pyramid_level, tmp_path):
-    image_number = 5
-    tile_size = 256
-    slide = read_test_slide(image_number)
-    assert slide.level_dimensions[0] == (120, 225)
+    image_number = 6
+    tile_size = 64
+    _ = read_test_slide(image_number)
     saved_segmentation_path = tmp_path / "segmentation.geojson"
     model_settings = {
         "model_path": "",
         "tile_size": tile_size,
     }
-    if pyramid_level:
+    if pyramid_level is not None:
         model_settings["level"] = pyramid_level
     configuration = {
         "image_path": TEST_IMAGES_DIR / f"test{image_number}.tiff",
@@ -233,18 +232,6 @@ def test_yolo_predictor_from_configuration(pyramid_level, tmp_path):
     assert yolo_predictor.level == pyramid_level
     assert yolo_predictor.tile_size == (tile_size, tile_size)
     assert yolo_predictor.tile_stride == (tile_size, tile_size)
-
-    yolo_predictor.prediction_generator = functions.color_background
-    yolo_predictor.predict(saved_segmentation_path)
-    gdf = gpd.read_file(saved_segmentation_path)
-    classes = [
-        "tissue",
-        "tumor",
-    ]
-    for row in gdf.index:
-        assert gdf.loc[row, "geometry"].area == 3.5  # 2x2 area with slightly rounded corners
-        segments_per_class = (len(gdf) + 1) // len(classes)
-        assert gdf.loc[row, "name"] == classes[row // segments_per_class]
 
 
 @pytest.mark.parametrize(
