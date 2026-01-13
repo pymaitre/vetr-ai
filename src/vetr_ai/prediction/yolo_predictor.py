@@ -166,7 +166,7 @@ class YoloPredictor:
             tile_size=tile_size,
             tile_stride=tile_stride,
             image_path=Path(conf["image_path"]),
-            level=conf["level"],
+            level=conf["model_settings"].get("level", 0),
         )
 
     def predict(self, destination_path: Path):
