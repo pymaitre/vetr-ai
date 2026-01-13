@@ -207,23 +207,33 @@ def test_multilevel_prediction(level, image_number, tmp_path):
         )
 
 
-def test_yolo_predictor_from_configuration(tmp_path):
+@pytest.mark.parametrize("pyramid_level", [0, None])
+def test_yolo_predictor_from_configuration(pyramid_level, tmp_path):
     image_number = 5
     tile_size = 256
     slide = read_test_slide(image_number)
     assert slide.level_dimensions[0] == (120, 225)
     saved_segmentation_path = tmp_path / "segmentation.geojson"
+    model_settings = {
+        "model_path": "",
+        "tile_size": tile_size,
+    }
+    if pyramid_level:
+        model_settings["level"] = pyramid_level
     configuration = {
         "image_path": TEST_IMAGES_DIR / f"test{image_number}.tiff",
-        "model_settings": {
-            "model_path": "",
-            "tile_size": tile_size,
-            "level": 0,
-        },
+        "model_settings": model_settings,
         "output_file_path": saved_segmentation_path,
     }
     yolo_predictor = YoloPredictor.from_configuration(configuration)
     yolo_predictor.model = dummy_model
+
+    if pyramid_level is None:
+        pyramid_level = 0
+    assert yolo_predictor.level == pyramid_level
+    assert yolo_predictor.tile_size == (tile_size, tile_size)
+    assert yolo_predictor.tile_stride == (tile_size, tile_size)
+
     yolo_predictor.prediction_generator = functions.color_background
     yolo_predictor.predict(saved_segmentation_path)
     gdf = gpd.read_file(saved_segmentation_path)
