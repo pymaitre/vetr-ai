@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass, field
 
 import geopandas as gpd
@@ -5,11 +6,13 @@ import numpy as np
 import pytest
 import torch
 from ultralytics.engine.results import Boxes, Masks
+
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import YoloPredictor, functions
+
 from .utils import TEST_IMAGES_DIR, read_test_slide
-import os
+
 
 @dataclass
 class DummyModelResults:
@@ -203,13 +206,38 @@ def test_multilevel_prediction(level, image_number, tmp_path):
             == true_polygon_area - 4 * small_triangle_area * magnification_factor**2
         )
 
+
+@pytest.mark.parametrize("pyramid_level", [0, 1, None])
+def test_yolo_predictor_from_configuration(pyramid_level, tmp_path):
+    image_number = 6
+    tile_size = 64
+    _ = read_test_slide(image_number)
+    saved_segmentation_path = tmp_path / "segmentation.geojson"
+    model_settings = {
+        "model_path": "",
+        "tile_size": tile_size,
+    }
+    if pyramid_level is not None:
+        model_settings["level"] = pyramid_level
+    configuration = {
+        "image_path": TEST_IMAGES_DIR / f"test{image_number}.tiff",
+        "model_settings": model_settings,
+        "output_file_path": saved_segmentation_path,
+    }
+    yolo_predictor = YoloPredictor.from_configuration(configuration)
+    yolo_predictor.model = dummy_model
+
+    if pyramid_level is None:
+        pyramid_level = 0
+    assert yolo_predictor.level == pyramid_level
+    assert yolo_predictor.tile_size == (tile_size, tile_size)
+    assert yolo_predictor.tile_stride == (tile_size, tile_size)
+
+
 @pytest.mark.parametrize(
     "hf_path",
-    [
-        "hf:GabrielePalazzo/yolo11-seg-vetr-ai#yolo11-seg-panda.pt"
-    ],
+    ["hf:GabrielePalazzo/yolo11-seg-vetr-ai#yolo11-seg-panda.pt"],
 )
-
 def test_huggingfacemodel(hf_path):
     if os.getenv("CI") == "true":
         pytest.skip("Skipping on CI: requires private weights.")
@@ -225,9 +253,10 @@ def test_huggingfacemodel(hf_path):
 
     # Basic sanity checks that something real loaded
     assert model is not None
-    assert getattr(model, "model", None) is not None, "Ultralytics YOLO wrapper created, but inner model is None."
+    assert (
+        getattr(model, "model", None) is not None
+    ), "Ultralytics YOLO wrapper created, but inner model is None."
 
     # Extra: ensure it has parameters (helps catch 'loaded wrong file' cases)
     n_params = sum(p.numel() for p in model.model.parameters())
     assert n_params > 0, "Model has zero parameters; likely failed to load properly."
-

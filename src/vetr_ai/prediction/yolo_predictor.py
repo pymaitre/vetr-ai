@@ -9,6 +9,7 @@ import warnings
 from enum import Enum
 from pathlib import Path
 from typing import Any, Generator, Union
+
 import geopandas as gpd
 import numpy as np
 import shapely
@@ -18,8 +19,9 @@ from tqdm import tqdm
 from ultralytics import YOLO
 
 from vetr_ai.contours import get_multipolygon_from_mask_array
-from vetr_ai.utils import get_array_from_slide_region
 from vetr_ai.prediction import functions
+from vetr_ai.utils import get_array_from_slide_region
+
 
 class Axis(Enum):
     """Axis of the tile.
@@ -67,7 +69,7 @@ class YoloPredictor:
         self.output_image_size = tuple(
             np.asarray(self.tile_coordinates[-1]).reshape((2, 2)).sum(axis=0)
         )
-    
+
     @property
     def slide(self) -> OpenSlide:
         """Slide that will be predicted."""
@@ -103,11 +105,11 @@ class YoloPredictor:
         if (
             not isinstance(tile_tuple, (tuple))
             or len(tile_tuple) != 2
-            or all(isinstance(val, int) for val in tile_tuple)
+            or not all(isinstance(val, int) for val in tile_tuple)
         ):
             raise ValueError("tile_tuple must be either an int or a tuple[int, int].")
         return tile_tuple
-    
+
     def _iterate_tile(self, axis: Axis) -> Generator[tuple[int, int], None, None]:
         """Iterate over a given axis to generate all tiles.
 
@@ -164,7 +166,7 @@ class YoloPredictor:
             tile_size=tile_size,
             tile_stride=tile_stride,
             image_path=Path(conf["image_path"]),
-            level=conf["level"],
+            level=conf["model_settings"].get("level", 0),
         )
 
     def predict(self, destination_path: Path):
