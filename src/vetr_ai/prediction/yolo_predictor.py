@@ -18,7 +18,6 @@ from shapely.affinity import scale, translate
 from tqdm import tqdm
 from ultralytics import YOLO
 
-from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import functions
 from vetr_ai.utils import get_array_from_slide_region
 
@@ -184,19 +183,17 @@ class YoloPredictor:
                 result = self.model(tile)[0]
             if not result.masks:
                 continue
-            for box, mask in zip(result.boxes, result.masks):
-                xy_contour = get_multipolygon_from_mask_array(
-                    mask.data.cpu().numpy()[0], class_id=1
+            for box, contour in zip(result.boxes, result.masks.xy):
+                p = shapely.Polygon(contour)
+                poly = translate(
+                    scale(p, xfact=self.downsample, yfact=self.downsample, origin=(-0.5, -0.5)),
+                    xoff=coord[0],
+                    yoff=coord[1],
                 )
-                for p in xy_contour.geoms:
-                    poly = translate(
-                        scale(p, xfact=self.downsample, yfact=self.downsample, origin=(-0.5, -0.5)),
-                        xoff=coord[0],
-                        yoff=coord[1],
-                    )
-                    rows["geometry"].append(poly)
-                    class_name = result.names[box.cls.item()]
-                    rows["name"].append(class_name)
+                rows["geometry"].append(poly)
+                class_name = result.names[box.cls.item()]
+                rows["name"].append(class_name)
+
         df = gpd.GeoDataFrame(rows)
         result = []
         for n in df["name"].unique():
