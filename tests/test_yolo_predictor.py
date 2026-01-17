@@ -5,6 +5,7 @@ import geopandas as gpd
 import numpy as np
 import pytest
 import torch
+from PIL import Image
 from ultralytics.engine.results import Boxes, Masks
 
 from vetr_ai import get_mask_array_from_slide_region
@@ -71,13 +72,23 @@ def dummy_model(*args, **kwargs):
     )
 
 
-def dummy_segmentator(*args, **kwargs):
+def dummy_segmentator(*args, force_resize=False, **kwargs):
+    """Simulate YOLO segmentation.
+
+    When setting ``force_resize`` to ``True``, the input image
+    is rescaled to max 32 pixels in either width or height
+    (the image is not distorted). This simulates the behaviour of
+    YOLO, where result.masks have the same shape as the resized image.
+    """
     region_array = args[0]
+    if force_resize:
+        im = Image.fromarray(region_array)
+        im.thumbnail(size=(32, 32))
+        region_array = np.asarray(im)
     multipoly = get_multipolygon_from_mask_array(region_array[:, :, 0], class_id=255)
     pixels = []
     for poly in multipoly.geoms:
         contour_x, contour_y = poly.exterior.coords.xy
-        # print(np.asarray(contour_x).min(), np.asarray(contour_y).min(), np.asarray(contour_x).max(),  np.asarray(contour_y).max())
         pixels.append(
             {
                 "class": 1,
@@ -116,6 +127,10 @@ def dummy_segmentator(*args, **kwargs):
     return DummyModelResults(
         names={0: "tissue", 1: "tumor"},
     )
+
+
+def resized_dummy_segmentator(*args, **kwargs):
+    return dummy_segmentator(*args, force_resize=True, **kwargs)
 
 
 @pytest.mark.parametrize("image_number", [5])
@@ -165,7 +180,10 @@ def test_tile_prediction(image_number, tile_size, tmp_path):
         7,
     ],
 )
-def test_multilevel_prediction(level, image_number, tmp_path):
+@pytest.mark.parametrize(
+    "force_resize", [pytest.param(True, marks=pytest.mark.xfail(reason="reasons")), False]
+)
+def test_multilevel_prediction(level, image_number, force_resize, tmp_path):
     saved_segmentation_path = tmp_path / "segmentation.geojson"
     slide = read_test_slide(image_number)
     full_slide_array = get_mask_array_from_slide_region(
@@ -173,8 +191,9 @@ def test_multilevel_prediction(level, image_number, tmp_path):
     )
     original_geometry = get_multipolygon_from_mask_array(full_slide_array, class_id=255)
     expected_polygon = [x for x in original_geometry.geoms][0]
+    segmentator_model = resized_dummy_segmentator if force_resize else dummy_segmentator
     yolo_predictor = YoloPredictor(
-        model=dummy_segmentator,
+        model=segmentator_model,
         tile_size=(64, 64),
         tile_stride=(16, 16),
         image_path=TEST_IMAGES_DIR / f"test{image_number}.tiff",
