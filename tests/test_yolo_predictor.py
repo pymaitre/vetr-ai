@@ -38,9 +38,11 @@ def dummy_model(*args, **kwargs):
             "y": np.array([6, 7]),
         },
     ]
-    original_shape = (120, 225)
+    original_shape = args[0].shape[:2]  # (120, 225)
     for p in pixels:
         p["mask"] = np.zeros(original_shape, dtype=float)
+        if any([original_shape[0] <= 7, original_shape[1] <= 11]):
+            continue
         for x in p["x"]:
             for y in p["y"]:
                 p["mask"][y, x] = 1
@@ -83,8 +85,8 @@ def dummy_segmentator(*args, force_resize=False, **kwargs):
     region_array = args[0]
     if force_resize:
         im = Image.fromarray(region_array)
-        im.thumbnail(size=(32, 32))
-        region_array = np.asarray(im)
+        im.thumbnail(size=(32, 32), resample=Image.Resampling.NEAREST)
+        region_array = np.asarray(im, dtype=bool).astype(np.uint8)
     multipoly = get_multipolygon_from_mask_array(region_array[:, :, 0], class_id=255)
     pixels = []
     for poly in multipoly.geoms:
@@ -180,9 +182,7 @@ def test_tile_prediction(image_number, tile_size, tmp_path):
         7,
     ],
 )
-@pytest.mark.parametrize(
-    "force_resize", [pytest.param(True, marks=pytest.mark.xfail(reason="reasons")), False]
-)
+@pytest.mark.parametrize("force_resize", [True, False])
 def test_multilevel_prediction(level, image_number, force_resize, tmp_path):
     saved_segmentation_path = tmp_path / "segmentation.geojson"
     slide = read_test_slide(image_number)
@@ -206,24 +206,42 @@ def test_multilevel_prediction(level, image_number, force_resize, tmp_path):
     predicted_polygon = gdf.loc[0, "geometry"]
     predicted_perimeter = np.asarray(predicted_polygon.exterior.coords.xy)
     expected_perimeter = np.asarray(expected_polygon.exterior.coords.xy)
-    assert np.all(predicted_perimeter.min(axis=1) == expected_perimeter.min(axis=1)), (
-        predicted_perimeter.min(axis=1),
-        expected_perimeter.min(axis=1),
-    )
-    assert np.all(predicted_perimeter.max(axis=1) == expected_perimeter.max(axis=1))
+    if force_resize and image_number == 7:  # in this case the segmentation does not fully overlap
+        assert np.allclose(predicted_perimeter.min(axis=1), expected_perimeter.min(axis=1), atol=4)
+        assert np.allclose(predicted_perimeter.max(axis=1), expected_perimeter.max(axis=1), atol=4)
+    else:
+        assert np.all(predicted_perimeter.min(axis=1) == expected_perimeter.min(axis=1))
+        assert np.all(predicted_perimeter.max(axis=1) == expected_perimeter.max(axis=1))
     small_triangle_area = 0.5 * 0.5 / 2
     true_polygon_area = expected_polygon.area + 4 * small_triangle_area
     if level == 0:
-        assert predicted_polygon.area == expected_polygon.area
+        if force_resize:
+            # the resized images is four times smaller and has "rounded" vertices
+            assert predicted_polygon.area == expected_polygon.area - 1.5
+        else:
+            assert predicted_polygon.area == expected_polygon.area
     else:  # contours cannot exactly match
         if image_number == 6:  # magnification_factor == 2
             magnification_factor = 2
         elif image_number == 7:  # magnification_factor == 4
             magnification_factor = 4
-        assert (
-            predicted_polygon.area
-            == true_polygon_area - 4 * small_triangle_area * magnification_factor**2
-        )
+        if force_resize:
+            if image_number == 7:
+                assert np.allclose(
+                    predicted_polygon.area,
+                    true_polygon_area - 4 * small_triangle_area * magnification_factor**2 * 4,
+                    atol=8,
+                )
+            else:
+                assert (
+                    predicted_polygon.area
+                    == true_polygon_area - 4 * small_triangle_area * magnification_factor**2 * 4
+                )
+        else:
+            assert (
+                predicted_polygon.area
+                == true_polygon_area - 4 * small_triangle_area * magnification_factor**2
+            )
 
 
 @pytest.mark.parametrize("pyramid_level", [0, 1, None])
