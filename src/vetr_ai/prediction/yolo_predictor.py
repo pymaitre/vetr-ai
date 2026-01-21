@@ -18,6 +18,7 @@ from shapely.affinity import scale, translate
 from tqdm import tqdm
 from ultralytics import YOLO
 
+from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import functions
 from vetr_ai.utils import get_array_from_slide_region
 
@@ -183,16 +184,27 @@ class YoloPredictor:
                 result = self.model(tile)[0]
             if not result.masks:
                 continue
-            for box, contour in zip(result.boxes, result.masks.xy):
-                p = shapely.Polygon(contour)
-                poly = translate(
-                    scale(p, xfact=self.downsample, yfact=self.downsample, origin=(-0.5, -0.5)),
-                    xoff=coord[0],
-                    yoff=coord[1],
+            for box, mask in zip(result.boxes, result.masks):
+                # mask is a torch tensor of shape (1, rescaled_height, rescaled_width)
+                contour = get_multipolygon_from_mask_array(mask.data.cpu().numpy()[0], class_id=1)
+                # Rescale factor between the selected tile and the input size of the model (height, width).
+                yolo_rescale_factor = tuple(
+                    x / y for x, y in zip(tile.shape[:2], tuple(mask.shape[1:]))
                 )
-                rows["geometry"].append(poly)
-                class_name = result.names[box.cls.item()]
-                rows["name"].append(class_name)
+                for p in contour.geoms:
+                    poly = translate(
+                        scale(
+                            p,
+                            xfact=self.downsample * yolo_rescale_factor[1],
+                            yfact=self.downsample * yolo_rescale_factor[0],
+                            origin=(-0.5, -0.5),
+                        ),
+                        xoff=coord[0],
+                        yoff=coord[1],
+                    )
+                    rows["geometry"].append(poly)
+                    class_name = result.names[box.cls.item()]
+                    rows["name"].append(class_name)
 
         df = gpd.GeoDataFrame(rows)
         result = []
