@@ -185,18 +185,27 @@ class YoloPredictor:
             if not result.masks:
                 continue
             for box, mask in zip(result.boxes, result.masks):
-                xy_contour = get_multipolygon_from_mask_array(
-                    mask.data.cpu().numpy()[0], class_id=1
+                # mask is a torch tensor of shape (1, rescaled_height, rescaled_width)
+                contour = get_multipolygon_from_mask_array(mask.data.cpu().numpy()[0], class_id=1)
+                # Rescale factor between the selected tile and the input size of the model (height, width).
+                yolo_rescale_factor = tuple(
+                    x / y for x, y in zip(tile.shape[:2], tuple(mask.shape[1:]))
                 )
-                for p in xy_contour.geoms:
+                for p in contour.geoms:
                     poly = translate(
-                        scale(p, xfact=self.downsample, yfact=self.downsample, origin=(-0.5, -0.5)),
+                        scale(
+                            p,
+                            xfact=self.downsample * yolo_rescale_factor[1],
+                            yfact=self.downsample * yolo_rescale_factor[0],
+                            origin=(-0.5, -0.5),
+                        ),
                         xoff=coord[0],
                         yoff=coord[1],
                     )
                     rows["geometry"].append(poly)
                     class_name = result.names[box.cls.item()]
                     rows["name"].append(class_name)
+
         df = gpd.GeoDataFrame(rows)
         result = []
         for n in df["name"].unique():
