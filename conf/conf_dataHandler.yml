@@ -9,3 +9,6 @@ instance: "segmentation" #or "detection"
 tile_type: "TiffTile" #or "GeojsonTile"
 model: "Yolo"
 preprocessing: "low_res" #or "full_res"
+classes:
+  benign_tissue: [1, 2]
+  cancerous_tissue: [3, 4, 5]

@@ -39,6 +39,7 @@ def test_base_handler_split(
         train_filename="valid_train.csv",
         tile_type=TiffTile,
         output_size=(5, 5),
+        classes={"tissue": [1]},
     )
     handler.train_val_split(train_ratio=train_size)
     handler.create_dataset(full_res_preprocess)

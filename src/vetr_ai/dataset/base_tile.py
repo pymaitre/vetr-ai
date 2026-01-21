@@ -98,7 +98,7 @@ class Tile(ABC):
         """Segmentations of objects in the tile."""
 
     @abstractmethod
-    def read_data(self):
+    def read_data(self, *args, **kwargs):
         """Read image and label."""
 
     @property

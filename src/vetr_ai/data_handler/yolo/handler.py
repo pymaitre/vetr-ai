@@ -10,8 +10,8 @@ import pandas as pd
 
 from vetr_ai.data_handler import BaseDataHandler
 from vetr_ai.dataset import Tile
-from vetr_ai.utils import Instance
 from vetr_ai.preprocessing import PreprocessingParameters
+from vetr_ai.utils import Instance
 
 from .utils import (
     get_bounding_box_from_contour,
@@ -23,7 +23,7 @@ from .utils import (
 
 def _read_and_save_tile(patient_tile: Tile, data_handler: BaseDataHandler, output_directory: Path):
     """Read tile data and save them to the dataset directory."""
-    patient_tile.read_data()
+    patient_tile.read_data(classes=data_handler.classes)
     data_handler.save_tile(patient_tile, output_directory)
 
 

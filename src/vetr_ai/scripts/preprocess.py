@@ -70,6 +70,7 @@ def preprocess(conf: Optional[dict] = None):
         limit=conf.get("limit", 8000),
         num_workers=conf.get("num_workers", 1),
         tile_type=tile_type,
+        classes=conf.get("classes", None),
     )
     handler.train_val_split()
     handler.create_dataset(preprocessing)

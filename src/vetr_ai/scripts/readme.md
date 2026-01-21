@@ -35,6 +35,7 @@ The config yaml file structure is located in `conf/conf_dataHandler.yml`, you ne
 | tile_type         |  Which dataset type you're using   | "TiffTile" / "GeojsonTile" |
 | model             |  which model the dataset should preprocess   | currently only "Yolo" |
 | preprocessing     |  Quality of preprocessing   | "low_res" / "full_res" |
+| classes     |  Classes (labels and values) to train models   | {"label1": [val1, val2], "label2": [val3]} |
 
 ## `train_yolo.py`
 Trains a **YOLO11** model for tissue segmentation using the preprocessed tiles. Reads model, data, and hyperparameters from the YAML config and saves checkpoints and logs.

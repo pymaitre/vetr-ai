@@ -1,7 +1,7 @@
 """Dataset tiles for the datasets with labels saved as .geojson files."""
 
 from pathlib import Path
-from typing import Union
+from typing import Any, Union
 
 import geopandas as gpd
 import numpy as np
@@ -90,7 +90,7 @@ class GeojsonTile(Tile):
             )
         return self._annotations_df
 
-    def read_data(self):
+    def read_data(self, classes: dict[str, Any] | None = None):
         df = self.annotations_df
         region_minx, region_miny = self.region.origin
         region_maxx, region_maxy = tuple(

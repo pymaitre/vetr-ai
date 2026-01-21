@@ -5,7 +5,7 @@ red channel (an example of this format is the PANDA dataset).
 """
 
 from pathlib import Path
-from typing import Union
+from typing import Any, Union
 
 import numpy as np
 from openslide import OpenSlide, open_slide
@@ -73,22 +73,31 @@ class TiffTile(Tile):
             self._mask_slide = open_slide(self._mask_path)
         return self._mask_slide
 
-    def read_data(self):
+    def read_data(self, classes: dict[str, Any] | None = None):
+        if classes is None:
+            raise ValueError("Label classes must be specified for Tiff tiles.")
         mask_array = get_mask_array_from_slide_region(
             self.mask_slide,
             (*self.region.origin, *self.region.size),
             out_size=self.region.out_size,
         )
-        trainable_values = [c.value for c in LabelClasses if c.value < 100]
+        # trainable_values = [c.value for c in LabelClasses if c.value < 100]
+        trainable_classes = [c.name for c in LabelClasses if c.value < 100]
 
-        for class_label in trainable_values:
+        # for class_label in trainable_values:
+        for class_label, class_values in classes.items():
             # Provisory rule-based masks (tissue vs tumour binary classification)
-            if class_label == LabelClasses.benign_tissue.value:
-                class_mask = ((mask_array > 0) & (mask_array <= 2)).astype(np.uint8)
-            elif class_label == LabelClasses.cancerous_tissue.value:
-                class_mask = (mask_array > 2).astype(np.uint8)
-            else:
-                continue
+            # if class_label == LabelClasses.benign_tissue.value:
+            #     class_mask = ((mask_array > 0) & (mask_array <= 2)).astype(np.uint8)
+            # elif class_label == LabelClasses.cancerous_tissue.value:
+            #     class_mask = (mask_array > 2).astype(np.uint8)
+            # else:
+            #     continue
+            if class_label not in trainable_classes:
+                raise ValueError(
+                    f"The provided class label ({class_label}) is currently unsupported."
+                )
+            class_mask = np.isin(mask_array, class_values).astype(np.uint8)
             if not class_mask.any():
                 continue
             connected_segmentation = get_connected_segmentation_from_mask(
