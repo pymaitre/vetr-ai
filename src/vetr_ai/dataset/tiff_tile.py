@@ -13,9 +13,9 @@ from openslide import OpenSlide, open_slide
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_connected_segmentation_from_mask
 from vetr_ai.utils import Instance
-from .classes import LabelClasses
 
 from .base_tile import Region, Tile
+from .classes import LabelClasses
 
 
 class TiffTile(Tile):
@@ -79,12 +79,8 @@ class TiffTile(Tile):
             (*self.region.origin, *self.region.size),
             out_size=self.region.out_size,
         )
-
-        mask_array = mask_array.astype(np.int32)
-
         trainable_values = [c.value for c in LabelClasses if c.value < 100]
 
-        any_seg = False
         for class_label in trainable_values:
             # Provisory rule-based masks (tissue vs tumour binary classification)
             if class_label == LabelClasses.benign_tissue.value:
@@ -100,17 +96,13 @@ class TiffTile(Tile):
             )
             if not connected_segmentation.is_empty:
                 self.segmentations.append(connected_segmentation)
-                any_seg = True
 
-        if not any_seg:
-            return
-
-        self._image_array = get_array_from_slide_region(
-            self.image_slide,
-            (*self.region.origin, *self.region.size),
-            out_size=self.region.out_size,
-        )
-
+        if self.has_segmentations:
+            self._image_array = get_array_from_slide_region(
+                self.image_slide,
+                (*self.region.origin, *self.region.size),
+                out_size=self.region.out_size,
+            )
 
     def __getstate__(self):
         """Drop openslide objects before dumping to pickle."""
