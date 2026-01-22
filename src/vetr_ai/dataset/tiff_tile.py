@@ -4,11 +4,12 @@ label in RGB .tiff format, where the label is annotated on the
 red channel (an example of this format is the PANDA dataset).
 """
 
+import logging
 from pathlib import Path
 from typing import Any, Union
 
 import numpy as np
-from openslide import OpenSlide, open_slide
+from openslide import OpenSlide, OpenSlideError, open_slide
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_connected_segmentation_from_mask
@@ -16,6 +17,8 @@ from vetr_ai.utils import Instance
 
 from .base_tile import Region, Tile
 from .classes import LabelClasses
+
+logger = logging.getLogger(__name__)
 
 
 class TiffTile(Tile):
@@ -107,11 +110,20 @@ class TiffTile(Tile):
                 self.segmentations.append(connected_segmentation)
 
         if self.has_segmentations:
-            self._image_array = get_array_from_slide_region(
-                self.image_slide,
-                (*self.region.origin, *self.region.size),
-                out_size=self.region.out_size,
-            )
+            try:
+                self._image_array = get_array_from_slide_region(
+                    self.image_slide,
+                    (*self.region.origin, *self.region.size),
+                    out_size=self.region.out_size,
+                )
+            except OpenSlideError as err:
+                logger.warning(
+                    "Could not open image array due to the following exception: "
+                    f"{err}. This tile will be skipped. Tile information: "
+                    f"slide name: {self._image_path.stem}, "
+                    f"region coordinates: {self.region}"
+                )
+                self.segmentations = []
 
     def __getstate__(self):
         """Drop openslide objects before dumping to pickle."""
