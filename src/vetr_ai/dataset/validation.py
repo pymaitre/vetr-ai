@@ -71,7 +71,6 @@ def split_patients(
             - dataframe containing valid patients with the same structure of the original dataframe.
             - dataframe containing invalid patients with patient id and information about image/label (if they are present and their size).
     """
-    Image.MAX_IMAGE_PIXELS = None
     valid_patients = []
     invalid_patients = []
     counter = 0
@@ -148,10 +147,6 @@ def check_number_tissues(labels_path: Path):
         writer.writerows(output_data)
 
     print(f"CSV saved to: {output_csv_path}")
-
-
-# Example usage
-file_path = Path("/media/data_disk/tiling_mrxs/train_images/labels/-_17-8-2023_09-17-47_48016.txt")
 
 
 def polygon_area(coords):
