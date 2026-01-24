@@ -123,7 +123,7 @@ class TiffTile(Tile):
                     f"slide name: {self._image_path.stem}, "
                     f"region coordinates: {self.region}"
                 )
-                self.segmentations = []
+                self._segmentations = []
 
     def __getstate__(self):
         """Drop openslide objects before dumping to pickle."""
