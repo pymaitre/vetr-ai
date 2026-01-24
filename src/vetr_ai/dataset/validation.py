@@ -3,6 +3,7 @@
 import csv
 from pathlib import Path
 
+import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -205,12 +206,6 @@ def analyze_tissues_in_folder(folder_path, output_csv="./tissue_stats.csv"):
     print(f"Results written to {output_csv}")
 
 
-import matplotlib.patches as patches
-import matplotlib.pyplot as plt
-import numpy as np
-from PIL import Image
-
-
 def check_label(dataset_path: str, patient_id: str):
     """
     Plot the segmentation mask of a patient using matplotlib.
@@ -250,6 +245,3 @@ def check_label(dataset_path: str, patient_id: str):
     print(f"Saved to {save_path}")
     ax.axis("off")
     plt.show()
-
-
-# analyze_tissues_in_folder("/media/data_disk/tiling_mrxs/train_images/labels")
