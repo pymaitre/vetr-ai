@@ -79,23 +79,23 @@ class TiffTile(Tile):
     def read_data(self, classes: dict[str, Any] | None = None):
         if classes is None:
             raise ValueError("Label classes must be specified for Tiff tiles.")
-        mask_array = get_mask_array_from_slide_region(
-            self.mask_slide,
-            (*self.region.origin, *self.region.size),
-            out_size=self.region.out_size,
-        )
-        # trainable_values = [c.value for c in LabelClasses if c.value < 100]
+        try:
+            mask_array = get_mask_array_from_slide_region(
+                self.mask_slide,
+                (*self.region.origin, *self.region.size),
+                out_size=self.region.out_size,
+            )
+        except OpenSlideError as err:
+            logger.warning(
+                "Could not open mask array due to the following exception: "
+                f"{err}. This tile will be skipped. Tile information: "
+                f"mask slide name: {self._mask_path.stem}, "
+                f"region coordinates: {self.region}"
+            )
+            return
         trainable_classes = [c.name for c in LabelClasses if c.value < 100]
 
-        # for class_label in trainable_values:
         for class_label, class_values in classes.items():
-            # Provisory rule-based masks (tissue vs tumour binary classification)
-            # if class_label == LabelClasses.benign_tissue.value:
-            #     class_mask = ((mask_array > 0) & (mask_array <= 2)).astype(np.uint8)
-            # elif class_label == LabelClasses.cancerous_tissue.value:
-            #     class_mask = (mask_array > 2).astype(np.uint8)
-            # else:
-            #     continue
             if class_label not in trainable_classes:
                 raise ValueError(
                     f"The provided class label ({class_label}) is currently unsupported."
