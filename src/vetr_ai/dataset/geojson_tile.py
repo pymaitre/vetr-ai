@@ -1,5 +1,6 @@
 """Dataset tiles for the datasets with labels saved as .geojson files."""
 
+import logging
 from pathlib import Path
 from typing import Any, Union
 
@@ -7,7 +8,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
-from openslide import OpenSlide
+from openslide import OpenSlide, OpenSlideError
 from shapely.affinity import translate
 
 from vetr_ai import get_array_from_slide_region
@@ -16,6 +17,8 @@ from vetr_ai.utils import Instance
 
 from .base_tile import Region, Tile
 from .classes import LabelClasses
+
+logger = logging.getLogger(__name__)
 
 
 def _segmentation_outside_bounds(segmentation_bounds, bounds):
@@ -143,8 +146,17 @@ class GeojsonTile(Tile):
                     continue
                 self._segmentations.append(segmentation)
         if self.has_segmentations:
-            self._image_array = get_array_from_slide_region(
-                self.image_slide,
-                (*self.region.origin, *self.region.size),
-                out_size=self.region.out_size,
-            )
+            try:
+                self._image_array = get_array_from_slide_region(
+                    self.image_slide,
+                    (*self.region.origin, *self.region.size),
+                    out_size=self.region.out_size,
+                )
+            except (OpenSlideError, OSError) as err:
+                logger.warning(
+                    "Could not open image array due to the following exception: "
+                    f"{err}. This tile will be skipped. Tile information: "
+                    f"slide name: {self._image_path.stem}, "
+                    f"region coordinates: {self.region}"
+                )
+                self._segmentations = []

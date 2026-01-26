@@ -85,7 +85,7 @@ class TiffTile(Tile):
                 (*self.region.origin, *self.region.size),
                 out_size=self.region.out_size,
             )
-        except OpenSlideError as err:
+        except (OpenSlideError, OSError) as err:
             logger.warning(
                 "Could not open mask array due to the following exception: "
                 f"{err}. This tile will be skipped. Tile information: "
@@ -116,7 +116,7 @@ class TiffTile(Tile):
                     (*self.region.origin, *self.region.size),
                     out_size=self.region.out_size,
                 )
-            except OpenSlideError as err:
+            except (OpenSlideError, OSError) as err:
                 logger.warning(
                     "Could not open image array due to the following exception: "
                     f"{err}. This tile will be skipped. Tile information: "
