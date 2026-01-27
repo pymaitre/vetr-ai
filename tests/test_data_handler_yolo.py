@@ -29,7 +29,7 @@ def panda_dataset_path() -> Path:
 def test_base_handler_split(
     num_workers: int, panda_dataset_path: Path, instance: Instance, tmp_path: Path
 ):
-    classes = [LabelClasses.tissue]
+    classes = [LabelClasses.tissue, LabelClasses.benign_tissue]
     train_size = 0.8
     handler = YoloDataHandler(
         input_data_directory=panda_dataset_path,
