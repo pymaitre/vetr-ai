@@ -104,7 +104,7 @@ class TiffTile(Tile):
             if not class_mask.any():
                 continue
             connected_segmentation = get_connected_segmentation_from_mask(
-                class_mask, class_id=class_label
+                class_mask, class_id=getattr(LabelClasses, class_label).value
             )
             if not connected_segmentation.is_empty:
                 self.segmentations.append(connected_segmentation)

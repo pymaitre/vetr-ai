@@ -14,6 +14,7 @@ from PIL import Image
 from vetr_ai.contours import Segmentation
 from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import GeojsonTile, Region, TiffTile, Tile
+from vetr_ai.dataset.classes import LabelClasses
 from vetr_ai.utils import Instance
 
 from .image_generator import draw_segmentation_around_square
@@ -48,7 +49,7 @@ def test_tile_image(image_path: Path, tile_type: Type[Tile]):
         instance=Instance.segmentation,
         region=Region(origin=(0, 0), size=tile_size),
     )
-    tile.read_data(classes={"tissue": [1]})
+    tile.read_data(classes={"benign_tissue": [1]})
     true_image = np.asarray(Image.open(image_path))[:5, :5]
     assert np.asarray(tile.image).shape[:-1] == tile_size
     assert np.all(true_image == np.asarray(tile.image))
@@ -65,7 +66,7 @@ def test_written_tile_image(image_path: Path, tile_type: Type[Tile], tmp_path: P
         instance=Instance.segmentation,
         region=Region(origin=(0, 0), size=tile_size),
     )
-    tile.read_data(classes={"tissue": [1]})
+    tile.read_data(classes={"benign_tissue": [1]})
     (tmp_path / "images").mkdir(parents=True, exist_ok=True)
     (tmp_path / "labels").mkdir(parents=True, exist_ok=True)
     YoloDataHandler(
@@ -91,7 +92,7 @@ def test_tile_label_detection(image_path: Path, tile_size, tile_type: Type[Tile]
         instance=Instance.detection,
         region=Region(origin=(0, 0), size=tile_size),
     )
-    tile.read_data(classes={"tissue": [1]})
+    tile.read_data(classes={"benign_tissue": [1]})
     labels = YoloDataHandler.generate_label(tile, Instance.detection).split("\n")
     class_ids = [int(l.split(" ", 1)[0]) for l in labels if l.strip()]
     assert set(class_ids).issubset({0, 1})
@@ -120,13 +121,13 @@ def test_tile_label_segmentation(image_path: Path, tile_size, tile_type: Type[Ti
         instance=Instance.segmentation,
         region=Region(origin=(0, 0), size=tile_size),
     )
-    tile.read_data(classes={"tissue": [1]})
+    tile.read_data(classes={"benign_tissue": [1]})
     labels = YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
     class_ids = [int(l.split(" ", 1)[0]) for l in labels if l.strip()]
     assert set(class_ids).issubset({0, 1})
     label = labels[0]
     class_identifier, contour = label.split(" ", 1)
-    assert int(class_identifier) == 0
+    assert int(class_identifier) == LabelClasses.benign_tissue.value
     contour = [float(x) for x in contour.split(" ")]
     generated_contour = shapely.Polygon(np.array(contour).reshape(-1, 2) * tile_size)
     true_contour = shapely.Polygon([[3, 2.5], [3.5, 2], [4, 2.5], [3.5, 3]])
@@ -145,7 +146,7 @@ def test_full_tile_label_segmentation(
         instance=Instance.segmentation,
         region=Region(origin=(0, 0), size=tile_size),
     )
-    tile.read_data(classes={"tissue": [1]})
+    tile.read_data(classes={"benign_tissue": [1]})
     labels = YoloDataHandler.generate_label(tile, Instance.segmentation).split("\n")
     if isinstance(tile, TiffTile):
         class_ids = [int(l.split(" ", 1)[0]) for l in labels if l.strip()]
@@ -157,7 +158,7 @@ def test_full_tile_label_segmentation(
 
     for label in labels:
         class_identifier, contour = label.split(" ", 1)
-        assert int(class_identifier) == 0
+        assert int(class_identifier) == LabelClasses.benign_tissue.value
         assert len([float(x) for x in contour.split(" ")]) % 2 == 0
 
     expected_area = (10**2 - 0.5) - (6**2 - 0.5) + (2**2 - 0.5)
@@ -168,10 +169,12 @@ def test_full_tile_label_segmentation(
     true_segmentation = true_segmentation.concatenate(draw_segmentation_around_square(8, 9, 2))
     assert sum([x.polygon.area for x in tile.segmentations]) == true_segmentation.polygon.area
 
-    generated_segmentation = Segmentation(shapely.Polygon(), class_id=0)
+    generated_segmentation = Segmentation(
+        shapely.Polygon(), class_id=LabelClasses.benign_tissue.value
+    )
     for s in tile.segmentations:
         generated_segmentation = generated_segmentation.concatenate(
-            Segmentation.from_array(s.array, class_id=0)
+            Segmentation.from_array(s.array, class_id=LabelClasses.benign_tissue.value)
         )
     unique_points_generated_segmentation = np.unique(generated_segmentation.array, axis=1)
     unique_points_true_segmentation = np.unique(true_segmentation.array, axis=1)

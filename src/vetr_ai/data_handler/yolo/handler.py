@@ -132,13 +132,14 @@ class YoloDataHandler(BaseDataHandler):
         segmentation_labels = [translate_segmentation(seg) for seg in tile.segmentations]
         if instance == Instance.segmentation:
             labels = [
-                yolo_label(0, normalize_label(seg.array.ravel(), tile.region.size))
+                yolo_label(seg.class_id, normalize_label(seg.array.ravel(), tile.region.size))
                 for seg in segmentation_labels
             ]
         elif instance == Instance.detection:
             labels = [
                 yolo_label(
-                    0, normalize_label(get_bounding_box_from_contour(seg.array), tile.region.size)
+                    seg.class_id,
+                    normalize_label(get_bounding_box_from_contour(seg.array), tile.region.size),
                 )
                 for seg in segmentation_labels
             ]
