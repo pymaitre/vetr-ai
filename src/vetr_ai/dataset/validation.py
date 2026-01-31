@@ -3,6 +3,7 @@
 import csv
 from pathlib import Path
 
+import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -51,6 +52,8 @@ def check_slide(slide_path: Path) -> tuple[bool, bool, tuple[int, int]]:
         is_valid = False
     except ValueError:
         is_valid = False
+    except Image.DecompressionBombError:
+        is_valid = False
     return is_valid, exists, size
 
 
@@ -69,7 +72,6 @@ def split_patients(
             - dataframe containing valid patients with the same structure of the original dataframe.
             - dataframe containing invalid patients with patient id and information about image/label (if they are present and their size).
     """
-    Image.MAX_IMAGE_PIXELS = None
     valid_patients = []
     invalid_patients = []
     counter = 0
@@ -148,10 +150,6 @@ def check_number_tissues(labels_path: Path):
     print(f"CSV saved to: {output_csv_path}")
 
 
-# Example usage
-file_path = Path("/media/data_disk/tiling_mrxs/train_images/labels/-_17-8-2023_09-17-47_48016.txt")
-
-
 def polygon_area(coords):
     x, y = zip(*coords)
     return 0.5 * abs(sum(x[i] * y[i + 1] - x[i + 1] * y[i] for i in range(-1, len(coords) - 1)))
@@ -208,12 +206,6 @@ def analyze_tissues_in_folder(folder_path, output_csv="./tissue_stats.csv"):
     print(f"Results written to {output_csv}")
 
 
-import matplotlib.patches as patches
-import matplotlib.pyplot as plt
-import numpy as np
-from PIL import Image
-
-
 def check_label(dataset_path: str, patient_id: str):
     """
     Plot the segmentation mask of a patient using matplotlib.
@@ -253,6 +245,3 @@ def check_label(dataset_path: str, patient_id: str):
     print(f"Saved to {save_path}")
     ax.axis("off")
     plt.show()
-
-
-# analyze_tissues_in_folder("/media/data_disk/tiling_mrxs/train_images/labels")
