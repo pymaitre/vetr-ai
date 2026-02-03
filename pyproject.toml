@@ -10,7 +10,6 @@ dependencies = [
   "matplotlib>=3.10.7",
   'numpy>=2.1,<2.3; python_version < "3.11"',
   'numpy>=2.3.3; python_version >= "3.11"',
-  "opencv-python>=4.11.0.86",
   "openslide-python>=1.4.2",
   "pandas>=2.3.3",
   "pillow>=11.3.0",
@@ -23,6 +22,7 @@ dependencies = [
   "ultralytics>=8.3.208",
   "imagecodecs>=2025.3.30",
   "huggingface-hub>=1.2.3",
+  "opencv-python-headless>=4.11.0.86",
 ]
 
 [dependency-groups]
@@ -31,6 +31,9 @@ dev = [
   "sphinx>=8.0.0",
   "sphinx-rtd-theme>=3.0.2",
   "pre-commit>=3.8.0",
+]
+gui = [
+    "opencv-python>=4.11.0.86",
 ]
 
 [build-system]
