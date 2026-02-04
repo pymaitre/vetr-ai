@@ -57,6 +57,7 @@ def process_full_resolution_slide(
     file_format: str,
     output_size: tuple[int, int],
     tile_type: Type[Tile],
+    tile_size: tuple[int, int] | None = None,
 ) -> Generator[Tile, Any, None]:
     """
     Preprocess images at the highest possible resolution.
@@ -86,13 +87,15 @@ def process_full_resolution_slide(
     image_slide = full_tile.image_slide
     mask_slide = full_tile.mask_slide
     annotations_df = full_tile.annotations_df
+    if tile_size is None:
+        tile_size = output_size
     for tile_number, (x, y) in enumerate(
         itertools.product(
-            range(0, full_tile.image_size[0] - output_size[0] + 1, output_size[0]),
-            range(0, full_tile.image_size[1] - output_size[1] + 1, output_size[1]),
+            range(0, full_tile.image_size[0] - tile_size[0] + 1, tile_size[0]),
+            range(0, full_tile.image_size[1] - tile_size[1] + 1, tile_size[1]),
         ),
     ):
-        region = Region(out_size=output_size, origin=(x, y), size=output_size)
+        region = Region(out_size=output_size, origin=(x, y), size=tile_size)
         yield tile_type(
             name=patient_name,
             file_format=file_format,
