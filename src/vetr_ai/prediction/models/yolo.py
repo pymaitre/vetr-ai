@@ -1,6 +1,7 @@
 """Customized version of YOLO from ultralytics for inference."""
 
 import warnings
+from pathlib import Path
 
 from ultralytics import YOLO
 from ultralytics.engine.results import Results
@@ -13,7 +14,16 @@ __all__ = ["YOLOPredictor"]
 class YOLOPredictor(BasePredictor):
     """Class for running YOLO inference."""
 
-    def __init__(self, model: YOLO):
+    def __init__(self, model: str | Path | YOLO):
+        """Instantiate the YOLO predictor.
+
+        Args:
+            model (str | Path | YOLO): Either the actual model or its path
+                to model file, i.e. "yolo11n.pt", "yolo11n.yaml".
+        """
+        if isinstance(model, (str, Path)):
+            model_path = model
+            model = YOLO(model_path)
         self._model = model
 
     def __call__(self, source) -> Results:
