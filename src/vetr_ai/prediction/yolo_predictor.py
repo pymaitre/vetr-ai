@@ -5,7 +5,6 @@ https://github.com/ultralytics/yolov5
 """
 
 import itertools
-import warnings
 from enum import Enum
 from pathlib import Path
 from typing import Any, Generator, Union
@@ -22,6 +21,8 @@ from ultralytics.engine.results import Results
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import functions
 from vetr_ai.utils import get_array_from_slide_region
+
+from .models import BasePredictor, YOLOPredictor
 
 
 class Axis(Enum):
@@ -41,7 +42,7 @@ class Axis(Enum):
 class YoloPredictor:
     def __init__(
         self,
-        model,
+        model: BasePredictor,
         tile_size: tuple[int, int],
         tile_stride: tuple[int, int],
         image_path: Path,
@@ -163,7 +164,7 @@ class YoloPredictor:
         tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
         model_path = functions.resolve_model_path(conf["model_settings"]["model_path"])
         return cls(
-            model=YOLO(model_path),
+            model=YOLOPredictor(YOLO(model_path)),
             tile_size=tile_size,
             tile_stride=tile_stride,
             image_path=Path(conf["image_path"]),
@@ -182,10 +183,7 @@ class YoloPredictor:
                 For more information, refer to
                 the documentation: https://docs.ultralytics.com/reference/engine/results/.
         """
-        with warnings.catch_warnings():
-            warnings.simplefilter(action="ignore", category=FutureWarning)
-            result = self.model(tile)[0]
-        return result
+        return self.model(tile)
 
     def predict(self, destination_path: Path):
         """Generate prediction and save it to a geojson file."""
