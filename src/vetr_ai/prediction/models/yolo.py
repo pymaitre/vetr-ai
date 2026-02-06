@@ -22,7 +22,7 @@ class YOLOPredictor(BasePredictor):
                 to model file, i.e. "yolo11n.pt", "yolo11n.yaml".
         """
         if isinstance(model, (str, Path)):
-            model_path = model
+            model_path = self._resolve_model_path(model)
             model = YOLO(model_path)
         self._model = model
 
