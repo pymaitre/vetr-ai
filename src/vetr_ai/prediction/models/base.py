@@ -24,6 +24,18 @@ class BasePredictor(ABC):
 
     @staticmethod
     def _resolve_model_path(model_path: str | Path) -> Path:
+        """Parse model path.
+
+        Args:
+            model_path (str | Path): Model paths can either refer to model stored
+                locally or on Huggingface. Local paths are returned as they are.
+                Path pointing to Huggingface repository must be in the following format:
+                "hf:<username>/<repo_name>#<path/to/model.pt>"
+                Huggingface models are cached locally and their local path is returned.
+
+        Returns:
+            Path: Path to the model.
+        """
         model_path = str(model_path)
         if model_path.startswith("hf:"):
             spec = model_path[3:]
