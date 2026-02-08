@@ -5,7 +5,6 @@ https://github.com/ultralytics/yolov5
 """
 
 import itertools
-import warnings
 from enum import Enum
 from pathlib import Path
 from typing import Any, Generator, Union
@@ -16,11 +15,12 @@ import shapely
 from openslide import OpenSlide, open_slide
 from shapely.affinity import scale, translate
 from tqdm import tqdm
-from ultralytics import YOLO
+from ultralytics.engine.results import Results
 
 from vetr_ai.contours import get_multipolygon_from_mask_array
-from vetr_ai.prediction import functions
 from vetr_ai.utils import get_array_from_slide_region
+
+from .models import BasePredictor, YOLOPredictor
 
 
 class Axis(Enum):
@@ -40,7 +40,7 @@ class Axis(Enum):
 class YoloPredictor:
     def __init__(
         self,
-        model,
+        model: BasePredictor,
         tile_size: tuple[int, int],
         tile_stride: tuple[int, int],
         image_path: Path,
@@ -160,14 +160,27 @@ class YoloPredictor:
         if tile_stride is None:
             tile_stride = tile_size
         tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
-        model_path = functions.resolve_model_path(conf["model_settings"]["model_path"])
         return cls(
-            model=YOLO(model_path),
+            model=YOLOPredictor(conf["model_settings"]["model_path"]),
             tile_size=tile_size,
             tile_stride=tile_stride,
             image_path=Path(conf["image_path"]),
             level=conf["model_settings"].get("level", 0),
         )
+
+    def _infer_tile(self, tile: np.ndarray) -> Results:
+        """Run inference on a given tile.
+
+        Args:
+            tile (np.ndarray): array containing tile pixels of shape (height, width, color_channels).
+
+        Returns:
+            Results: Result of the inference, containing predicted classes and bounding boxes.
+                In addition top them segmentation masks are returned, depending on the model.
+                For more information, refer to
+                the documentation: https://docs.ultralytics.com/reference/engine/results/.
+        """
+        return self.model(tile)
 
     def predict(self, destination_path: Path):
         """Generate prediction and save it to a geojson file."""
@@ -179,9 +192,7 @@ class YoloPredictor:
             tile = get_array_from_slide_region(
                 slide=self.slide, region=coord, slide_level=self.level
             )
-            with warnings.catch_warnings():
-                warnings.simplefilter(action="ignore", category=FutureWarning)
-                result = self.model(tile)[0]
+            result = self._infer_tile(tile)
             if not result.masks:
                 continue
             for box, mask in zip(result.boxes, result.masks):
