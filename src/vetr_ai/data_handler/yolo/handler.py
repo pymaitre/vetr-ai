@@ -3,15 +3,15 @@
 from functools import partial
 from multiprocessing.pool import Pool
 from pathlib import Path
-from typing import Callable, Generator, Type
+from typing import Callable, Generator
 
 import cv2
 import pandas as pd
 
 from vetr_ai.data_handler import BaseDataHandler
 from vetr_ai.dataset import Tile
-from vetr_ai.utils import Instance
 from vetr_ai.preprocessing import PreprocessingParameters
+from vetr_ai.utils import Instance
 
 from .utils import (
     get_bounding_box_from_contour,
@@ -32,9 +32,7 @@ class YoloDataHandler(BaseDataHandler):
 
     def _create_dataset_subset(
         self,
-        preprocessor: Callable[
-            [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
-        ],
+        preprocessor: Callable[[PreprocessingParameters], Generator[Tile, None, None]],
         subset_df: pd.DataFrame,
         subset_name: str,
     ):
@@ -69,9 +67,7 @@ class YoloDataHandler(BaseDataHandler):
 
     def create_dataset(
         self,
-        preprocessor: Callable[
-            [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
-        ],
+        preprocessor: Callable[[PreprocessingParameters], Generator[Tile, None, None]],
     ):
         """
         Process images and labels and generate a valid train/validation dataset.

@@ -7,8 +7,10 @@ import pytest
 
 from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import TiffTile
-from vetr_ai.preprocessing import full_res_preprocess
+from vetr_ai.preprocessing import full_res_preprocess, process_full_resolution_slide
 from vetr_ai.utils import Instance
+
+from .image_generator import generate_pyramidal_mask
 
 
 @pytest.fixture
@@ -62,3 +64,45 @@ def test_base_handler_split(
             assert contour.shape[0] % 2 == 0
             assert np.all(contour <= 1)
             assert np.all(contour >= 0)
+
+
+@pytest.mark.parametrize(
+    "instance",
+    [
+        Instance.detection,
+        Instance.segmentation,
+    ],
+)
+@pytest.mark.parametrize("patch_size", [None, 10, 20])
+def test_different_patch_sizes(patch_size: int | None, instance: Instance, tmp_path: Path):
+    patient_name = "test1"
+    dataset_dir = tmp_path / "dataset"
+    (dataset_dir / "train_images").mkdir(parents=True, exist_ok=True)
+    (dataset_dir / "train_label_masks").mkdir(parents=True, exist_ok=True)
+    generate_pyramidal_mask(magnification=2, image_number=1, save_path=dataset_dir / "train_images")
+    generate_pyramidal_mask(
+        magnification=2, image_number="1_mask", save_path=dataset_dir / "train_label_masks"
+    )
+    # this is the mask array: image_array[40:60, 52:72, :] = 255
+    # image size: (128, 256, 3)
+    # at full resolution we extract 12*25=300 tiles
+    if patch_size is None:
+        tile_size = None
+    else:
+        tile_size = (patch_size, patch_size)
+    generated_tiles = list(
+        process_full_resolution_slide(
+            patient_name,
+            data_directory=dataset_dir,
+            instance=instance,
+            file_format=".tiff",
+            output_size=(10, 10),
+            tile_type=TiffTile,
+            tile_size=tile_size,
+        )
+    )
+    if patch_size == 20:
+        expected_tiles_number = 6 * 12
+    else:
+        expected_tiles_number = 12 * 25
+    assert len(generated_tiles) == expected_tiles_number

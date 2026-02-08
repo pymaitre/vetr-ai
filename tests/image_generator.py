@@ -220,12 +220,12 @@ def generate_colormap_image_for_prediction():
             )
 
 
-def generate_pyramidal_mask(magnification: int, image_number: int):
+def generate_pyramidal_mask(magnification: int, image_number: int, save_path: Path = SAVE_PATH):
     image_array = np.zeros((128, 256, 3), dtype=np.uint8)
     image_array[40:60, 52:72, :] = 255  # create a square mask
     input_image_mpp = 0.25
     subsamplings = (1, magnification)
-    file_path = SAVE_PATH / f"test{image_number}.tiff"
+    file_path = save_path / f"test{image_number}.tiff"
     with tifffile.TiffWriter(file_path, bigtiff=True) as outtif:
         options = dict(
             photometric="rgb",
