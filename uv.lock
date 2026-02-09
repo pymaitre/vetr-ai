@@ -2104,6 +2104,11 @@ wheels = [
 ]
 
 [[package]]
+name = "segment-anything"
+version = "1.0"
+source = { git = "https://github.com/facebookresearch/segment-anything.git#dca509fe793f601edb92606367a655c15ac00fdf" }
+
+[[package]]
 name = "setuptools"
 version = "80.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2689,6 +2694,9 @@ dev = [
 gui = [
     { name = "opencv-python" },
 ]
+sam = [
+    { name = "segment-anything" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -2719,6 +2727,7 @@ dev = [
     { name = "sphinx-rtd-theme", specifier = ">=3.0.2" },
 ]
 gui = [{ name = "opencv-python", specifier = ">=4.11.0.86" }]
+sam = [{ name = "segment-anything", git = "https://github.com/facebookresearch/segment-anything.git" }]
 
 [[package]]
 name = "virtualenv"

@@ -34,6 +34,8 @@ dev = [
 ]
 gui = [
     "opencv-python>=4.11.0.86",
+sam = [
+    "segment-anything",
 ]
 
 [build-system]
@@ -48,3 +50,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ['tests/']
+
+[tool.uv.sources]
+segment-anything = { git = "https://github.com/facebookresearch/segment-anything.git" }
