@@ -5,7 +5,6 @@ https://github.com/ultralytics/yolov5
 """
 
 import itertools
-import warnings
 from enum import Enum
 from pathlib import Path
 from typing import Any, Generator, Union
@@ -16,12 +15,12 @@ import shapely
 from openslide import OpenSlide, open_slide
 from shapely.affinity import scale, translate
 from tqdm import tqdm
-from ultralytics import YOLO
 from ultralytics.engine.results import Results
 
 from vetr_ai.contours import get_multipolygon_from_mask_array
-from vetr_ai.prediction import functions
 from vetr_ai.utils import get_array_from_slide_region
+
+from .models import BasePredictor, YOLOPredictor
 
 
 class Axis(Enum):
@@ -41,7 +40,7 @@ class Axis(Enum):
 class YoloPredictor:
     def __init__(
         self,
-        model,
+        model: BasePredictor,
         tile_size: tuple[int, int],
         tile_stride: tuple[int, int],
         image_path: Path,
@@ -161,9 +160,8 @@ class YoloPredictor:
         if tile_stride is None:
             tile_stride = tile_size
         tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
-        model_path = functions.resolve_model_path(conf["model_settings"]["model_path"])
         return cls(
-            model=YOLO(model_path),
+            model=YOLOPredictor(conf["model_settings"]["model_path"]),
             tile_size=tile_size,
             tile_stride=tile_stride,
             image_path=Path(conf["image_path"]),

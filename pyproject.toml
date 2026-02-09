@@ -34,6 +34,7 @@ dev = [
 ]
 gui = [
     "opencv-python>=4.11.0.86",
+]
 sam = [
     "segment-anything",
 ]
