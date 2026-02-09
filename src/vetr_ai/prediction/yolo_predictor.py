@@ -168,7 +168,7 @@ class YoloPredictor:
             level=conf["model_settings"].get("level", 0),
         )
 
-    def _infer_tile(self, tile: np.ndarray) -> Results:
+    def _infer_tile(self, tile: np.ndarray, **kwargs) -> Results:
         """Run inference on a given tile.
 
         Args:
@@ -180,9 +180,9 @@ class YoloPredictor:
                 For more information, refer to
                 the documentation: https://docs.ultralytics.com/reference/engine/results/.
         """
-        return self.model(tile)
+        return self.model(tile, **kwargs)
 
-    def predict(self, destination_path: Path):
+    def predict(self, destination_path: Path, **kwargs):
         """Generate prediction and save it to a geojson file."""
         rows = {
             "geometry": [],
@@ -192,7 +192,7 @@ class YoloPredictor:
             tile = get_array_from_slide_region(
                 slide=self.slide, region=coord, slide_level=self.level
             )
-            result = self._infer_tile(tile)
+            result = self._infer_tile(tile, **kwargs)
             if not result.masks:
                 continue
             for box, mask in zip(result.boxes, result.masks):
