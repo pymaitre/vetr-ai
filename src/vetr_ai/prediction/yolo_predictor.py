@@ -188,6 +188,10 @@ class YoloPredictor:
             "geometry": [],
             "name": [],
         }
+        # rescale prompt
+        if "prompt" in kwargs:
+            rescaled_prompt = kwargs["prompt"] // self.downsample
+            kwargs["prompt"] = rescaled_prompt
         for coord in tqdm(self.tile_coordinates, initial=1):
             tile = get_array_from_slide_region(
                 slide=self.slide, region=coord, slide_level=self.level
