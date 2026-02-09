@@ -17,6 +17,7 @@ from openslide import OpenSlide, open_slide
 from shapely.affinity import scale, translate
 from tqdm import tqdm
 from ultralytics import YOLO
+from ultralytics.engine.results import Results
 
 from vetr_ai.contours import get_multipolygon_from_mask_array
 from vetr_ai.prediction import functions
@@ -169,7 +170,21 @@ class YoloPredictor:
             level=conf["model_settings"].get("level", 0),
         )
 
-    def predict(self, destination_path: Path):
+    def _infer_tile(self, tile: np.ndarray, **kwargs) -> Results:
+        """Run inference on a given tile.
+
+        Args:
+            tile (np.ndarray): array containing tile pixels of shape (height, width, color_channels).
+
+        Returns:
+            Results: Result of the inference, containing predicted classes and bounding boxes.
+                In addition top them segmentation masks are returned, depending on the model.
+                For more information, refer to
+                the documentation: https://docs.ultralytics.com/reference/engine/results/.
+        """
+        return self.model(tile, **kwargs)
+
+    def predict(self, destination_path: Path, **kwargs):
         """Generate prediction and save it to a geojson file."""
         rows = {
             "geometry": [],
@@ -179,9 +194,7 @@ class YoloPredictor:
             tile = get_array_from_slide_region(
                 slide=self.slide, region=coord, slide_level=self.level
             )
-            with warnings.catch_warnings():
-                warnings.simplefilter(action="ignore", category=FutureWarning)
-                result = self.model(tile)[0]
+            result = self._infer_tile(tile, **kwargs)
             if not result.masks:
                 continue
             for box, mask in zip(result.boxes, result.masks):
