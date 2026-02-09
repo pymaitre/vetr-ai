@@ -32,6 +32,9 @@ dev = [
   "sphinx-rtd-theme>=3.0.2",
   "pre-commit>=3.8.0",
 ]
+sam = [
+    "segment-anything",
+]
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -45,3 +48,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ['tests/']
+
+[tool.uv.sources]
+segment-anything = { git = "https://github.com/facebookresearch/segment-anything.git" }
