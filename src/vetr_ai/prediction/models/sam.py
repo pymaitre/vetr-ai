@@ -17,7 +17,7 @@ __all__ = ["SamPredictor"]
 
 
 class SamPredictor(BasePredictor):
-    """Class for running YOLO inference."""
+    """Class for running SAM inference."""
 
     def __init__(self, model: str | Path | Sam):
         """Instantiate the Sam predictor.
