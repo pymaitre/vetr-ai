@@ -6,4 +6,5 @@ from .conversion import (
     get_multipolygon_from_contours,
     get_multipolygon_from_mask_array,
     get_multipolygon_from_mask_slide,
+    get_segmentations_from_mask,
 )

@@ -1,8 +1,4 @@
-"""
-Generate TIFF predictions using YOLOv5.
-
-https://github.com/ultralytics/yolov5
-"""
+"""Generate predictions on WSIs using different models."""
 
 import itertools
 from enum import Enum
@@ -17,10 +13,12 @@ from shapely.affinity import scale, translate
 from tqdm import tqdm
 from ultralytics.engine.results import Results
 
-from vetr_ai.contours import get_multipolygon_from_mask_array
+from vetr_ai.contours import get_segmentations_from_mask
 from vetr_ai.utils import get_array_from_slide_region
 
 from .models import BasePredictor, YOLOPredictor
+
+__all__ = ["WsiPredictor"]
 
 
 class Axis(Enum):
@@ -37,13 +35,12 @@ class Axis(Enum):
     """y axis."""
 
 
-class YoloPredictor:
+class WsiPredictor:
     def __init__(
         self,
         model: BasePredictor,
         tile_size: tuple[int, int],
         tile_stride: tuple[int, int],
-        image_path: Path,
         level: int,
     ):
         self.level: int = level
@@ -54,7 +51,6 @@ class YoloPredictor:
         self.model = model
         self.tile_size = tile_size
         self.tile_stride = tile_stride
-        self.image_path = image_path
 
     @property
     def image_path(self) -> Path:
@@ -155,16 +151,15 @@ class YoloPredictor:
 
     @classmethod
     def from_configuration(cls, conf: dict[str, Any]):
-        tile_size = YoloPredictor.generate_tile_tuple(conf["model_settings"]["tile_size"])
+        tile_size = WsiPredictor.generate_tile_tuple(conf["model_settings"]["tile_size"])
         tile_stride = conf["model_settings"].get("tile_stride", None)
         if tile_stride is None:
             tile_stride = tile_size
-        tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
+        tile_stride = WsiPredictor.generate_tile_tuple(tile_stride)
         return cls(
             model=YOLOPredictor(conf["model_settings"]["model_path"]),
             tile_size=tile_size,
             tile_stride=tile_stride,
-            image_path=Path(conf["image_path"]),
             level=conf["model_settings"].get("level", 0),
         )
 
@@ -182,8 +177,9 @@ class YoloPredictor:
         """
         return self.model(tile, **kwargs)
 
-    def predict(self, destination_path: Path, **kwargs):
+    def predict(self, image_path: str | Path, **kwargs):
         """Generate prediction and save it to a geojson file."""
+        self.image_path = image_path
         rows = {
             "geometry": [],
             "name": [],
@@ -201,15 +197,14 @@ class YoloPredictor:
                 continue
             for box, mask in zip(result.boxes, result.masks):
                 # mask is a torch tensor of shape (1, rescaled_height, rescaled_width)
-                contour = get_multipolygon_from_mask_array(mask.data.cpu().numpy()[0], class_id=1)
                 # Rescale factor between the selected tile and the input size of the model (height, width).
                 yolo_rescale_factor = tuple(
                     x / y for x, y in zip(tile.shape[:2], tuple(mask.shape[1:]))
                 )
-                for p in contour.geoms:
+                for contour in get_segmentations_from_mask(mask.data.cpu().numpy()[0], class_id=1):
                     poly = translate(
                         scale(
-                            p,
+                            contour.polygon,
                             xfact=self.downsample * yolo_rescale_factor[1],
                             yfact=self.downsample * yolo_rescale_factor[0],
                             origin=(-0.5, -0.5),
@@ -244,9 +239,9 @@ class YoloPredictor:
                             }
                         )
         df = gpd.GeoDataFrame(result)
-
-        if destination_path.suffix == "":
-            destination_path = destination_path / f"{self.image_path.stem}.geojson"
-        destination_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
-            f.write(df.to_json(na="drop"))
+        return df
+        # if destination_path.suffix == "":
+        #     destination_path = destination_path / f"{self.image_path.stem}.geojson"
+        # destination_path.parent.mkdir(parents=True, exist_ok=True)
+        # with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
+        #     f.write(df.to_json(na="drop"))
