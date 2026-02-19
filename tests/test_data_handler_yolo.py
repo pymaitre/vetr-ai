@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import shapely
 
 from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import TiffTile
@@ -106,3 +107,86 @@ def test_different_patch_sizes(patch_size: int | None, instance: Instance, tmp_p
     else:
         expected_tiles_number = 12 * 25
     assert len(generated_tiles) == expected_tiles_number
+
+
+@pytest.mark.parametrize(
+    "instance",
+    [
+        Instance.detection,
+        Instance.segmentation,
+    ],
+)
+@pytest.mark.parametrize("patch_size", [None, 10, 20])
+def test_different_patch_sizes(patch_size: int | None, instance: Instance, tmp_path: Path):
+    patient_name = "test1"
+    dataset_dir = tmp_path / "dataset"
+    (dataset_dir / "train_images").mkdir(parents=True, exist_ok=True)
+    (dataset_dir / "train_label_masks").mkdir(parents=True, exist_ok=True)
+    generate_pyramidal_mask(magnification=2, image_number=1, save_path=dataset_dir / "train_images")
+    generate_pyramidal_mask(
+        magnification=2, image_number="1_mask", save_path=dataset_dir / "train_label_masks"
+    )
+    # this is the mask array: image_array[40:60, 52:72, :] = 255
+    # image size: (128, 256, 3)
+    # at full resolution we extract 12*25=300 tiles
+    if patch_size is None:
+        tile_size = None
+    else:
+        tile_size = (patch_size, patch_size)
+    generated_tiles = list(
+        process_full_resolution_slide(
+            patient_name,
+            data_directory=dataset_dir,
+            instance=instance,
+            file_format=".tiff",
+            output_size=(10, 10),
+            tile_type=TiffTile,
+            tile_size=tile_size,
+        )
+    )
+    nonempty_segmentations: list[TiffTile] = []
+    yolo_labels: list[str] = []
+    for generated_tile in generated_tiles:
+        generated_tile.read_data()
+        if generated_tile.has_segmentations:
+            nonempty_segmentations.append(generated_tile)
+            yolo_labels.append(YoloDataHandler.generate_label(generated_tile, instance=instance))
+
+    if patch_size == 20:
+        assert len(nonempty_segmentations) == 2
+    else:
+        assert len(nonempty_segmentations) == 6
+    expected_total_area = 0
+    for t in nonempty_segmentations:
+        for segm in t.segmentations:
+            expected_total_area += segm.polygon.area
+    # the segmentation is 20x20, the expected area is about 400
+    if patch_size == 20:
+        assert expected_total_area == 99
+        if instance == Instance.detection:
+            expected_total_area = 100
+    else:
+        assert expected_total_area == 397
+        if instance == Instance.detection:
+            expected_total_area = 400
+
+    yolo_area = 0
+    for label in yolo_labels:
+        _, contour = label.split(" ", 1)
+        contour = np.asarray([float(c) for c in contour.split(" ")]).reshape(-1, 2)
+        if instance == Instance.detection:
+            xc = contour[0, 0]
+            yc = contour[0, 1]
+            w = contour[1, 0]
+            h = contour[1, 1]
+            contour = np.asarray(
+                [
+                    [xc - w / 2, yc - h / 2],
+                    [xc + w / 2, yc - h / 2],
+                    [xc + w / 2, yc + h / 2],
+                    [xc - w / 2, yc + h / 2],
+                ]
+            )
+        poly = shapely.Polygon(contour)
+        yolo_area += poly.area * 10 * 10  # output tile size is 10x10
+    np.testing.assert_almost_equal(yolo_area, expected_total_area)
