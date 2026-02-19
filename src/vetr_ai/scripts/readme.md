@@ -63,7 +63,7 @@ The yaml configuration file of the dataset is defined by Ultralytics YOLO, you c
 | names               |  You should define the class names following a dictionary structure (ex. 0: "tissue", 1:"tumour" etc.)                          | List |
 
 ## `predict.py`
-Runs inference on WSIs using a trained YOLO11 model. Generates tissue segmentation outputs (e.g., GeoJSON masks compatible with QuPath) and optional visualization artifacts as configured.
+Runs inference on WSIs using a trained YOLO11/SAM/SAM2 model. Generates tissue segmentation outputs (e.g., GeoJSON masks compatible with QuPath) and optional visualization artifacts as configured.
 
 To run it:
 ```bash
