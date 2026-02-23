@@ -55,6 +55,8 @@ class Sam2Predictor(BasePredictor):
                 prompt = np.array([0, 0, width, height])
             masks, scores, _ = self._model.predict(box=prompt)
             result = masks[scores.argmax()].astype(float)
+            if np.all(result == 0):
+                return Results(orig_img=image, path=None, names={0: "0"}, boxes=None, masks=None)
             segmentation_bounds = (
                 (np.where(result == 1)[0].min(), np.where(result == 1)[1].min()),
                 (np.where(result == 1)[0].max(), np.where(result == 1)[1].max()),
