@@ -177,6 +177,31 @@ class WsiPredictor:
         """
         return self.model(tile, **kwargs)
 
+    def _prompt_in_region(
+        self, prompt: tuple[int, int, int, int], region: tuple[int, int, int, int]
+    ):
+        left_x, top_y, width, height = prompt
+        prompt_polygon = shapely.Polygon(
+            [
+                (left_x, top_y),
+                (left_x, top_y + height),
+                (left_x + width, top_y + height),
+                (left_x + width, top_y),
+            ],
+        )
+        left_x, top_y, width, height = region
+        width *= self.downsample
+        height *= self.downsample
+        region_polygon = shapely.Polygon(
+            [
+                (left_x, top_y),
+                (left_x, top_y + height),
+                (left_x + width, top_y + height),
+                (left_x + width, top_y),
+            ],
+        )
+        return shapely.intersection(prompt_polygon, region_polygon)
+
     def predict(self, image_path: str | Path, **kwargs):
         """Generate prediction and save it to a geojson file."""
         self.image_path = image_path
@@ -184,11 +209,20 @@ class WsiPredictor:
             "geometry": [],
             "name": [],
         }
-        # rescale prompt
-        if "prompt" in kwargs:
-            rescaled_prompt = kwargs["prompt"] // self.downsample
-            kwargs["prompt"] = rescaled_prompt
         for coord in tqdm(self.tile_coordinates, initial=1):
+            if "prompt" in kwargs:
+                # crop prompt around the region
+                prompt_instersection: shapely.Polygon = self._prompt_in_region(
+                    prompt=kwargs["prompt"], region=coord
+                )
+                if prompt_instersection.is_empty:
+                    continue
+                perimeter = np.asarray(prompt_instersection.exterior.xy)
+                x, y = perimeter.min(axis=1)
+                w, h = perimeter.max(axis=1) - perimeter.min(axis=1)
+                rescaled_prompt = x - coord[0], y - coord[1], w, h
+                # rescale prompt
+                kwargs["prompt"] = np.asarray(rescaled_prompt) // self.downsample
             tile = get_array_from_slide_region(
                 slide=self.slide, region=coord, slide_level=self.level
             )
