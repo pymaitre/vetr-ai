@@ -84,12 +84,13 @@ class GeojsonTile(Tile):
             self._annotations_df = gpd.read_file(
                 self.base_dir / "train_labels" / f"{self.name}.geojson"
             )
+            slide_properties = self.image_slide.properties
             if (
-                "openslide.bounds-x" in self.image_slide.properties
-                and "openslide.bounds-y" in self.image_slide.properties
+                "openslide.bounds-x" in slide_properties
+                and "openslide.bounds-y" in slide_properties
             ):
-                x_offset = int(self.image_slide.properties["openslide.bounds-x"])
-                y_offset = int(self.image_slide.properties["openslide.bounds-y"])
+                x_offset = int(slide_properties["openslide.bounds-x"])
+                y_offset = int(slide_properties["openslide.bounds-y"])
                 self._annotations_df["geometry"] = self._annotations_df.geometry.translate(
                     xoff=x_offset, yoff=y_offset
                 )
