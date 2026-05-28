@@ -25,9 +25,7 @@ def get_array_from_slide_region(
         slide_level (int): Defaults to 0 (the highest resolution).
         color_mode (str): Color mode and number of channels to read
             from the slide. Defaults to "RGB".
-            Supported values are:
-                - RGB
-                - RGBA
+            Supported values are "RGB" and "RGBA".
 
     Returns:
         np.ndarray: numpy array with pixel data for the region
