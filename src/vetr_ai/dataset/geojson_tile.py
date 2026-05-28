@@ -5,7 +5,6 @@ from typing import Union
 
 import geopandas as gpd
 import numpy as np
-import pandas as pd
 import shapely
 from openslide import OpenSlide
 from shapely.affinity import translate
@@ -94,8 +93,8 @@ class GeojsonTile(Tile):
                 self._annotations_df["geometry"] = self._annotations_df.geometry.translate(
                     xoff=x_offset, yoff=y_offset
                 )
-            self._annotations_df = gpd.GeoDataFrame(
-                pd.concat([self._annotations_df, self._annotations_df["geometry"].bounds], axis=1)
+            self._annotations_df[["minx", "miny", "maxx", "maxy"]] = (
+                self._annotations_df.geometry.bounds
             )
         return self._annotations_df
 
