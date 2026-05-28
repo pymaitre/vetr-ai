@@ -235,14 +235,11 @@ class WsiPredictor:
                         continue
                     perimeter = np.asarray(prompt_instersection.exterior.xy)
                     x, y = perimeter.min(axis=1)
-                    # w, h = perimeter.max(axis=1) - perimeter.min(axis=1)
-                    # rescaled_prompt = np.asarray([x - coord[0], y - coord[1], w, h])
                     w, h = perimeter.max(axis=1)
                     rescaled_prompt = (
                         np.asarray([x - coord[0], y - coord[1], w - coord[0], h - coord[1]])
                         // self.downsample
                     )
-                    # print(rescaled_prompt)
                     result = self._infer_tile(tile, prompt=rescaled_prompt)
                     results.append(result)
             else:
