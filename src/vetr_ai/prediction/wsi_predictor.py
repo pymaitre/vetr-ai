@@ -177,22 +177,31 @@ class WsiPredictor:
         """
         return self.model(tile, **kwargs)
 
-    def _prompt_in_region(
-        self, prompt: tuple[int, int, int, int], region: tuple[int, int, int, int]
-    ):
-        left_x, top_y, width, height = prompt
-        prompt_polygon = shapely.Polygon(
-            [
-                (left_x, top_y),
-                (left_x, top_y + height),
-                (left_x + width, top_y + height),
-                (left_x + width, top_y),
-            ],
-        )
+    @staticmethod
+    def _parse_input_prompt(prompt) -> list[shapely.Polygon]:
+        prompt = np.asarray(prompt)
+        if prompt.shape == (4,):
+            prompt = np.expand_dims(prompt, axis=0)
+        prompt_polygons = []
+        for p in prompt:
+            left_x, top_y, right_x, bottom_y = p
+            prompt_polygons.append(
+                shapely.Polygon(
+                    [
+                        (left_x, top_y),
+                        (left_x, bottom_y),
+                        (right_x, bottom_y),
+                        (right_x, top_y),
+                    ],
+                )
+            )
+        return prompt_polygons
+
+    def _generate_region_polygon(self, region: tuple[int, int, int, int]):
         left_x, top_y, width, height = region
         width *= self.downsample
         height *= self.downsample
-        region_polygon = shapely.Polygon(
+        return shapely.Polygon(
             [
                 (left_x, top_y),
                 (left_x, top_y + height),
@@ -200,7 +209,6 @@ class WsiPredictor:
                 (left_x + width, top_y),
             ],
         )
-        return shapely.intersection(prompt_polygon, region_polygon)
 
     def predict(self, image_path: str | Path, **kwargs):
         """Generate prediction and save it to a geojson file."""
@@ -209,46 +217,64 @@ class WsiPredictor:
             "geometry": [],
             "name": [],
         }
+        if "prompt" in kwargs:
+            input_polygons = self._parse_input_prompt(kwargs["prompt"])
         for coord in tqdm(self.tile_coordinates, initial=1):
             if "prompt" in kwargs:
-                # crop prompt around the region
-                prompt_instersection: shapely.Polygon = self._prompt_in_region(
-                    prompt=kwargs["prompt"], region=coord
+                results = []
+                tile = get_array_from_slide_region(
+                    slide=self.slide, region=coord, slide_level=self.level
                 )
-                if prompt_instersection.is_empty:
-                    continue
-                perimeter = np.asarray(prompt_instersection.exterior.xy)
-                x, y = perimeter.min(axis=1)
-                w, h = perimeter.max(axis=1) - perimeter.min(axis=1)
-                rescaled_prompt = x - coord[0], y - coord[1], w, h
-                # rescale prompt
-                kwargs["prompt"] = np.asarray(rescaled_prompt) // self.downsample
-            tile = get_array_from_slide_region(
-                slide=self.slide, region=coord, slide_level=self.level
-            )
-            result = self._infer_tile(tile, **kwargs)
-            if not result.masks:
-                continue
-            for box, mask in zip(result.boxes, result.masks):
-                # mask is a torch tensor of shape (1, rescaled_height, rescaled_width)
-                # Rescale factor between the selected tile and the input size of the model (height, width).
-                yolo_rescale_factor = tuple(
-                    x / y for x, y in zip(tile.shape[:2], tuple(mask.shape[1:]))
-                )
-                for contour in get_segmentations_from_mask(mask.data.cpu().numpy()[0], class_id=1):
-                    poly = translate(
-                        scale(
-                            contour.polygon,
-                            xfact=self.downsample * yolo_rescale_factor[1],
-                            yfact=self.downsample * yolo_rescale_factor[0],
-                            origin=(-0.5, -0.5),
-                        ),
-                        xoff=coord[0],
-                        yoff=coord[1],
+                region_polygon = self._generate_region_polygon(coord)
+                for prompt in input_polygons:
+                    # crop prompt around the region
+                    prompt_instersection: shapely.Polygon = shapely.intersection(
+                        prompt, region_polygon
                     )
-                    rows["geometry"].append(poly)
-                    class_name = result.names[box.cls.item()]
-                    rows["name"].append(class_name)
+                    if prompt_instersection.is_empty:
+                        continue
+                    perimeter = np.asarray(prompt_instersection.exterior.xy)
+                    x, y = perimeter.min(axis=1)
+                    # w, h = perimeter.max(axis=1) - perimeter.min(axis=1)
+                    # rescaled_prompt = np.asarray([x - coord[0], y - coord[1], w, h])
+                    w, h = perimeter.max(axis=1)
+                    rescaled_prompt = (
+                        np.asarray([x - coord[0], y - coord[1], w - coord[0], h - coord[1]])
+                        // self.downsample
+                    )
+                    # print(rescaled_prompt)
+                    result = self._infer_tile(tile, prompt=rescaled_prompt)
+                    results.append(result)
+            else:
+                tile = get_array_from_slide_region(
+                    slide=self.slide, region=coord, slide_level=self.level
+                )
+                results = [self._infer_tile(tile, **kwargs)]
+            for result in results:
+                if not result.masks:
+                    continue
+                for box, mask in zip(result.boxes, result.masks):
+                    # mask is a torch tensor of shape (1, rescaled_height, rescaled_width)
+                    # Rescale factor between the selected tile and the input size of the model (height, width).
+                    yolo_rescale_factor = tuple(
+                        x / y for x, y in zip(tile.shape[:2], tuple(mask.shape[1:]))
+                    )
+                    for contour in get_segmentations_from_mask(
+                        mask.data.cpu().numpy()[0], class_id=1
+                    ):
+                        poly = translate(
+                            scale(
+                                contour.polygon,
+                                xfact=self.downsample * yolo_rescale_factor[1],
+                                yfact=self.downsample * yolo_rescale_factor[0],
+                                origin=(-0.5, -0.5),
+                            ),
+                            xoff=coord[0],
+                            yoff=coord[1],
+                        )
+                        rows["geometry"].append(poly)
+                        class_name = result.names[box.cls.item()]
+                        rows["name"].append(class_name)
 
         df = gpd.GeoDataFrame(rows)
         result = []
@@ -272,6 +298,8 @@ class WsiPredictor:
                                 "geometry": poly,
                             }
                         )
+        if len(result) == 0:
+            return gpd.GeoDataFrame(result, columns=["name", "geometry"])
         df = gpd.GeoDataFrame(result)
         return df
         # if destination_path.suffix == "":
