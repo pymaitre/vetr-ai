@@ -93,6 +93,8 @@ class Tile(ABC):
             image_size = self.image_size
         if self.region.size is None:
             self.region.size = tuple(x - y for x, y in zip(image_size, self.region.origin))
+        if self.region.out_size is None:
+            self.region.out_size = self.region.size
 
         self._segmentations: list[Segmentation] = []
         """Segmentations of objects in the tile."""
