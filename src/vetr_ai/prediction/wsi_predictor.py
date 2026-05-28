@@ -300,10 +300,4 @@ class WsiPredictor:
                         )
         if len(result) == 0:
             return gpd.GeoDataFrame(result, columns=["name", "geometry"])
-        df = gpd.GeoDataFrame(result)
-        return df
-        # if destination_path.suffix == "":
-        #     destination_path = destination_path / f"{self.image_path.stem}.geojson"
-        # destination_path.parent.mkdir(parents=True, exist_ok=True)
-        # with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
-        #     f.write(df.to_json(na="drop"))
+        return gpd.GeoDataFrame(result)
