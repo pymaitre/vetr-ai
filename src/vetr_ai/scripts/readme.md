@@ -75,7 +75,7 @@ The config yaml file is located in `conf/conf_inference.yml`, you need to set th
 | Parameter                        | Description                                | Values |
 | :----------------                | :------                                    | ----: |
 | image_path                       |   Path to the dataset conf file            | string |
-| model_settings.model_path        |   Path where the weights of YOLO are saved | string |
+| model_settings.model_path        |   Path where the weights of the model are saved | string |
 | model_settings.tile_size         |  Size of tile to run segmentation          | >0     |
 | model_settings.tile_stride       |  Number of byte to skip during reading (useful for merging phase of all the tiles, check [here](https://medium.com/@oleg.shipitko/what-does-stride-mean-in-image-processing-bba158a72bcd))| >0 (optional)|
 | model_settings.level       |  Resolution level used for inference. The highest resolution level is level 0. | >=0 |
@@ -83,6 +83,9 @@ The config yaml file is located in `conf/conf_inference.yml`, you need to set th
 
 Models can also be downloaded from Hugging Face by passing a huggingface_hub reference using the format:
 ` "hf:<username>/<repo_name>#<path/to/model.pt>" `
+
+Currently supported models are YOLO, SAM, SAM2.
+
 ## `evaluate_model.py`
 Evaluates segmentation performance against ground truth (currently `.tiff` and `.geojson` masks supported), computing metrics such as **IoU** and **Dice** and summarizing results.
 To run it:
