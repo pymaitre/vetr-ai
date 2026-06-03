@@ -6,7 +6,6 @@ from typing import Any, Callable, Generator
 from tqdm import tqdm
 
 from vetr_ai.dataset import Tile
-from vetr_ai.utils import Instance
 
 from .parameters import PreprocessingParameters
 from .slide_preprocessing import (
@@ -40,6 +39,7 @@ def full_res_preprocess(
             file_format=params.file_format,
             output_size=params.output_size,
             tile_type=params.tile_type,
+            tile_size=None,
         )
 
 
