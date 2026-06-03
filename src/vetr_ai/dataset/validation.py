@@ -51,6 +51,8 @@ def check_slide(slide_path: Path) -> tuple[bool, bool, tuple[int, int]]:
         is_valid = False
     except ValueError:
         is_valid = False
+    except Image.DecompressionBombError:
+        is_valid = False
     return is_valid, exists, size
 
 
