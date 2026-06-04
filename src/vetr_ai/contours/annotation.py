@@ -10,7 +10,7 @@ import copy
 
 import numpy as np
 import shapely
-from shapely.affinity import translate
+from shapely.affinity import scale, translate
 
 
 class Segmentation:
@@ -110,6 +110,22 @@ class Segmentation:
             Segmentation: Translated segmentation.
         """
         return Segmentation(translate(self.polygon, xoff=xoff, yoff=yoff), class_id=self.class_id)
+
+    def scale(self, xfact: float = 1, yfact: float = 1, origin: tuple[int, int] | str = "center"):
+        """
+        Scale the segmentation.
+
+        Args:
+            xfact (float): Scale factor along the x axis.
+            yfact (float): Scale factor along the y axis.
+            origin (tuple[int, int] | str): Center of the transformation.
+
+        Returns:
+            Segmentation: Scaled segmentation.
+        """
+        return Segmentation(
+            scale(self.polygon, xfact=xfact, yfact=yfact, origin=origin), class_id=self.class_id
+        )
 
     def within(self, other: Segmentation) -> bool:
         """
