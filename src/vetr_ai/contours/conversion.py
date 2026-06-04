@@ -14,7 +14,9 @@ from vetr_ai.utils import get_mask_array_from_slide_region
 
 
 # TODO: rewrite methods for multipolygon in a more atomical way: decompose the operations on a single polygon then call it iteratevely for each polygon
-def get_connected_segmentation_from_mask(mask: np.ndarray, class_id: int) -> Segmentation:
+def get_connected_segmentation_from_mask(
+    mask: np.ndarray, class_id: int, area_threshold: float = 0
+) -> Segmentation:
     """
     Obtain a connected segmentation contour inside the mask array.
 
@@ -24,6 +26,9 @@ def get_connected_segmentation_from_mask(mask: np.ndarray, class_id: int) -> Seg
     Args:
         mask (np.ndarray): Mask array from which to find contours, of shape
             (image_height, image_width).
+        area_threshold (float): Skip segmentations with area smaller than
+            the threshold (number of pixels). Defaults to ``0``: keep all segmentations.
+            Area values are computed by ``shapely``.
 
     Returns:
         Segmentation: Single segmentation connecting all closed contours.
@@ -31,7 +36,8 @@ def get_connected_segmentation_from_mask(mask: np.ndarray, class_id: int) -> Seg
     segmentations = get_segmentations_from_mask(mask, class_id=class_id)
     concatenated_segmentation = Segmentation(shapely.Polygon(), class_id=class_id)
     for seg in segmentations:
-        concatenated_segmentation = concatenated_segmentation.concatenate(seg)
+        if seg.polygon.area >= area_threshold:
+            concatenated_segmentation = concatenated_segmentation.concatenate(seg)
     return concatenated_segmentation
 
 

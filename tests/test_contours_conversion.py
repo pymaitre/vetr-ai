@@ -56,6 +56,20 @@ def test_get_connected_segmentation_from_mask_bottom_left():
     assert shapely.equals(contours.polygon, shapely.Polygon(region_contour))
 
 
+def test_get_connected_segmentation_from_mask_top_left_threshold():
+    area_threshold = 2
+    region_contour = np.array(
+        [
+            [1, 0, -0.5, 0, 1, 1.5, 1, 1, 1],
+            [0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0.5],
+        ],
+    ).T
+    mask = np.zeros((10, 5), dtype=np.uint8)
+    mask[:1, :2] = 1  # shapely area is 1.5
+    contours = get_connected_segmentation_from_mask(mask, class_id=0, area_threshold=area_threshold)
+    assert not shapely.equals(contours.polygon, shapely.Polygon(region_contour))
+
+
 @pytest.mark.parametrize("test_image_number", range(3))
 def test_multipolygon_whole_image(test_image_number):
     slide = read_test_slide(test_image_number)
