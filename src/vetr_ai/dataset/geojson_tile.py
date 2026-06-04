@@ -150,7 +150,12 @@ class GeojsonTile(Tile):
 
             for pol in polygons:
                 contour_offset = -np.array(self.region.origin)
-                segmentation = Segmentation(pol, class_id=class_label).translate(*contour_offset)
+                rescale_factor = np.array(self.region.out_size) / np.array(self.region.size)
+                segmentation = (
+                    Segmentation(pol, class_id=class_label)
+                    .translate(*contour_offset)
+                    .scale(*rescale_factor, origin=(-0.5, -0.5))
+                )
                 if segmentation.is_empty:
                     continue
                 self._segmentations.append(segmentation)
