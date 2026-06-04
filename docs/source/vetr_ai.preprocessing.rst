@@ -12,6 +12,14 @@ vetr\_ai.preprocessing.dataset\_preprocessing
    :show-inheritance:
    :undoc-members:
 
+vetr\_ai.preprocessing.parameters
+---------------------------------
+
+.. automodule:: vetr_ai.preprocessing.parameters
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 vetr\_ai.preprocessing.slide\_preprocessing
 -------------------------------------------
 

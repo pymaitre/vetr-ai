@@ -1,11 +1,6 @@
-"""
-Generate TIFF predictions using YOLOv5.
-
-https://github.com/ultralytics/yolov5
-"""
+"""Generate predictions on WSIs using different models."""
 
 import itertools
-import warnings
 from enum import Enum
 from pathlib import Path
 from typing import Any, Generator, Union
@@ -16,11 +11,14 @@ import shapely
 from openslide import OpenSlide, open_slide
 from shapely.affinity import scale, translate
 from tqdm import tqdm
-from ultralytics import YOLO
+from ultralytics.engine.results import Results
 
-from vetr_ai.contours import get_multipolygon_from_mask_array
-from vetr_ai.prediction import functions
+from vetr_ai.contours import get_segmentations_from_mask
 from vetr_ai.utils import get_array_from_slide_region
+
+from .models import BasePredictor, YOLOPredictor
+
+__all__ = ["WsiPredictor"]
 
 
 class Axis(Enum):
@@ -37,13 +35,12 @@ class Axis(Enum):
     """y axis."""
 
 
-class YoloPredictor:
+class WsiPredictor:
     def __init__(
         self,
-        model,
+        model: BasePredictor,
         tile_size: tuple[int, int],
         tile_stride: tuple[int, int],
-        image_path: Path,
         level: int,
     ):
         self.level: int = level
@@ -54,7 +51,6 @@ class YoloPredictor:
         self.model = model
         self.tile_size = tile_size
         self.tile_stride = tile_stride
-        self.image_path = image_path
 
     @property
     def image_path(self) -> Path:
@@ -155,56 +151,127 @@ class YoloPredictor:
 
     @classmethod
     def from_configuration(cls, conf: dict[str, Any]):
-        tile_size = YoloPredictor.generate_tile_tuple(conf["model_settings"]["tile_size"])
+        tile_size = WsiPredictor.generate_tile_tuple(conf["model_settings"]["tile_size"])
         tile_stride = conf["model_settings"].get("tile_stride", None)
         if tile_stride is None:
             tile_stride = tile_size
-        tile_stride = YoloPredictor.generate_tile_tuple(tile_stride)
-        model_path = functions.resolve_model_path(conf["model_settings"]["model_path"])
+        tile_stride = WsiPredictor.generate_tile_tuple(tile_stride)
         return cls(
-            model=YOLO(model_path),
+            model=YOLOPredictor(conf["model_settings"]["model_path"]),
             tile_size=tile_size,
             tile_stride=tile_stride,
-            image_path=Path(conf["image_path"]),
             level=conf["model_settings"].get("level", 0),
         )
 
-    def predict(self, destination_path: Path):
+    def _infer_tile(self, tile: np.ndarray, **kwargs) -> Results:
+        """Run inference on a given tile.
+
+        Args:
+            tile (np.ndarray): array containing tile pixels of shape (height, width, color_channels).
+
+        Returns:
+            Results: Result of the inference, containing predicted classes and bounding boxes.
+                In addition top them segmentation masks are returned, depending on the model.
+                For more information, refer to
+                the documentation: https://docs.ultralytics.com/reference/engine/results/.
+        """
+        return self.model(tile, **kwargs)
+
+    @staticmethod
+    def _parse_input_prompt(prompt) -> list[shapely.Polygon]:
+        prompt = np.asarray(prompt)
+        if prompt.shape == (4,):
+            prompt = np.expand_dims(prompt, axis=0)
+        prompt_polygons = []
+        for p in prompt:
+            left_x, top_y, right_x, bottom_y = p
+            prompt_polygons.append(
+                shapely.Polygon(
+                    [
+                        (left_x, top_y),
+                        (left_x, bottom_y),
+                        (right_x, bottom_y),
+                        (right_x, top_y),
+                    ],
+                )
+            )
+        return prompt_polygons
+
+    def _generate_region_polygon(self, region: tuple[int, int, int, int]):
+        left_x, top_y, width, height = region
+        width *= self.downsample
+        height *= self.downsample
+        return shapely.Polygon(
+            [
+                (left_x, top_y),
+                (left_x, top_y + height),
+                (left_x + width, top_y + height),
+                (left_x + width, top_y),
+            ],
+        )
+
+    def predict(self, image_path: str | Path, **kwargs):
         """Generate prediction and save it to a geojson file."""
+        self.image_path = image_path
         rows = {
             "geometry": [],
             "name": [],
         }
+        if "prompt" in kwargs:
+            input_polygons = self._parse_input_prompt(kwargs["prompt"])
         for coord in tqdm(self.tile_coordinates, initial=1):
-            tile = get_array_from_slide_region(
-                slide=self.slide, region=coord, slide_level=self.level
-            )
-            with warnings.catch_warnings():
-                warnings.simplefilter(action="ignore", category=FutureWarning)
-                result = self.model(tile)[0]
-            if not result.masks:
-                continue
-            for box, mask in zip(result.boxes, result.masks):
-                # mask is a torch tensor of shape (1, rescaled_height, rescaled_width)
-                contour = get_multipolygon_from_mask_array(mask.data.cpu().numpy()[0], class_id=1)
-                # Rescale factor between the selected tile and the input size of the model (height, width).
-                yolo_rescale_factor = tuple(
-                    x / y for x, y in zip(tile.shape[:2], tuple(mask.shape[1:]))
+            if "prompt" in kwargs:
+                results = []
+                tile = get_array_from_slide_region(
+                    slide=self.slide, region=coord, slide_level=self.level
                 )
-                for p in contour.geoms:
-                    poly = translate(
-                        scale(
-                            p,
-                            xfact=self.downsample * yolo_rescale_factor[1],
-                            yfact=self.downsample * yolo_rescale_factor[0],
-                            origin=(-0.5, -0.5),
-                        ),
-                        xoff=coord[0],
-                        yoff=coord[1],
+                region_polygon = self._generate_region_polygon(coord)
+                for prompt in input_polygons:
+                    # crop prompt around the region
+                    prompt_instersection: shapely.Polygon = shapely.intersection(
+                        prompt, region_polygon
                     )
-                    rows["geometry"].append(poly)
-                    class_name = result.names[box.cls.item()]
-                    rows["name"].append(class_name)
+                    if prompt_instersection.is_empty:
+                        continue
+                    perimeter = np.asarray(prompt_instersection.exterior.xy)
+                    x, y = perimeter.min(axis=1)
+                    w, h = perimeter.max(axis=1)
+                    rescaled_prompt = (
+                        np.asarray([x - coord[0], y - coord[1], w - coord[0], h - coord[1]])
+                        // self.downsample
+                    )
+                    result = self._infer_tile(tile, prompt=rescaled_prompt)
+                    results.append(result)
+            else:
+                tile = get_array_from_slide_region(
+                    slide=self.slide, region=coord, slide_level=self.level
+                )
+                results = [self._infer_tile(tile, **kwargs)]
+            for result in results:
+                if not result.masks:
+                    continue
+                for box, mask in zip(result.boxes, result.masks):
+                    # mask is a torch tensor of shape (1, rescaled_height, rescaled_width)
+                    # Rescale factor between the selected tile and the input size of the model (height, width).
+                    yolo_rescale_factor = tuple(
+                        x / y for x, y in zip(tile.shape[:2], tuple(mask.shape[1:]))
+                    )
+                    for contour in get_segmentations_from_mask(
+                        mask.data.cpu().numpy()[0], class_id=1
+                    ):
+                        poly = translate(
+                            scale(
+                                contour.polygon,
+                                xfact=self.downsample * yolo_rescale_factor[1],
+                                yfact=self.downsample * yolo_rescale_factor[0],
+                                origin=(-0.5, -0.5),
+                            ),
+                            xoff=coord[0],
+                            yoff=coord[1],
+                        )
+                        rows["geometry"].append(poly)
+                        class_name = result.names[box.cls.item()]
+                        rows["name"].append(class_name)
 
         df = gpd.GeoDataFrame(rows)
         result = []
@@ -228,10 +295,6 @@ class YoloPredictor:
                                 "geometry": poly,
                             }
                         )
-        df = gpd.GeoDataFrame(result)
-
-        if destination_path.suffix == "":
-            destination_path = destination_path / f"{self.image_path.stem}.geojson"
-        destination_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(destination_path.parent / f"{destination_path.stem}.geojson", "w") as f:
-            f.write(df.to_json(na="drop"))
+        if len(result) == 0:
+            return gpd.GeoDataFrame(result, columns=["name", "geometry"])
+        return gpd.GeoDataFrame(result)

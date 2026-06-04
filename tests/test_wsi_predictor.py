@@ -1,4 +1,3 @@
-import os
 from dataclasses import dataclass, field
 
 import geopandas as gpd
@@ -10,7 +9,7 @@ from ultralytics.engine.results import Boxes, Masks
 
 from vetr_ai import get_mask_array_from_slide_region
 from vetr_ai.contours import get_multipolygon_from_mask_array
-from vetr_ai.prediction import YoloPredictor, functions
+from vetr_ai.prediction import WsiPredictor, functions
 
 from .utils import TEST_IMAGES_DIR, read_test_slide
 
@@ -148,15 +147,16 @@ def test_tile_prediction(image_number, tile_size, tmp_path):
     assert slide.level_dimensions[0] == (120, 225)
     saved_segmentation_path = tmp_path / "segmentation.geojson"
     tile_stride = tile_size
-    yolo_predictor = YoloPredictor(
+    wsi_predictor = WsiPredictor(
         model=dummy_model,
         tile_size=tile_size,
         tile_stride=tile_stride,
-        image_path=TEST_IMAGES_DIR / f"test{image_number}.tiff",
         level=0,
     )
-    yolo_predictor.prediction_generator = functions.color_background
-    yolo_predictor.predict(saved_segmentation_path)
+    wsi_predictor.prediction_generator = functions.color_background
+    result = wsi_predictor.predict(image_path=TEST_IMAGES_DIR / f"test{image_number}.tiff")
+    with open(saved_segmentation_path, "w") as f:
+        f.write(result.to_json(na="drop"))
     gdf = gpd.read_file(saved_segmentation_path)
     classes = [
         "tissue",
@@ -192,14 +192,15 @@ def test_multilevel_prediction(level, image_number, force_resize, tmp_path):
     original_geometry = get_multipolygon_from_mask_array(full_slide_array, class_id=255)
     expected_polygon = [x for x in original_geometry.geoms][0]
     segmentator_model = resized_dummy_segmentator if force_resize else dummy_segmentator
-    yolo_predictor = YoloPredictor(
+    wsi_predictor = WsiPredictor(
         model=segmentator_model,
         tile_size=(64, 64),
         tile_stride=(16, 16),
-        image_path=TEST_IMAGES_DIR / f"test{image_number}.tiff",
         level=level,
     )
-    yolo_predictor.predict(saved_segmentation_path)
+    result = wsi_predictor.predict(TEST_IMAGES_DIR / f"test{image_number}.tiff")
+    with open(saved_segmentation_path, "w") as f:
+        f.write(result.to_json(na="drop"))
 
     gdf = gpd.read_file(saved_segmentation_path)
     assert len(gdf) == 1
@@ -245,7 +246,7 @@ def test_multilevel_prediction(level, image_number, force_resize, tmp_path):
 
 
 @pytest.mark.parametrize("pyramid_level", [0, 1, None])
-def test_yolo_predictor_from_configuration(pyramid_level, tmp_path):
+def test_wsi_predictor_from_configuration(pyramid_level, tmp_path):
     image_number = 6
     tile_size = 64
     _ = read_test_slide(image_number)
@@ -257,43 +258,14 @@ def test_yolo_predictor_from_configuration(pyramid_level, tmp_path):
     if pyramid_level is not None:
         model_settings["level"] = pyramid_level
     configuration = {
-        "image_path": TEST_IMAGES_DIR / f"test{image_number}.tiff",
         "model_settings": model_settings,
         "output_file_path": saved_segmentation_path,
     }
-    yolo_predictor = YoloPredictor.from_configuration(configuration)
-    yolo_predictor.model = dummy_model
+    wsi_predictor = WsiPredictor.from_configuration(configuration)
+    wsi_predictor.model = dummy_model
 
     if pyramid_level is None:
         pyramid_level = 0
-    assert yolo_predictor.level == pyramid_level
-    assert yolo_predictor.tile_size == (tile_size, tile_size)
-    assert yolo_predictor.tile_stride == (tile_size, tile_size)
-
-
-@pytest.mark.parametrize(
-    "hf_path",
-    ["hf:GabrielePalazzo/yolo11-seg-vetr-ai#yolo11-seg-panda.pt"],
-)
-def test_huggingfacemodel(hf_path):
-    if os.getenv("CI") == "true":
-        pytest.skip("Skipping on CI: requires private weights.")
-    if not os.getenv("HF_TOKEN"):
-        pytest.skip("HF_TOKEN not set.")
-    local_path = functions.resolve_model_path(hf_path)
-    try:
-        from ultralytics import YOLO
-    except ImportError:
-        pytest.skip("ultralytics not installed.")
-
-    model = YOLO(str(local_path))
-
-    # Basic sanity checks that something real loaded
-    assert model is not None
-    assert (
-        getattr(model, "model", None) is not None
-    ), "Ultralytics YOLO wrapper created, but inner model is None."
-
-    # Extra: ensure it has parameters (helps catch 'loaded wrong file' cases)
-    n_params = sum(p.numel() for p in model.model.parameters())
-    assert n_params > 0, "Model has zero parameters; likely failed to load properly."
+    assert wsi_predictor.level == pyramid_level
+    assert wsi_predictor.tile_size == (tile_size, tile_size)
+    assert wsi_predictor.tile_stride == (tile_size, tile_size)

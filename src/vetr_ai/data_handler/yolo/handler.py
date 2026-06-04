@@ -3,7 +3,7 @@
 from functools import partial
 from multiprocessing.pool import Pool
 from pathlib import Path
-from typing import Callable, Generator, Type
+from typing import Callable, Generator
 
 import cv2
 import pandas as pd
@@ -32,9 +32,7 @@ class YoloDataHandler(BaseDataHandler):
 
     def _create_dataset_subset(
         self,
-        preprocessor: Callable[
-            [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
-        ],
+        preprocessor: Callable[[PreprocessingParameters], Generator[Tile, None, None]],
         subset_df: pd.DataFrame,
         subset_name: str,
     ):
@@ -69,9 +67,7 @@ class YoloDataHandler(BaseDataHandler):
 
     def create_dataset(
         self,
-        preprocessor: Callable[
-            [pd.DataFrame, Path, Instance, tuple[int, int], Type[Tile]], Generator[Tile, None, None]
-        ],
+        preprocessor: Callable[[PreprocessingParameters], Generator[Tile, None, None]],
     ):
         """
         Process images and labels and generate a valid train/validation dataset.
@@ -132,14 +128,14 @@ class YoloDataHandler(BaseDataHandler):
         segmentation_labels = [translate_segmentation(seg) for seg in tile.segmentations]
         if instance == Instance.segmentation:
             labels = [
-                yolo_label(seg.class_id, normalize_label(seg.array.ravel(), tile.region.size))
+                yolo_label(seg.class_id, normalize_label(seg.array.ravel(), tile.region.out_size))
                 for seg in segmentation_labels
             ]
         elif instance == Instance.detection:
             labels = [
                 yolo_label(
                     seg.class_id,
-                    normalize_label(get_bounding_box_from_contour(seg.array), tile.region.size),
+                    normalize_label(get_bounding_box_from_contour(seg.array), tile.region.out_size),
                 )
                 for seg in segmentation_labels
             ]
