@@ -8,6 +8,7 @@ import shapely
 
 from vetr_ai.data_handler import YoloDataHandler
 from vetr_ai.dataset import TiffTile
+from vetr_ai.dataset.classes import LabelClasses
 from vetr_ai.preprocessing import full_res_preprocess, process_full_resolution_slide
 from vetr_ai.utils import Instance
 
@@ -31,6 +32,7 @@ def panda_dataset_path() -> Path:
 def test_base_handler_split(
     num_workers: int, panda_dataset_path: Path, instance: Instance, tmp_path: Path
 ):
+    classes = [LabelClasses.tissue, LabelClasses.benign_tissue]
     train_size = 0.8
     handler = YoloDataHandler(
         input_data_directory=panda_dataset_path,
@@ -42,6 +44,7 @@ def test_base_handler_split(
         train_filename="valid_train.csv",
         tile_type=TiffTile,
         output_size=(5, 5),
+        classes={label_class.name: [1] for label_class in classes},
     )
     handler.train_val_split(train_ratio=train_size)
     handler.create_dataset(full_res_preprocess)
@@ -58,13 +61,19 @@ def test_base_handler_split(
         for image_path in list(trainval_dataset_directory.glob("images/*.png")):
             slide_id, _ = image_path.stem.split("_")
             assert slide_id == "0001a"
-            label = (trainval_dataset_directory / "labels" / f"{image_path.stem}.txt").read_text()
-            class_id, contour_string = label.split(" ", 1)
-            assert int(class_id) == 0
-            contour = np.array(contour_string.split(" "), dtype=float)
-            assert contour.shape[0] % 2 == 0
-            assert np.all(contour <= 1)
-            assert np.all(contour >= 0)
+            labels = (
+                (trainval_dataset_directory / "labels" / f"{image_path.stem}.txt")
+                .read_text()
+                .split("\n")
+            )
+            assert len(labels) == len(classes)
+            for label, label_class in zip(labels, classes):
+                class_id, contour_string = label.split(" ", 1)
+                assert int(class_id) == label_class.value
+                contour = np.array(contour_string.split(" "), dtype=float)
+                assert contour.shape[0] % 2 == 0
+                assert np.all(contour <= 1)
+                assert np.all(contour >= 0)
 
 
 @pytest.mark.parametrize(
@@ -75,7 +84,9 @@ def test_base_handler_split(
     ],
 )
 @pytest.mark.parametrize("patch_size", [None, 10, 20])
-def test_different_patch_sizes(patch_size: int | None, instance: Instance, tmp_path: Path):
+def test_tile_count_changes_with_patch_size(
+    patch_size: int | None, instance: Instance, tmp_path: Path
+):
     patient_name = "test1"
     dataset_dir = tmp_path / "dataset"
     (dataset_dir / "train_images").mkdir(parents=True, exist_ok=True)
@@ -117,7 +128,9 @@ def test_different_patch_sizes(patch_size: int | None, instance: Instance, tmp_p
     ],
 )
 @pytest.mark.parametrize("patch_size", [None, 10, 20])
-def test_different_patch_sizes(patch_size: int | None, instance: Instance, tmp_path: Path):
+def test_annotation_area_is_preserved_across_patch_sizes(
+    patch_size: int | None, instance: Instance, tmp_path: Path
+):
     patient_name = "test1"
     dataset_dir = tmp_path / "dataset"
     (dataset_dir / "train_images").mkdir(parents=True, exist_ok=True)
@@ -147,7 +160,7 @@ def test_different_patch_sizes(patch_size: int | None, instance: Instance, tmp_p
     nonempty_segmentations: list[TiffTile] = []
     yolo_labels: list[str] = []
     for generated_tile in generated_tiles:
-        generated_tile.read_data()
+        generated_tile.read_data(classes={"tissue": [255]})
         if generated_tile.has_segmentations:
             nonempty_segmentations.append(generated_tile)
             yolo_labels.append(YoloDataHandler.generate_label(generated_tile, instance=instance))

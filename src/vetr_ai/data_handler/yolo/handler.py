@@ -23,7 +23,7 @@ from .utils import (
 
 def _read_and_save_tile(patient_tile: Tile, data_handler: BaseDataHandler, output_directory: Path):
     """Read tile data and save them to the dataset directory."""
-    patient_tile.read_data()
+    patient_tile.read_data(classes=data_handler.classes)
     data_handler.save_tile(patient_tile, output_directory)
 
 
@@ -128,13 +128,13 @@ class YoloDataHandler(BaseDataHandler):
         segmentation_labels = [translate_segmentation(seg) for seg in tile.segmentations]
         if instance == Instance.segmentation:
             labels = [
-                yolo_label(0, normalize_label(seg.array.ravel(), tile.region.out_size))
+                yolo_label(seg.class_id, normalize_label(seg.array.ravel(), tile.region.out_size))
                 for seg in segmentation_labels
             ]
         elif instance == Instance.detection:
             labels = [
                 yolo_label(
-                    0,
+                    seg.class_id,
                     normalize_label(get_bounding_box_from_contour(seg.array), tile.region.out_size),
                 )
                 for seg in segmentation_labels

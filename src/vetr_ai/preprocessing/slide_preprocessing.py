@@ -71,6 +71,10 @@ def process_full_resolution_slide(
             tiles (width, height).
         tile_type (Type[Tile]): Type of tile to use (depending)
             on the dataset structure.
+        tile_size (tuple[int, int] | None): Size of the tile
+            at the highest resolution level. When set to ``None``,
+            the size of the tile is assumed to be equal to the
+            output size.
 
     Returns:
         Generator[Tile]: Iterator containing all non-empty tiles.

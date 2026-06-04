@@ -69,7 +69,9 @@ def preprocess(conf: Optional[dict] = None):
         file_format=file_format,
         limit=conf.get("limit", 8000),
         num_workers=conf.get("num_workers", 1),
+        train_filename=conf.get("train_filename", "valid_train.csv"),
         tile_type=tile_type,
+        classes=conf.get("classes", None),
     )
     handler.train_val_split()
     handler.create_dataset(preprocessing)

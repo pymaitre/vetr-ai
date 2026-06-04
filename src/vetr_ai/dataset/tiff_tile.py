@@ -1,22 +1,24 @@
 """
-Dataset tiles for the PANDA dataset.
-
 Each image (saved as a single .tiff file) has a corresponding
 label in RGB .tiff format, where the label is annotated on the
-red channel.
+red channel (an example of this format is the PANDA dataset).
 """
 
+import logging
 from pathlib import Path
-from typing import Union
+from typing import Any, Union
 
 import numpy as np
-from openslide import OpenSlide, open_slide
+from openslide import OpenSlide, OpenSlideError, open_slide
 
 from vetr_ai import get_array_from_slide_region, get_mask_array_from_slide_region
 from vetr_ai.contours import get_connected_segmentation_from_mask
 from vetr_ai.utils import Instance
 
 from .base_tile import Region, Tile
+from .classes import LabelClasses
+
+logger = logging.getLogger(__name__)
 
 
 class TiffTile(Tile):
@@ -74,27 +76,54 @@ class TiffTile(Tile):
             self._mask_slide = open_slide(self._mask_path)
         return self._mask_slide
 
-    def read_data(self):
-        threshold = 1
-        class_label = 0
-        mask_array = get_mask_array_from_slide_region(
-            self.mask_slide,
-            (*self.region.origin, *self.region.size),
-            out_size=self.region.out_size,
-        )
-        thresholded_mask = (mask_array >= threshold).astype(np.uint8)
-        if not thresholded_mask.any():
-            return
-        connected_segmentation = get_connected_segmentation_from_mask(
-            thresholded_mask, class_id=class_label
-        )
-        if not connected_segmentation.is_empty:
-            self._image_array = get_array_from_slide_region(
-                self.image_slide,
+    def read_data(self, classes: dict[str, Any] | None = None):
+        if classes is None:
+            raise ValueError("Label classes must be specified for Tiff tiles.")
+        try:
+            mask_array = get_mask_array_from_slide_region(
+                self.mask_slide,
                 (*self.region.origin, *self.region.size),
                 out_size=self.region.out_size,
             )
-            self.segmentations.append(connected_segmentation)
+        except (OpenSlideError, OSError) as err:
+            logger.warning(
+                "Could not open mask array due to the following exception: "
+                f"{err}. This tile will be skipped. Tile information: "
+                f"mask slide name: {self._mask_path.stem}, "
+                f"region coordinates: {self.region}"
+            )
+            return
+        trainable_classes = [c.name for c in LabelClasses if c.value < 100]
+
+        for class_label, class_values in classes.items():
+            if class_label not in trainable_classes:
+                raise ValueError(
+                    f"The provided class label ({class_label}) is currently unsupported."
+                )
+            class_mask = np.isin(mask_array, class_values).astype(np.uint8)
+            if not class_mask.any():
+                continue
+            connected_segmentation = get_connected_segmentation_from_mask(
+                class_mask, class_id=getattr(LabelClasses, class_label).value
+            )
+            if not connected_segmentation.is_empty:
+                self.segmentations.append(connected_segmentation)
+
+        if self.has_segmentations:
+            try:
+                self._image_array = get_array_from_slide_region(
+                    self.image_slide,
+                    (*self.region.origin, *self.region.size),
+                    out_size=self.region.out_size,
+                )
+            except (OpenSlideError, OSError) as err:
+                logger.warning(
+                    "Could not open image array due to the following exception: "
+                    f"{err}. This tile will be skipped. Tile information: "
+                    f"slide name: {self._image_path.stem}, "
+                    f"region coordinates: {self.region}"
+                )
+                self._segmentations = []
 
     def __getstate__(self):
         """Drop openslide objects before dumping to pickle."""

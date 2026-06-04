@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Type
+from typing import Any, Type
 
 import numpy as np
 import pandas as pd
@@ -25,6 +25,7 @@ class BaseDataHandler(ABC):
         train_filename: str = "valid_train.csv",
         output_size: tuple[int, int] = (1280, 1280),
         tile_type: Type[Tile] = Tile,
+        classes: dict[str, Any] | None = None,
     ):
         self.input_data_directory: Path = input_data_directory
         """Path to the training folder of the Dataset."""
@@ -55,6 +56,18 @@ class BaseDataHandler(ABC):
         Depending on the dataset structure, different tile types can
         be chosen, e.g. when using geojson labels ``GeojsonTile``
         should be used.
+        """
+        self.classes: dict[str, Any] | None = classes
+        """When specified, convert only specified classes.
+
+        Tile without any of these classes are discarded.
+        Each class must specified in the form
+        ``class_name: class_values``, where ``class_name``
+        is a string representing the class' name that must match one
+        of the names defined in ``dataset/classes.py``.
+        ``class_values`` is a list of class values: e.g., for Tiff-based
+        labels where pixels containing tissue have value 1, 2 or 3,
+        ``class_values = [1, 2, 3]``.
         """
 
     def train_val_split(self, train_ratio: float = 0.8) -> None:
