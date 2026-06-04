@@ -39,7 +39,7 @@ def test_get_connected_segmentation_from_mask_top_left():
     mask = np.zeros((10, 5), dtype=np.uint8)
     mask[:1, :2] = 1
     contours = get_connected_segmentation_from_mask(mask, class_id=0)
-    shapely.equals(contours.polygon, shapely.Polygon(region_contour))
+    assert shapely.equals(contours.polygon, shapely.Polygon(region_contour))
 
 
 def test_get_connected_segmentation_from_mask_bottom_left():
@@ -53,7 +53,7 @@ def test_get_connected_segmentation_from_mask_bottom_left():
     mask = np.zeros((10, 5), dtype=np.uint8)
     mask[-1:, :2] = 1
     contours = get_connected_segmentation_from_mask(mask, class_id=0)
-    shapely.equals(contours.polygon, shapely.Polygon(region_contour))
+    assert shapely.equals(contours.polygon, shapely.Polygon(region_contour))
 
 
 @pytest.mark.parametrize("test_image_number", range(3))
