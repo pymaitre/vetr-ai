@@ -11,9 +11,10 @@ class LabelClasses(Enum):
     and are just used for generating a diversified dataset.
     """
 
-    tissue = 10
     benign_tissue = 0
     cancerous_tissue = 1
+    tissue = 10
     clean_background = 101
     stained_background = 102
     pen_mark = 103
+    blurred_tissue = 104
