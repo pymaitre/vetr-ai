@@ -103,6 +103,15 @@ class GeojsonTile(Tile):
         return self._annotations_df
 
     def read_data(self, classes: dict[str, Any] | None = None):
+        if classes is None:
+            classes = {key.name: [key.name] for key in LabelClasses if key.value < 100}
+            logger.info("No classes specified. Default to all defined classes.")
+        trainable_classes = [c.name for c in LabelClasses if c.value < 100]
+        for class_label in classes:
+            if class_label not in trainable_classes:
+                raise ValueError(
+                    f"The provided class label ({class_label}) is currently unsupported."
+                )
         df = self.annotations_df
         region_minx, region_miny = self.region.origin
         region_maxx, region_maxy = tuple(
