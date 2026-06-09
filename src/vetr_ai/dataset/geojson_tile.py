@@ -168,7 +168,8 @@ class GeojsonTile(Tile):
                 )
                 if segmentation.is_empty:
                     continue
-                self._segmentations.append(segmentation)
+                if class_name in classes:
+                    self._segmentations.append(segmentation)
         if self.has_segmentations:
             try:
                 self._image_array = get_array_from_slide_region(
