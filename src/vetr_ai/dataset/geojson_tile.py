@@ -103,6 +103,15 @@ class GeojsonTile(Tile):
         return self._annotations_df
 
     def read_data(self, classes: dict[str, Any] | None = None):
+        if classes is None:
+            classes = {key.name: [key.name] for key in LabelClasses if key.value < 100}
+            logger.info("No classes specified. Default to all defined classes.")
+        trainable_classes = [c.name for c in LabelClasses if c.value < 100]
+        for class_label in classes:
+            if class_label not in trainable_classes:
+                raise ValueError(
+                    f"The provided class label ({class_label}) is currently unsupported."
+                )
         df = self.annotations_df
         region_minx, region_miny = self.region.origin
         region_maxx, region_maxy = tuple(
@@ -135,7 +144,8 @@ class GeojsonTile(Tile):
             )
             if shapely.is_empty(cont):
                 continue
-            class_label = getattr(LabelClasses, row[name_idx["name"]]).value
+            class_name = row[name_idx["name"]]
+            class_label = getattr(LabelClasses, class_name).value
             polygons: list[shapely.Polygon] = []
             if isinstance(cont, shapely.GeometryCollection):
                 cont = shapely.MultiPolygon(
@@ -150,10 +160,16 @@ class GeojsonTile(Tile):
 
             for pol in polygons:
                 contour_offset = -np.array(self.region.origin)
-                segmentation = Segmentation(pol, class_id=class_label).translate(*contour_offset)
+                rescale_factor = np.array(self.region.out_size) / np.array(self.region.size)
+                segmentation = (
+                    Segmentation(pol, class_id=class_label)
+                    .translate(*contour_offset)
+                    .scale(*rescale_factor, origin=(-0.5, -0.5))
+                )
                 if segmentation.is_empty:
                     continue
-                self._segmentations.append(segmentation)
+                if class_name in classes:
+                    self._segmentations.append(segmentation)
         if self.has_segmentations:
             try:
                 self._image_array = get_array_from_slide_region(

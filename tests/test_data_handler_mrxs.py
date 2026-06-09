@@ -22,17 +22,23 @@ def expected_image_path() -> Path:
 
 
 def test_tile_image(image_path: Path, expected_image_path: Path, tmp_path: Path):
+    region_size = (7436, 15494)
+    out_size = (1859, 3873)
     tile = GeojsonTile(
         name=image_path.stem,
         file_format=".mrxs",
         tile_number=0,
         base_dir=image_path.parents[1],
         instance=Instance.segmentation,
-        region=Region(origin=(0, 0), size=(7436, 15494), out_size=(1859, 3873)),
+        region=Region(origin=(0, 0), size=region_size, out_size=out_size),
     )
     tile.read_data()
+
+    rescale_factor = np.array(region_size) / np.array(out_size)
+    plot_segmentation = tile.segmentations[0]
+    plot_segmentation = plot_segmentation.scale(*rescale_factor, origin=(-0.5, -0.5))
     segmentation_bounds = np.array(
-        (*tile.segmentations[0].array.min(axis=0), *tile.segmentations[0].array.max(axis=0)),
+        (*plot_segmentation.array.min(axis=0), *plot_segmentation.array.max(axis=0)),
         dtype=int,
     )
     generated_segmentation_path = tmp_path / "new_expected_img.png"
@@ -43,7 +49,7 @@ def test_tile_image(image_path: Path, expected_image_path: Path, tmp_path: Path)
             slide_level=0,
         )
     )
-    plt.plot(*(tile.segmentations[0].array - segmentation_bounds[:2]).T)
+    plt.plot(*(plot_segmentation.array - segmentation_bounds[:2]).T)
     plt.savefig(generated_segmentation_path, dpi=200)
 
     expected_image = Image.open(expected_image_path)

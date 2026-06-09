@@ -1,13 +1,14 @@
 """Test module for the data_handler used for YOLO models."""
 
 from pathlib import Path
+from typing import Type
 
 import numpy as np
 import pytest
 import shapely
 
 from vetr_ai.data_handler import YoloDataHandler
-from vetr_ai.dataset import TiffTile
+from vetr_ai.dataset import GeojsonTile, TiffTile, Tile
 from vetr_ai.dataset.classes import LabelClasses
 from vetr_ai.preprocessing import full_res_preprocess, process_full_resolution_slide
 from vetr_ai.utils import Instance
@@ -203,3 +204,52 @@ def test_annotation_area_is_preserved_across_patch_sizes(
         poly = shapely.Polygon(contour)
         yolo_area += poly.area * 10 * 10  # output tile size is 10x10
     np.testing.assert_almost_equal(yolo_area, expected_total_area)
+
+
+@pytest.mark.parametrize(
+    "instance",
+    [
+        Instance.detection,
+        Instance.segmentation,
+    ],
+)
+@pytest.mark.parametrize("tile_type", [TiffTile, GeojsonTile])
+def test_annotation_is_normalized(instance: Instance, tile_type: Type[Tile]):
+    if tile_type == GeojsonTile:
+        dataset_dir = Path(__file__).parent / "mrxs"
+        patient_name = "CMU-1-Saved-1_16"
+        file_format = ".mrxs"
+        tile_size = (512, 512)
+    elif tile_type == TiffTile:
+        dataset_dir = Path(__file__).parent / "panda"
+        patient_name = "0001a"
+        file_format = ".tiff"
+        tile_size = None
+    else:
+        raise NotImplementedError
+
+    generated_tiles = list(
+        process_full_resolution_slide(
+            patient_name,
+            data_directory=dataset_dir,
+            instance=instance,
+            file_format=file_format,
+            output_size=(9, 9),
+            tile_type=tile_type,
+            tile_size=tile_size,
+        )
+    )
+    nonempty_segmentations: list[Tile] = []
+    yolo_labels: list[str] = []
+    for generated_tile in generated_tiles:
+        generated_tile.read_data(classes={"tissue": [1]})
+        if generated_tile.has_segmentations:
+            nonempty_segmentations.append(generated_tile)
+            yolo_labels.append(YoloDataHandler.generate_label(generated_tile, instance=instance))
+    for label in yolo_labels:
+        label_class, label_contour = label.split(" ", 1)
+        label_contour = [float(x) for x in label_contour.split(" ")]
+        assert int(label_class) == 10
+        for coord in label_contour:
+            assert coord >= 0
+            assert coord <= 1
