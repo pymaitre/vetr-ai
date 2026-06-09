@@ -135,7 +135,8 @@ class GeojsonTile(Tile):
             )
             if shapely.is_empty(cont):
                 continue
-            class_label = getattr(LabelClasses, row[name_idx["name"]]).value
+            class_name = row[name_idx["name"]]
+            class_label = getattr(LabelClasses, class_name).value
             polygons: list[shapely.Polygon] = []
             if isinstance(cont, shapely.GeometryCollection):
                 cont = shapely.MultiPolygon(
