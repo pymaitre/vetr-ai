@@ -7,7 +7,7 @@ import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import openslide
 import pandas as pd
-from shapely.affinity import scale
+from shapely.affinity import scale, translate
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.ops import unary_union
 
@@ -16,25 +16,35 @@ from vetr_ai.contours import get_multipolygon_from_mask_slide
 logger = logging.getLogger(__name__)
 
 
-def load_geojson_geometry(geojson_path: str):
+def load_geojson_geometry(geojson_path: Path, label_names: list[str] | None = None):
     """
     Load GeoJSON with GeoPandas and return a single (Multi)Polygon union.
 
     Args:
-        geojson_path (str): string of .geojson file.
+        geojson_path (Path): Path to the .geojson file.
+        label_names (list[str]|None): Names to retain for the
+            evaluator comparison.
     """
-    p = Path(geojson_path)
-    if p.suffix.lower() != ".geojson":
-        raise ValueError(f"Expected GeoJSON, got {p.suffix}: {p}")
-    geo_df = gpd.read_file(p)
+    if geojson_path.suffix.lower() != ".geojson":
+        raise ValueError(f"Expected GeoJSON, got {geojson_path.suffix}: {geojson_path}")
+
+    geo_df = gpd.read_file(geojson_path)
+
+    if label_names is None:
+        logger.warning(
+            "Label_names is None: no filter applied, unioning all geometries in %s.",
+            geojson_path.name,
+        )
+    else:
+        geo_df = geo_df.loc[geo_df["name"].isin(label_names)]
 
     if geo_df.empty:
-        logger.warning("Warning: no geometries found in the .geojson, returning None.")
+        logger.warning(
+            "No geometries found in %s after filtering, returning None.", geojson_path.name
+        )
         return None
-    geometries = geo_df["geometry"].values.tolist()
-    if len(geometries) == 0:
-        return None
-    return unary_union(geometries)
+
+    return unary_union(geo_df["geometry"].values.tolist())
 
 
 class Evaluator:
@@ -48,16 +58,23 @@ class Evaluator:
         CSV_path (Path or None): Optional path to save evaluation metrics.
     """
 
-    def __init__(self, mask_gt: str, mask_pred: str, CSV_path: Path = None):
-        _, extension = os.path.splitext(mask_gt)
-        if extension == ".geojson":
-            self.poly_gt = load_geojson_geometry(mask_gt)
-        elif extension == ".tiff":
+    def __init__(
+        self,
+        mask_gt: str | Path,
+        mask_pred: str | Path,
+        label_names_gt: list[str] | None = None,
+        label_names_pred: list[str] | None = None,
+        CSV_path: Path = None,
+    ):
+        mask_gt = Path(mask_gt)
+        if mask_gt.suffix == ".geojson":
+            self.poly_gt = load_geojson_geometry(mask_gt, label_names=label_names_gt)
+        elif mask_gt.suffix == ".tiff":
             slide_gt = openslide.open_slide(mask_gt)
             self.poly_gt = unary_union(get_multipolygon_from_mask_slide(slide_gt, class_id=0))
         else:
             raise ValueError("Invalid ground truth mask format")
-        self.poly_pred = load_geojson_geometry(mask_pred)
+        self.poly_pred = load_geojson_geometry(Path(mask_pred), label_names=label_names_pred)
         self.dice = None
         self.iou = None
         self._csv_path = CSV_path
@@ -140,14 +157,26 @@ class Evaluator:
         """
         slide = openslide.OpenSlide(wsi_path)
         w, h = slide.dimensions
+        xoff = int(slide.properties.get("openslide.bounds-x", 0))
+        yoff = int(slide.properties.get("openslide.bounds-y", 0))
 
         thumb_w = min(max_w, w)
         thumb_h = int(h * (thumb_w / w))
         thumb = slide.get_thumbnail((thumb_w, thumb_h)).convert("RGB")
         down = w / thumb.size[0]
 
-        poly_gt_s = scale(self.poly_gt, xfact=1 / down, yfact=1 / down, origin=(0, 0))
-        poly_pred_s = scale(self.poly_pred, xfact=1 / down, yfact=1 / down, origin=(0, 0))
+        poly_gt_s = scale(
+            translate(self.poly_gt, xoff=xoff, yoff=yoff),
+            xfact=1 / down,
+            yfact=1 / down,
+            origin=(0, 0),
+        )
+        poly_pred_s = scale(
+            translate(self.poly_pred, xoff=xoff, yoff=yoff),
+            xfact=1 / down,
+            yfact=1 / down,
+            origin=(0, 0),
+        )
 
         fig, ax = plt.subplots()
         ax.imshow(thumb, origin="upper")
