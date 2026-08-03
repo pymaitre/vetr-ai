@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Optional
 
 import yaml
+from openslide import open_slide
 
 from vetr_ai.prediction import WsiPredictor
 from vetr_ai.utils import parse_args
@@ -27,6 +28,13 @@ def predict(conf: Optional[dict] = None):
     if output_path.suffix == "":
         output_path = output_path / f"{image_path.stem}.geojson"
     output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    image_slide = open_slide(image_path)
+    slide_properties = image_slide.properties
+    if "openslide.bounds-x" in slide_properties and "openslide.bounds-y" in slide_properties:
+        x_offset = int(slide_properties["openslide.bounds-x"])
+        y_offset = int(slide_properties["openslide.bounds-y"])
+        prediction["geometry"] = prediction.geometry.translate(xoff=-x_offset, yoff=-y_offset)
     with open(output_path.parent / f"{output_path.stem}.geojson", "w") as f:
         f.write(prediction.to_json(na="drop"))
 
