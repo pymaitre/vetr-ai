@@ -14,8 +14,9 @@
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Contributing](#contributing)
-- [License](#license)
-- [Acknowledgements](#acknowledgements)
+- [Citation](#citation)
+- [License](LICENSE)
+- [Acknowledgements](#acknowledgement)
 
 ---
 
@@ -117,6 +118,30 @@ We welcome contributions :)
 Please follow existing coding style and include tests for new features when possible.
 
 Before opening a PR be careful to don't change the already existent default config files, and useless file (e.g. `.DS_Store`)
+
+---
+
+## Citation
+If you use Vetr-AI in your research, please cite:
+
+> G. Palazzo, G. Ricciardi, M. G. Ubeira-Gabellini, et al.
+> **Vetr-AI: A unified framework for model-agnostic whole-slide image analysis.**
+> *Physica Medica* 153 (2027) 107355. https://doi.org/10.1016/j.ejmp.2026.107355
+
+```bibtex
+@article{palazzo2027vetrai,
+  title     = {{Vetr-AI}: A unified framework for model-agnostic whole-slide image analysis},
+  author    = {Palazzo, Gabriele and Ricciardi, Giuseppe and Ubeira-Gabellini, Maria Giulia and Scarf{\`o}, Federico and Doglioni, Claudio and Fiorino, Claudio},
+  journal   = {Physica Medica},
+  volume    = {153},
+  pages     = {107355},
+  year      = {2027},
+  issn      = {1120-1797},
+  doi       = {10.1016/j.ejmp.2026.107355},
+  url       = {https://doi.org/10.1016/j.ejmp.2026.107355},
+  publisher = {Elsevier}
+}
+```
 
 ---
 
