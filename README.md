@@ -15,8 +15,8 @@
 - [Quick Start](#quick-start)
 - [Contributing](#contributing)
 - [Citation](#citation)
-- [License](#license)
-- [Acknowledgements](#acknowledgements)
+- [License](LICENSE)
+- [Acknowledgements](#acknowledgement)
 
 ---
 
